@@ -1,16 +1,17 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Camera, ImagePlus } from 'lucide-react';
-import { categories, conditions, districts, payments } from './catalog';
+import { categories, conditions, districts, payments, type Listing } from './catalog';
 import { call, errorText, localDraft, preparePhoto, type Draft } from './client';
 
 export function Options({ choices, empty }: { choices: readonly string[]; empty: string }) {
   return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
 }
 
-export function Seller({ userId, signIn, onBack, onPublished }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void;
+export function Seller({ userId, signIn, onBack, onPublished, listing }: {
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing;
 }) {
-  const [draft, setDraft] = useState<Draft>(() => ({ id: crypto.randomUUID(), step: 1, fields: {} }));
+  const [draft, setDraft] = useState<Draft>(() => listing ? { id: listing.id, step: 3, fields: { ...listing, negotiable: listing.negotiable ? 'on' : '' } } : { id: crypto.randomUUID(), step: 1, fields: {} });
   const [saved, setSaved] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState('');
@@ -24,10 +25,11 @@ export function Seller({ userId, signIn, onBack, onPublished }: {
   const owner = userId ?? 'guest';
 
   useEffect(() => {
+    if (listing) return;
     let active = true;
     localDraft(owner).then(result => { if (active) setSaved(result); }).catch(() => {});
     return () => { active = false; };
-  }, [owner]);
+  }, [owner, listing]);
 
   useEffect(() => {
     if (!photo) return;
@@ -68,15 +70,15 @@ export function Seller({ userId, signIn, onBack, onPublished }: {
     setNotice('');
     if (step < 3) return go(step + 1);
     if (!userId) return signIn();
-    if (!photo) return go(1);
+    if (!listing && !photo) return go(1);
     setBusy(true);
     try {
       const form = new FormData();
       for (const [key, value] of Object.entries(fields)) form.set(key, value);
-      form.set('photo', photo);
+      if (photo) form.set('photo', photo);
       form.set('id', id);
-      await call('publish', { method: 'POST', body: form });
-      await localDraft(owner, null).catch(() => {});
+      await call(listing ? 'edit' : 'publish', { method: 'POST', body: form });
+      if (!listing) await localDraft(owner, null).catch(() => {});
       onPublished();
     } catch (error) {
       setError(errorText(error));
@@ -97,25 +99,37 @@ export function Seller({ userId, signIn, onBack, onPublished }: {
   }
 
   return <section>
-    <button className="text-button back" type="button" onClick={() => step === 1 ? onBack() : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
-    <h1>Artikel verkopen</h1>
+    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || step === 1 ? onBack() : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
+    <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
+    {!listing && <>
     <div className="seller-progress" aria-hidden="true" data-details={step > 1}><span /><span /></div>
     <h2 ref={stage} tabIndex={-1}>{step === 1 ? 'Stap 1 van 2 · Foto' : 'Stap 2 van 2 · Gegevens'}</h2>
     {saved && saved.id !== id && <button className="secondary" type="button" onClick={() => setDraft(saved)}>Ga verder met je concept</button>}
     {step === 1 && <p>Gebruik een duidelijke foto van het artikel dat je wilt verkopen.</p>}
+    </>}
     <form onSubmit={submit}>
-      <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
+      {!listing && <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
         {photo && photoUrl ? <img src={photoUrl} alt="Gekozen foto van je artikel" /> :
           <div className="photo-empty"><ImagePlus size={54} aria-hidden /><span>Voeg een foto toe</span></div>}
-        <label className="upload">
-          <Camera aria-hidden />{photo ? 'Foto wijzigen' : 'Maak of kies een foto'}
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file) void choose(file);
-          }} />
-        </label>
-      </div>
+        <div className="photo-actions">
+          <label className="upload">
+            <ImagePlus aria-hidden />{photo ? 'Foto wijzigen' : Capacitor.isNativePlatform() ? 'Kies een foto' : 'Maak of kies een foto'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void choose(file);
+            }} />
+          </label>
+          {Capacitor.isNativePlatform() && <label className="upload">
+            <Camera aria-hidden />Maak een foto
+            <input type="file" accept="image/*" capture="environment" disabled={busy} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void choose(file);
+            }} />
+          </label>}
+        </div>
+      </div>}
       {step >= 2 && <div className="seller-fields step-enter" data-direction={direction}>
         <label>Naam<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
         <label>Categorie<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
@@ -137,8 +151,8 @@ export function Seller({ userId, signIn, onBack, onPublished }: {
       </fieldset>}
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      <button className="primary" disabled={busy || !photo}>{busy ? 'Even wachten…' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
-      <button className="text-button centered" type="button" disabled={busy} onClick={save}>Bewaar als concept</button>
+      <button className="primary" disabled={busy || (!listing && !photo)}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
+      {!listing && <button className="text-button centered" type="button" disabled={busy} onClick={save}>Bewaar als concept</button>}
     </form>
   </section>;
 }

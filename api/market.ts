@@ -10,9 +10,9 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 const fail = (message: string, status: number) => json({ message }, status);
 const database = () => neon(process.env.DATABASE_URL!);
 
-async function publish(request: Request) {
+async function saveListing(request: Request, editing: boolean) {
   const user = await currentUser(request);
-  if (!user) return fail('Log in om je advertentie te plaatsen.', 401);
+  if (!user) return fail('Log in om je advertentie op te slaan.', 401);
   if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) return fail('Ongeldig formulier.', 415);
   const form = await request.formData();
   const value = (key: string) => String(form.get(key) ?? '').trim();
@@ -31,6 +31,16 @@ async function publish(request: Request) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }
   const sql = database();
+  if (editing) {
+    const [updated] = await sql`
+      UPDATE public.listings SET title = ${title}, category = ${category}, subcategory = ${subcategory},
+        price = ${price}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
+        district = ${district}, payment = ${payment}
+      WHERE id = ${id} AND owner_id = ${user.id} AND status <> 'removed'
+      RETURNING id
+    `;
+    return updated ? json(updated) : fail('Advertentie niet gevonden.', 404);
+  }
   const [existing] = await sql`SELECT id, owner_id FROM public.listings WHERE id = ${id}`;
   if (existing) return existing.owner_id === user.id ? json({ id }) : fail('Advertentie niet gevonden.', 404);
   const photo = form.get('photo');
@@ -68,6 +78,24 @@ async function publish(request: Request) {
   }
 }
 
+async function changeStatus(request: Request) {
+  const user = await currentUser(request);
+  if (!user) return fail('Log in om je advertentie te beheren.', 401);
+  const body = await request.json().catch(() => null);
+  if (typeof body?.id !== 'string' || !uuid.test(body.id) ||
+    !['active', 'paused', 'sold', 'removed'].includes(body.status)) {
+    return fail('Ongeldige advertentie of status.', 400);
+  }
+  const sql = database();
+  const [updated] = await sql`
+    UPDATE public.listings SET status = ${body.status}
+    WHERE id = ${body.id} AND owner_id = ${user.id}
+      AND (status <> 'removed' OR ${body.status} = 'removed')
+    RETURNING id, status
+  `;
+  return updated ? json(updated) : fail('Advertentie niet gevonden.', 404);
+}
+
 export default {
   async fetch(request: Request) {
     try {
@@ -75,24 +103,32 @@ export default {
       if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return fail('Ongeldige aanvraag.', 403);
       const action = url.searchParams.get('action');
       if (action && ['session', 'register', 'login', 'logout'].includes(action)) return await auth(request, action);
-      if (request.method === 'POST' && action === 'publish') return await publish(request);
+      if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
+        return await saveListing(request, action === 'edit');
+      }
+      if (request.method === 'POST' && action === 'status') return await changeStatus(request);
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
       const sql = database();
       if (action === 'photo') {
         const id = url.searchParams.get('id') ?? '';
         if (!uuid.test(id)) return fail('Foto niet gevonden.', 404);
-        const [row] = await sql`SELECT photo_path FROM public.listings WHERE id = ${id}`;
-        if (!row) return fail('Foto niet gevonden.', 404);
-        const blob = await get(row.photo_path, { access: 'private' });
+        const [row] = await sql`SELECT photo_path FROM public.listings WHERE id = ${id} AND status = 'active'`;
+        const user = row ? null : await currentUser(request);
+        const [privatePhoto] = user ? await sql`
+          SELECT photo_path FROM public.listings WHERE id = ${id} AND owner_id = ${user.id} AND status <> 'removed'
+        ` : [];
+        const photo = row ?? privatePhoto;
+        if (!photo) return fail('Foto niet gevonden.', 404);
+        const blob = await get(photo.photo_path, { access: 'private' });
         if (!blob || blob.statusCode !== 200) return fail('Foto niet gevonden.', 404);
-        return new Response(blob.stream, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
+        return new Response(blob.stream, { headers: { 'content-type': 'image/webp', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
       }
       if (action === 'mine') {
         const user = await currentUser(request);
         if (!user) return fail('Log in om je advertenties te bekijken.', 401);
         return json(await sql`
-          SELECT id, title, category, subcategory, price, negotiable, condition, district, payment
-          FROM public.listings WHERE owner_id = ${user.id} ORDER BY created_at DESC LIMIT 50
+          SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status
+          FROM public.listings WHERE owner_id = ${user.id} AND status <> 'removed' ORDER BY created_at DESC LIMIT 50
         `);
       }
       if (action !== 'browse') return fail('Pagina niet gevonden.', 404);
@@ -100,9 +136,9 @@ export default {
       const district = url.searchParams.get('district') ?? '';
       if (district && !districts.includes(district)) return fail('Kies een geldig district.', 400);
       return json(await sql`
-        SELECT id, title, category, subcategory, price, negotiable, condition, district, payment
+        SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status
         FROM public.listings
-        WHERE (${district} = '' OR district = ${district})
+        WHERE status = 'active' AND (${district} = '' OR district = ${district})
           AND (${search} = '' OR strpos(lower(concat_ws(' ', title, category, subcategory)), lower(${search})) > 0)
         ORDER BY created_at DESC LIMIT 50
       `);

@@ -12,8 +12,13 @@ export const districts = ['Paramaribo', 'Wanica', 'Para', 'Commewijne', 'Saramac
 export const conditions = ['Nieuw', 'Gebruikt'];
 export const payments = ['Contant', 'Bankoverschrijving', 'Mope'];
 
+export type ListingStatus = 'active' | 'paused' | 'sold' | 'removed';
+
+export const listingStatusLabels = { active: 'Actief', paused: 'Gepauzeerd', sold: 'Verkocht', removed: 'Verwijderd' };
+
 export type Listing = {
   id: string;
+  status: ListingStatus;
   title: string;
   category: string;
   subcategory: string;

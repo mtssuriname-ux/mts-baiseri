@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Bell, CheckCircle2, Home, Search, Tag, Tags, UserRound } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
-import { districts, type Listing } from './catalog';
+import { districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
 import { call, endpoint, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import './style.css';
@@ -61,23 +61,67 @@ function Account({ onUser, onBack }: { onUser: (user: User) => void; onBack?: ()
   </section>;
 }
 
-function Listings({ mine = false }: { mine?: boolean }) {
+function ListingActions({ listing, onEdit, onChange }: {
+  listing: Listing; onEdit: () => void; onChange: (status: ListingStatus) => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function change(status: ListingStatus) {
+    setBusy(true);
+    setError('');
+    try {
+      await call('status', post({ id: listing.id, status }));
+      setConfirm(false);
+      onChange(status);
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="listing-actions">
+    <p>Status · {listingStatusLabels[listing.status]}</p>
+    {confirm ? <div className="empty">
+      <p>Wil je deze advertentie verwijderen? Ze verdwijnt uit je advertenties en uit de zoekresultaten.</p>
+      <button className="secondary" disabled={busy} onClick={() => void change('removed')}>Ja, verwijder advertentie</button>
+      <button className="text-button centered" autoFocus disabled={busy} onClick={() => setConfirm(false)}>Annuleren</button>
+    </div> : <>
+      <button className="primary" disabled={busy} onClick={onEdit}>Advertentie bewerken</button>
+      <button className="secondary" disabled={busy} onClick={() => void change(listing.status === 'active' ? 'paused' : 'active')}>
+        {listing.status === 'active' ? 'Pauzeren' : 'Opnieuw activeren'}
+      </button>
+      {listing.status !== 'sold' && <button className="secondary" disabled={busy} onClick={() => void change('sold')}>Markeer als verkocht</button>}
+      <button className="text-button centered" disabled={busy} onClick={() => setConfirm(true)}>Advertentie verwijderen</button>
+    </>}
+    {busy && <p role="status">Even wachten…</p>}
+    {error && <p className="error" role="alert">{error}</p>}
+  </div>;
+}
+
+function Listings({ mine = false, userId }: { mine?: boolean; userId?: string }) {
   const [query, setQuery] = useState('');
   const [district, setDistrict] = useState('');
   const [params, setParams] = useState({ q: '', district: '' });
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Listing | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState('');
+  const listHeading = useRef<HTMLHeadingElement>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const selectedCard = useRef<HTMLButtonElement>(null);
   const returnCard = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open) detailHeading.current?.focus();
-    else if (returnCard.current) selectedCard.current?.focus();
-  }, [open]);
+    if (open && !editing) detailHeading.current?.focus();
+    else if (!open && returnCard.current) (selectedCard.current ?? listHeading.current)?.focus();
+  }, [open, editing]);
 
   function openListing(item: Listing) {
+    setNotice('');
     returnCard.current = item.id;
     setOpen(item);
   }
@@ -95,15 +139,42 @@ function Listings({ mine = false }: { mine?: boolean }) {
     setParams({ q: query.trim(), district: nextDistrict });
   }
   const price = (value: string) => 'SRD ' + Number(value).toLocaleString('nl-NL');
+  function changed(status: ListingStatus) {
+    if (!open) return;
+    if (status === 'removed') {
+      setItems(current => current?.filter(item => item.id !== open.id) ?? null);
+      setOpen(null);
+      setNotice('Advertentie verwijderd.');
+    } else {
+      const updated = { ...open, status };
+      setItems(current => current?.map(item => item.id === open.id ? updated : item) ?? null);
+      setOpen(updated);
+      setNotice('Status bijgewerkt.');
+    }
+  }
+
+  if (open && editing) return <Seller listing={open} userId={userId} signIn={() => {}}
+    onBack={() => setEditing(false)} onPublished={() => {
+      setEditing(false);
+      setOpen(null);
+      setNotice('Wijzigingen opgeslagen.');
+      search();
+    }} />;
   if (open) return <section className="screen-enter listing-detail">
     <button className="text-button back" onClick={() => setOpen(null)}><ArrowLeft aria-hidden /> Terug naar advertenties</button>
     <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
     <img className="listing-image" src={endpoint('photo', { id: open.id })} alt={open.title} />
     <h2>{price(open.price)}{open.negotiable && ' · Bespreekbaar'}</h2>
-    <dl><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
+    <dl><dt>Categorie</dt><dd>{[open.category, open.subcategory].filter(Boolean).join(' · ')}</dd><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
+    {notice && <p role="status">{notice}</p>}
+    {mine && <ListingActions listing={open} onEdit={() => {
+      setEditing(true);
+      window.scrollTo(0, 0);
+    }} onChange={changed} />}
   </section>;
   return <section>
-    <h1>{mine ? 'Mijn advertenties' : 'Zoeken'}</h1>
+    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : 'Zoeken'}</h1>
+    {notice && <p role="status">{notice}</p>}
     {!mine && <form onSubmit={event => { event.preventDefault(); search(); }}>
       <label>Wat zoek je?<input type="search" value={query} maxLength={100} placeholder="Bijvoorbeeld een fiets" onChange={event => setQuery(event.target.value)} /></label>
       <label>District<select value={district} onChange={event => setDistrict(event.target.value)}><Options choices={districts} empty="Alle districten" /></select></label>
@@ -124,7 +195,7 @@ function Listings({ mine = false }: { mine?: boolean }) {
       </div> : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={endpoint('photo', { id: item.id })} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><b>{price(item.price)}</b><span>{item.district} · {item.condition}</span></span>
+          <span><strong>{item.title}</strong><b>{price(item.price)}</b><span>{item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span></span>
         </button>
       </li>)}</ul>}
   </section>;
@@ -185,7 +256,7 @@ function App() {
           <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Bekijk zoekvragen</span></span></button>
         </section>}
         {page === 'search' && <Listings />}
-        {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine /></>}
+        {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} /></>}
         {page === 'sell' && <><div hidden={authDialog}><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
           {authDialog && <Account onBack={() => setAuthDialog(false)} onUser={next => { setUser(next); setAuthDialog(false); }} />}</>}
         {page === 'notifications' && <section>

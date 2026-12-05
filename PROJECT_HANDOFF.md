@@ -16,3 +16,9 @@ The December 5 product specification and design ZIP define later phases. This in
 Local TypeScript and production Vite build passed. The listing table and both indexes were applied to the new Neon project. The deployed application commit 615ee40a3028c32c053145a9dfa8adcedb89e145 passed the Vercel build (dpl_7CUakkehR4Wyobvx3VQPPDVZJbiQ). Test URL: https://mts-baiseri.vercel.app.
 
 Production HTTP checks passed for listing browse (200 with an empty inventory), guest session (200), anonymous publishing and account listing access (401), and invalid login (401). The home DOM rendered its four tabs. A WOT extension warning prevented interactive verification in the connected browser. Signed-in publishing, image round-trip, account isolation with two accounts, and small-screen and 200% text behavior remain to be verified. No sample listings were inserted.
+
+## v0.2.0-beta.1 · Seller management
+
+Apply `migrations/002_listing_status.sql` before deploying this build. Existing listings default to active. From Profiel → Mijn advertenties, the owner can edit listing details, pause, mark sold, reactivate, and remove with confirmation. Removal hides the listing and its photo from the app while retaining the database record and stored photo. Editing retains the current photo. Non-active listings stay out of public search. Android bundles its interface, so older APKs need an updated build to display these controls.
+
+Phase 2 still includes photo replacement, optional listing details, and private saved listings and sellers.
