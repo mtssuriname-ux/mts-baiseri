@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState, type FormEvent } from 'react';
+import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Bell, CheckCircle2, Home, Search, Tag, Tags, UserRound } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
@@ -68,6 +68,19 @@ function Listings({ mine = false }: { mine?: boolean }) {
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Listing | null>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const selectedCard = useRef<HTMLButtonElement>(null);
+  const returnCard = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (open) detailHeading.current?.focus();
+    else if (returnCard.current) selectedCard.current?.focus();
+  }, [open]);
+
+  function openListing(item: Listing) {
+    returnCard.current = item.id;
+    setOpen(item);
+  }
   useEffect(() => {
     const controller = new AbortController();
     call<Listing[]>(mine ? 'mine' : 'browse', { signal: controller.signal }, params)
@@ -82,9 +95,9 @@ function Listings({ mine = false }: { mine?: boolean }) {
     setParams({ q: query.trim(), district: nextDistrict });
   }
   const price = (value: string) => 'SRD ' + Number(value).toLocaleString('nl-NL');
-  if (open) return <section>
+  if (open) return <section className="screen-enter listing-detail">
     <button className="text-button back" onClick={() => setOpen(null)}><ArrowLeft aria-hidden /> Terug naar advertenties</button>
-    <h1>{open.title}</h1>
+    <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
     <img className="listing-image" src={endpoint('photo', { id: open.id })} alt={open.title} />
     <h2>{price(open.price)}{open.negotiable && ' · Bespreekbaar'}</h2>
     <dl><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
@@ -97,12 +110,19 @@ function Listings({ mine = false }: { mine?: boolean }) {
       <button className="primary"><Search aria-hidden /> Zoek advertenties</button>
     </form>}
     {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => search()}>Probeer opnieuw</button></> :
-      items === null ? <p role="status">Advertenties laden…</p> :
+      items === null ? <div>
+        <p role="status">Advertenties laden…</p>
+        <div className="listing-list" aria-hidden="true">
+          {[0, 1, 2].map(row => <div className="listing listing-skeleton" key={row}>
+            <span className="skeleton-photo" /><span className="skeleton-lines"><i /><i /><i /></span>
+          </div>)}
+        </div>
+      </div> :
       !items.length ? <div className="empty">
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
         {params.district && <button className="text-button" onClick={() => { setDistrict(''); search(''); }}>Zoek in alle districten</button>}
-      </div> : <ul className="listing-list">{items.map(item => <li key={item.id}>
-        <button className="listing" onClick={() => setOpen(item)}>
+      </div> : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
+        <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={endpoint('photo', { id: item.id })} alt="" loading="lazy" />
           <span><strong>{item.title}</strong><b>{price(item.price)}</b><span>{item.district} · {item.condition}</span></span>
         </button>
@@ -157,31 +177,33 @@ function App() {
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
     <header className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><Tag className="rear" /><Tag className="front" /></span> BaiSeri</button></header>
     <main ref={main} id="inhoud" tabIndex={-1}>
-      {page === 'home' && <section>
-        <h1>Wat wil je doen?</h1>
-        <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
-        <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie</small></span></button>
-        <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Bekijk zoekvragen</span></span></button>
-      </section>}
-      {page === 'search' && <Listings />}
-      {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine /></>}
-      {page === 'sell' && <><div hidden={authDialog}><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
-        {authDialog && <Account onBack={() => setAuthDialog(false)} onUser={next => { setUser(next); setAuthDialog(false); }} />}</>}
-      {page === 'notifications' && <section>
-        <h1>Meldingen</h1>
-        <div className="segments" aria-label="Meldingen bekijken">
-          <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
-          <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
-        </div>
-        <div className="empty"><p>{opportunities ? 'Zoekvragen komen in een volgende versie.' : 'Persoonlijke meldingen komen in een volgende versie.'}</p></div>
-      </section>}
-      {page === 'profile' && <>{sessionError && <p role="alert" className="error">{sessionError}</p>}
-        {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :
-          <Account onUser={next => { setUser(next); setSessionError(''); }} />}
-      </>}
+      <div className="screen-enter" key={page}>
+        {page === 'home' && <section>
+          <h1>Wat wil je doen?</h1>
+          <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
+          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie</small></span></button>
+          <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Bekijk zoekvragen</span></span></button>
+        </section>}
+        {page === 'search' && <Listings />}
+        {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine /></>}
+        {page === 'sell' && <><div hidden={authDialog}><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
+          {authDialog && <Account onBack={() => setAuthDialog(false)} onUser={next => { setUser(next); setAuthDialog(false); }} />}</>}
+        {page === 'notifications' && <section>
+          <h1>Meldingen</h1>
+          <div className="segments" aria-label="Meldingen bekijken">
+            <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
+            <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
+          </div>
+          <div className="empty results-enter" key={String(opportunities)}><p>{opportunities ? 'Zoekvragen komen in een volgende versie.' : 'Persoonlijke meldingen komen in een volgende versie.'}</p></div>
+        </section>}
+        {page === 'profile' && <>{sessionError && <p role="alert" className="error">{sessionError}</p>}
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :
+            <Account onUser={next => { setUser(next); setSessionError(''); }} />}
+        </>}
+      </div>
     </main>
-    <nav className="bottom" aria-label="Hoofdnavigatie"><div>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
-      <Icon aria-hidden /><span>{label}</span>
+    <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
+      <span className="tab-icon"><Icon aria-hidden /></span><span>{label}</span>
     </button>)}</div></nav>
   </>;
 }

@@ -89,3 +89,114 @@ dd { margin: 0 0 8px; }
   .home-action { gap: 8px; padding-inline: 10px; }
   .bottom button { font-size: .72rem; }
 }
+
+/* Short entrance cues leave navigation and input responsive throughout. */
+:root {
+  --motion-quick: 140ms;
+  --motion-screen: 220ms;
+  --motion-ease: cubic-bezier(.2, .75, .25, 1);
+  --surface-border: #d1dfd3;
+}
+.home-action,
+.opportunities,
+.primary,
+.secondary,
+.listing,
+.bottom button .tab-icon {
+  transition: transform var(--motion-quick) var(--motion-ease),
+    background-color var(--motion-quick) ease, border-color var(--motion-quick) ease;
+}
+.home-action:active, .opportunities:active, .primary:active:not(:disabled),
+.secondary:active, button.listing:active {
+  transform: scale(.985);
+}
+.home-action.buy {
+  background: linear-gradient(135deg, var(--green), #104832);
+  box-shadow: 0 4px 0 #0d4230;
+}
+.home-action.sell {
+  background: #f5faf3;
+  box-shadow: 0 4px 0 #d9e9dc;
+}
+.opportunities {
+  background: linear-gradient(125deg, #ffda78, var(--yellow));
+}
+@media (hover: hover) {
+  .home-action.sell:hover, .secondary:hover { background-color: #eaf5ec; }
+  button.listing:hover { border-color: var(--green); }
+}
+
+.bottom .tab-track { position: relative; }
+.tab-track::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 25%;
+  height: 3px;
+  border-radius: 3px;
+  background-color: var(--green);
+  transform: translateX(calc(var(--active-tab) * 100%)) scaleX(.42);
+  transition: transform var(--motion-screen) var(--motion-ease);
+  pointer-events: none;
+}
+.bottom button[aria-current] { border-color: transparent; }
+.bottom .tab-icon {
+  display: grid;
+  place-items: center;
+  width: min(100%, 52px);
+  min-height: 32px;
+  border-radius: 16px;
+}
+.bottom button[aria-current] .tab-icon {
+  background-color: #e2efe5;
+  transform: translateY(-1px);
+}
+
+.screen-enter { animation: screen-in var(--motion-screen) var(--motion-ease) both; }
+.results-enter { animation: result-in var(--motion-quick) ease-out both; }
+.step-enter { animation: step-in var(--motion-screen) var(--motion-ease) both; --step-offset: 12px; }
+.step-enter[data-direction=back] { --step-offset: -12px; }
+.listing-detail { --detail-surface: #edf4eb; }
+.listing-detail img { background-color: var(--detail-surface); }
+.listing-detail dl { border-radius: 14px; background: var(--detail-surface); padding: 14px 16px 8px; }
+.seller-progress { display: flex; gap: 6px; margin-bottom: 12px; }
+.seller-progress span { flex: 1; height: 5px; border-radius: 4px; background-color: #dceade; transition: background-color var(--motion-screen) ease; }
+.seller-progress span:first-child,
+.seller-progress[data-details=true] span { background: var(--green); }
+.seller-fields { display: grid; gap: 14px; }
+.seller-extra { padding: 12px; border-color: var(--surface-border); background: #f6f9f3; }
+.seller-extra legend { scroll-margin-block: 20px; }
+.success svg { flex: none; animation: check-in 260ms var(--motion-ease) both; }
+
+.listing-skeleton { background: #fafbf6; border-color: var(--surface-border); }
+.listing-skeleton .skeleton-photo { display: block; min-height: 88px; aspect-ratio: 1; background: #e5ede3; padding: 0; }
+.listing-skeleton .skeleton-lines { display: grid; align-content: center; gap: 10px; padding: 12px 12px 12px 0; }
+.skeleton-lines i { display: block; height: 10px; width: 75%; border-radius: 6px; background: #e5ede3; }
+.skeleton-lines i:nth-child(2) { width: 42%; }
+.skeleton-lines i:nth-child(3) { width: 55%; }
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes result-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes step-in {
+  from { opacity: 0; transform: translateX(var(--step-offset)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes check-in {
+  from { opacity: .5; transform: scale(.8); }
+  65% { transform: scale(1.1); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-quick: 0ms; --motion-screen: 0ms; }
+  .screen-enter, .results-enter, .step-enter, .success svg { animation: none; }
+  .home-action:active, .opportunities:active, .primary:active:not(:disabled),
+  .secondary:active, button.listing:active { transform: none; }
+}
