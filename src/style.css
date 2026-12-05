@@ -200,3 +200,8 @@ dd { margin: 0 0 8px; }
   .home-action:active, .opportunities:active, .primary:active:not(:disabled),
   .secondary:active, button.listing:active { transform: none; }
 }
+
+.photo-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.photo-actions .upload { margin-inline: 0; }
+.brand { padding-top: calc(24px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
+.bottom { padding-bottom: max(4px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }

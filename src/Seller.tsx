@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Camera, ImagePlus } from 'lucide-react';
 import { categories, conditions, districts, payments } from './catalog';
@@ -107,14 +108,24 @@ export function Seller({ userId, signIn, onBack, onPublished }: {
       <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
         {photo && photoUrl ? <img src={photoUrl} alt="Gekozen foto van je artikel" /> :
           <div className="photo-empty"><ImagePlus size={54} aria-hidden /><span>Voeg een foto toe</span></div>}
-        <label className="upload">
-          <Camera aria-hidden />{photo ? 'Foto wijzigen' : 'Maak of kies een foto'}
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file) void choose(file);
-          }} />
-        </label>
+        <div className="photo-actions">
+          <label className="upload">
+            <ImagePlus aria-hidden />{photo ? 'Foto wijzigen' : Capacitor.isNativePlatform() ? 'Kies een foto' : 'Maak of kies een foto'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void choose(file);
+            }} />
+          </label>
+          {Capacitor.isNativePlatform() && <label className="upload">
+            <Camera aria-hidden />Maak een foto
+            <input type="file" accept="image/*" capture="environment" disabled={busy} onChange={event => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void choose(file);
+            }} />
+          </label>}
+        </div>
       </div>
       {step >= 2 && <div className="seller-fields step-enter" data-direction={direction}>
         <label>Naam<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
