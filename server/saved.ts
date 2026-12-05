@@ -24,7 +24,7 @@ export async function saved(request: Request, url: URL, action: string, sql: Neo
       return json({ saved: false });
     }
     const [target] = kind === 'listing' ? await sql`
-      WITH target AS (SELECT id FROM public.listings WHERE id = ${id} AND status = 'active'),
+      WITH target AS (SELECT id FROM public.listings WHERE id = ${id} AND status = 'active' AND owner_id <> ${viewer}),
       inserted AS (INSERT INTO public.saved_listings (user_id, listing_id) SELECT ${viewer}, id FROM target ON CONFLICT DO NOTHING)
       SELECT id FROM target
     ` : await sql`
@@ -41,7 +41,7 @@ export async function saved(request: Request, url: URL, action: string, sql: Neo
       sql`
         SELECT s.listing_id AS id, CASE WHEN l.status = 'active' THEN l.title END AS title
         FROM public.saved_listings s JOIN public.listings l ON l.id = s.listing_id
-        WHERE s.user_id = ${viewer} ORDER BY s.saved_at DESC
+        WHERE s.user_id = ${viewer} AND l.owner_id <> ${viewer} ORDER BY s.saved_at DESC
       `,
       sql`
         SELECT s.listing_id AS id, CASE WHEN l.status = 'active' THEN l.title END AS title
@@ -50,6 +50,16 @@ export async function saved(request: Request, url: URL, action: string, sql: Neo
       `,
     ]);
     return json({ listings, sellers });
+  }
+
+  if (action === 'feed-state') {
+    const ids = (url.searchParams.get('ids') ?? '').split(',');
+    if (ids.length > 50 || !ids.every(id => uuid.test(id))) return json({ message: 'Ongeldige advertenties.' }, 400);
+    return json(await sql`
+      SELECT l.id, l.owner_id = ${viewer} AS own, s.listing_id IS NOT NULL AS saved
+      FROM public.listings l LEFT JOIN public.saved_listings s ON s.listing_id = l.id AND s.user_id = ${viewer}
+      WHERE l.id = ANY(${ids}::uuid[]) AND l.status = 'active'
+    `);
   }
 
   const id = url.searchParams.get('id') ?? '';

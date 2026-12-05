@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, Tag, Tags, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
@@ -9,6 +9,7 @@ import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
+import { SearchFeed, type FeedAction } from './SearchFeed';
 import { ListingPhoto } from './ListingPhoto';
 import { Notifications } from './Notifications';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
@@ -183,7 +184,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel }: {
     }
   }
 
-  const favorite = (status === 'active' && (onSignIn || userId)) ? <button
+  const favorite = (status === 'active' && !state?.own && (userId ? !!state : !!onSignIn)) ? <button
     className="listing-favorite"
     type="button"
     aria-label={userId ? 'Favoriet' : 'Log in om als favoriet te bewaren'}
@@ -289,9 +290,10 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     else if (!open && returnCard.current) (selectedCard.current ?? listHeading.current)?.focus();
   }, [open, editing]);
 
-  function openListing(item: Listing) {
+  function openListing(item: Listing, action?: FeedAction) {
     setNotice('');
-    setChatListing(undefined);
+    setChatListing(action ? { id: item.id, startOffer: action === 'offer' } : undefined);
+    if (action && !userId) onSignIn?.();
     returnCard.current = item.id;
     setOpen(item);
     window.scrollTo(0, 0);
@@ -418,11 +420,19 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Zoeken'}</h1>
     {notice && <p role="status">{notice}</p>}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
-    {!mine && !savedSelection && <form onSubmit={event => { event.preventDefault(); search(); }}>
-      <label>Wat zoek je?<input type="search" value={query} maxLength={100} placeholder="Bijvoorbeeld een fiets" onChange={event => setQuery(event.target.value)} /></label>
-      <label>Categorie<select value={category} onChange={event => setCategory(event.target.value)}><Options choices={Object.keys(categories)} empty="Alle categorieën" /></select></label>
-      <label>District<select value={district} onChange={event => setDistrict(event.target.value)}><Options choices={districts} empty="Alle districten" /></select></label>
-      <button className="primary"><Search aria-hidden /> Zoek advertenties</button>
+    {!mine && !savedSelection && <form className="feed-search" onSubmit={event => { event.preventDefault(); search(); }}>
+      <div className="feed-search-row">
+        <input type="search" aria-label="Wat zoek je?" value={query} maxLength={100} placeholder="Zoek bijvoorbeeld een fiets" onChange={event => setQuery(event.target.value)} />
+        <button className="primary" aria-label="Zoek advertenties"><Search aria-hidden /></button>
+      </div>
+      <details className="feed-filters">
+        <summary><SlidersHorizontal aria-hidden /> Filters{(params.category || params.district) && <span>{[params.category, params.district].filter(Boolean).join(' · ')}</span>}</summary>
+        <div className="feed-filter-fields">
+          <label>Categorie<select value={category} onChange={event => setCategory(event.target.value)}><Options choices={Object.keys(categories)} empty="Alle categorieën" /></select></label>
+          <label>District<select value={district} onChange={event => setDistrict(event.target.value)}><Options choices={districts} empty="Alle districten" /></select></label>
+          <button type="submit" className="secondary">Filters toepassen</button>
+        </div>
+      </details>
     </form>}
     {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => search()}>Probeer opnieuw</button></> :
       items === null ? <div>
@@ -438,7 +448,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         {openRequests && params.q && (!savedRequest || savedRequest.district !== params.district) &&
           <RequestOffer key={JSON.stringify(params)} scope={params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
         {params.district && <button className="text-button" onClick={broadenSearch}>Zoek in alle districten</button>}
-      </div> : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
+      </div> : !mine && !savedSelection
+      ? <SearchFeed items={items} userId={userId} signIn={onSignIn} open={openListing} selected={returnCard.current} selectedRef={selectedCard} />
+      : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={endpoint('photo', { id: item.id })} alt="" loading="lazy" />
           <span><strong>{item.title}</strong><b>{price(item.price)}</b><span>{item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span></span>

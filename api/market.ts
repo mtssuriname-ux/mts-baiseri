@@ -159,7 +159,7 @@ export default {
         if (request.method === 'POST' && response.ok) flushPush(database());
         return response;
       }
-      if (action === 'saved' || action === 'saved-state' || action === 'saved-seller') return await saved(request, url, action, database());
+      if (action === 'saved' || action === 'saved-state' || action === 'feed-state' || action === 'saved-seller') return await saved(request, url, action, database());
       if (request.method === 'POST' && action === 'status') {
         const response = await changeStatus(request);
         if (response.ok) flushPush(database());
