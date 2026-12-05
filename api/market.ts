@@ -32,7 +32,7 @@ async function saveListing(request: Request, editing: boolean) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }
   const ownerId = user.id;
-  const description = form.has('description') ? value('description') : null;
+  const description = form.has('description') ? value('description').replace(/\r\n?/g, '\n') : null;
   if (description && description.length > 1000) return fail('Gebruik maximaal 1000 tekens voor extra details.', 400);
 
   const sql = database();
