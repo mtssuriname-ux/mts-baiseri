@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, CheckCircle2, ChevronRight, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, Tag, Tags, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, Tag, Tags, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
@@ -9,6 +9,7 @@ import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
+import { ListingPhoto } from './ListingPhoto';
 import { Notifications } from './Notifications';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
 import { disableCurrentPush, PushSettings } from './PushSettings';
@@ -38,7 +39,7 @@ function Breadcrumb({ trail }: { trail: Crumb[] }) {
 
 const profileLinks = [
   { page: 'mine', label: 'Mijn advertenties', Icon: Tag },
-  { page: 'saved', label: 'Opgeslagen', Icon: Bookmark },
+  { page: 'saved', label: 'Favorieten', Icon: Bookmark },
   { page: 'requests', label: 'Mijn zoekvragen', Icon: Search },
   { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
@@ -147,20 +148,27 @@ type SavedKind = 'listing' | 'seller';
 type SavedState = Record<SavedKind, boolean> & { own: boolean };
 type SavedCollection = Record<'listings' | 'sellers', { id: string; title: string | null }[]>;
 
-function SaveActions({ id, onSignIn }: { id: string; onSignIn?: () => void }) {
+function ListingMedia({ listing, userId, onSignIn, carousel, mine }: {
+  listing: Listing;
+  userId?: string;
+  onSignIn?: () => void;
+  carousel?: Parameters<typeof ListingPhoto>[0]['carousel'];
+  mine: boolean;
+}) {
+  const { id, title } = listing;
   const [state, setState] = useState<SavedState>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (onSignIn) return;
+    if (!userId || mine) return;
     const controller = new AbortController();
     call<SavedState>('saved-state', { signal: controller.signal }, { id })
       .then(setState)
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [id, onSignIn, attempt]);
+  }, [id, userId, mine, attempt]);
 
   async function toggle(kind: SavedKind) {
     if (!state) return;
@@ -176,20 +184,23 @@ function SaveActions({ id, onSignIn }: { id: string; onSignIn?: () => void }) {
     }
   }
 
-  if (onSignIn) return <button className="secondary" onClick={onSignIn}>Log in om op te slaan</button>;
-  if (state?.own) return null;
-  return <div className="listing-actions">
-    {state && <>
-      <button className="secondary" disabled={busy} aria-pressed={state.listing} onClick={() => void toggle('listing')}>
-        {state.listing ? 'Advertentie opgeslagen' : 'Advertentie opslaan'}
-      </button>
-      <button className="secondary" disabled={busy} aria-pressed={state.seller} onClick={() => void toggle('seller')}>
-        {state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}
-      </button>
-    </>}
+  const favorite = (!mine && !state?.own && (onSignIn || userId)) ? <button
+    className="listing-favorite"
+    type="button"
+    aria-label={userId ? 'Favoriet' : 'Log in om als favoriet te bewaren'}
+    aria-pressed={userId ? !!state?.listing : undefined}
+    disabled={!!userId && (busy || !state)}
+    onClick={() => userId ? void toggle('listing') : onSignIn?.()}>
+    <Heart fill={state?.listing ? 'currentColor' : 'none'} aria-hidden />
+  </button> : null;
+
+  return <>
+    <ListingPhoto src={endpoint('photo', { id })} title={title} carousel={carousel} favorite={favorite} />
+    {state && !state.own && <button className="text-button listing-save-seller" disabled={busy} aria-pressed={state.seller}
+      onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>}
     {error && <p className="error" role="alert">{error}</p>}
     {!state && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
-  </div>;
+  </>;
 }
 
 function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
@@ -225,7 +236,7 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
 
   if (selected) return <Listings userId={userId} savedSelection={selected} trail={[
     ...trail.slice(0, -1),
-    { label: 'Opgeslagen', onClick: () => {
+    { label: 'Favorieten', onClick: () => {
       setCollection(undefined);
       setSelected(undefined);
       window.scrollTo(0, 0);
@@ -235,7 +246,7 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   const entries = collection?.[kind === 'listing' ? 'listings' : 'sellers'];
   return <section>
     <Breadcrumb trail={trail} />
-    <h1>Opgeslagen</h1>
+    <h1>Favorieten</h1>
     <div className="segments" aria-label="Opgeslagen bekijken">
       <button disabled={removing} aria-pressed={kind === 'listing'} onClick={() => setKind('listing')}>Advertenties</button>
       <button disabled={removing} aria-pressed={kind === 'seller'} onClick={() => setKind('seller')}>Verkopers</button>
@@ -274,14 +285,16 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const returnCard = useRef<string | null>(null);
 
   useEffect(() => {
-    if (open && !editing) detailHeading.current?.focus();
+    if (open && !editing) detailHeading.current?.focus({ preventScroll: true });
     else if (!open && returnCard.current) (selectedCard.current ?? listHeading.current)?.focus();
   }, [open, editing]);
 
   function openListing(item: Listing) {
     setNotice('');
+    setChatListing(undefined);
     returnCard.current = item.id;
     setOpen(item);
+    window.scrollTo(0, 0);
   }
   useEffect(() => {
     const controller = new AbortController();
@@ -329,6 +342,17 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     }
   }
 
+  const carouselIndex = !mine && !savedSelection && open && items
+    ? items.findIndex(item => item.id === open.id) : -1;
+  const carousel = items && items.length > 1 && carouselIndex >= 0 ? {
+    index: carouselIndex,
+    total: items.length,
+    move(direction: -1 | 1) {
+      const next = items[carouselIndex + direction];
+      if (next) openListing(next);
+    },
+  } : undefined;
+
   const detailTrail = savedSelection?.kind === 'listing' ? trail : [
     ...trail.slice(0, -1),
     { label: trail[trail.length - 1].label, onClick: () => { setOpen(null); window.scrollTo(0, 0); } },
@@ -350,9 +374,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   </>;
   if (open) return <section className="screen-enter listing-detail">
     <Breadcrumb trail={detailTrail} />
-    <div className="listing-hero">
-      <img className="listing-image" src={endpoint('photo', { id: open.id })} alt={open.title} />
-    </div>
+    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} mine={mine} carousel={carousel} />
     <div className="listing-summary">
       <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
       <div className="listing-price-row">
@@ -385,7 +407,6 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>)}</dl>
     </section>
     {open.description && <section className="listing-copy"><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
-    {!mine && <SaveActions key={open.id} id={open.id} onSignIn={userId ? undefined : onSignIn} />}
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
@@ -533,7 +554,7 @@ function App() {
             onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onSearch={() => go('search')} /></>}
-        {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Opgeslagen' }]} />}
+        {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
         {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts(true) : go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
