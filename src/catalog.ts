@@ -27,4 +27,5 @@ export type Listing = {
   condition: string;
   district: string;
   payment: string;
+  description: string;
 };

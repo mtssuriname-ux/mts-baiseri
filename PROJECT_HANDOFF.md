@@ -22,3 +22,11 @@ Production HTTP checks passed for listing browse (200 with an empty inventory), 
 Apply `migrations/002_listing_status.sql` before deploying this build. Existing listings default to active. From Profiel → Mijn advertenties, the owner can edit listing details, pause, mark sold, reactivate, and remove with confirmation. Removal hides the listing and its photo from the app while retaining the database record and stored photo. Editing retains the current photo. Non-active listings stay out of public search. Android bundles its interface, so older APKs need an updated build to display these controls.
 
 Phase 2 still includes photo replacement, optional listing details, and private saved listings and sellers.
+
+## v0.2.0 · Listings
+
+Apply `migrations/003_listing_details_and_saves.sql` before deploying. Existing listings begin with empty extra details. Edits can replace the photo and add up to 1,000 characters about the item. The initial photo-first publish form stays short. A replacement is committed only while the seller still owns the listing and the original photo has not changed.
+
+Search can filter by category and district. Buyers can save or unsave an active listing or its seller from listing details. Profiel → Opgeslagen shows the signed-in account's saves. Saved sellers are keyed by seller account internally and display active listings even if the original listing later becomes unavailable. Saved relationships are only accessible through the authenticated server API.
+
+The Android project bundles the web interface, so changes to the web deployment require a rebuilt APK to appear in Android. Keep the same signing key to upgrade an existing installation in place.

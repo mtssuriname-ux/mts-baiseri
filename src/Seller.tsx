@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Camera, ImagePlus } from 'lucide-react';
 import { categories, conditions, districts, payments, type Listing } from './catalog';
-import { call, errorText, localDraft, preparePhoto, type Draft } from './client';
+import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from './client';
 
 export function Options({ choices, empty }: { choices: readonly string[]; empty: string }) {
   return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
@@ -108,12 +108,12 @@ export function Seller({ userId, signIn, onBack, onPublished, listing }: {
     {step === 1 && <p>Gebruik een duidelijke foto van het artikel dat je wilt verkopen.</p>}
     </>}
     <form onSubmit={submit}>
-      {!listing && <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
-        {photo && photoUrl ? <img src={photoUrl} alt="Gekozen foto van je artikel" /> :
+      <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
+        {(photo && photoUrl) || listing ? <img src={(photo && photoUrl) || endpoint('photo', { id })} alt="Foto van je artikel" /> :
           <div className="photo-empty"><ImagePlus size={54} aria-hidden /><span>Voeg een foto toe</span></div>}
         <div className="photo-actions">
           <label className="upload">
-            <ImagePlus aria-hidden />{photo ? 'Foto wijzigen' : Capacitor.isNativePlatform() ? 'Kies een foto' : 'Maak of kies een foto'}
+            <ImagePlus aria-hidden />{photo || listing ? 'Foto wijzigen' : Capacitor.isNativePlatform() ? 'Kies een foto' : 'Maak of kies een foto'}
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
               const file = event.target.files?.[0];
               event.target.value = '';
@@ -129,7 +129,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing }: {
             }} />
           </label>}
         </div>
-      </div>}
+      </div>
       {step >= 2 && <div className="seller-fields step-enter" data-direction={direction}>
         <label>Naam<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
         <label>Categorie<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
@@ -149,6 +149,10 @@ export function Seller({ userId, signIn, onBack, onPublished, listing }: {
           </select></label>
         )}
       </fieldset>}
+      {listing && <label>Extra details (optioneel)
+        <textarea rows={4} maxLength={1000} value={fields.description ?? ''}
+          placeholder="Bijvoorbeeld merk, maat, accessoires of beschadigingen" onChange={event => update('description', event.target.value)} />
+      </label>}
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <button className="primary" disabled={busy || (!listing && !photo)}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>

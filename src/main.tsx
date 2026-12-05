@@ -3,13 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Bell, CheckCircle2, Home, Search, Tag, Tags, UserRound } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
-import { districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
+import { categories, districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
 import { call, endpoint, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved';
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
@@ -101,10 +101,120 @@ function ListingActions({ listing, onEdit, onChange }: {
   </div>;
 }
 
-function Listings({ mine = false, userId }: { mine?: boolean; userId?: string }) {
+type SavedKind = 'listing' | 'seller';
+type SavedState = Record<SavedKind, boolean> & { own: boolean };
+type SavedCollection = Record<'listings' | 'sellers', { id: string; title: string | null }[]>;
+
+function SaveActions({ id, onSignIn }: { id: string; onSignIn?: () => void }) {
+  const [state, setState] = useState<SavedState>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (onSignIn) return;
+    const controller = new AbortController();
+    call<SavedState>('saved-state', { signal: controller.signal }, { id })
+      .then(setState)
+      .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  }, [id, onSignIn, attempt]);
+
+  async function toggle(kind: SavedKind) {
+    if (!state) return;
+    setError('');
+    setBusy(true);
+    try {
+      const result = await call<{ saved: boolean }>('saved', post({ id, kind, saved: !state[kind] }));
+      setState({ ...state, [kind]: result.saved });
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (onSignIn) return <button className="secondary" onClick={onSignIn}>Log in om op te slaan</button>;
+  if (state?.own) return null;
+  return <div className="listing-actions">
+    {state && <>
+      <button className="secondary" disabled={busy} aria-pressed={state.listing} onClick={() => void toggle('listing')}>
+        {state.listing ? 'Advertentie opgeslagen' : 'Advertentie opslaan'}
+      </button>
+      <button className="secondary" disabled={busy} aria-pressed={state.seller} onClick={() => void toggle('seller')}>
+        {state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}
+      </button>
+    </>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {!state && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
+  </div>;
+}
+
+function SavedListings({ userId }: { userId: string }) {
+  const [kind, setKind] = useState<SavedKind>('listing');
+  const [collection, setCollection] = useState<SavedCollection>();
+  const [selected, setSelected] = useState<{ id: string; kind: SavedKind }>();
+  const [error, setError] = useState('');
+  const [removing, setRemoving] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (selected) return;
+    const controller = new AbortController();
+    call<SavedCollection>('saved', { signal: controller.signal })
+      .then(setCollection)
+      .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  }, [selected, attempt]);
+
+  async function remove(id: string) {
+    setRemoving(true);
+    setError('');
+    try {
+      await call('saved', post({ id, kind, saved: false }));
+      const group = kind === 'listing' ? 'listings' : 'sellers';
+      setCollection(current => current && { ...current, [group]: current[group].filter(entry => entry.id !== id) });
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setRemoving(false);
+    }
+  }
+
+  if (selected) return <>
+    <button className="text-button back" onClick={() => { setCollection(undefined); setSelected(undefined); }}>
+      <ArrowLeft aria-hidden /> Terug naar opgeslagen
+    </button>
+    <Listings userId={userId} savedSelection={selected} />
+  </>;
+  const entries = collection?.[kind === 'listing' ? 'listings' : 'sellers'];
+  return <section>
+    <h1>Opgeslagen</h1>
+    <div className="segments" aria-label="Opgeslagen bekijken">
+      <button disabled={removing} aria-pressed={kind === 'listing'} onClick={() => setKind('listing')}>Advertenties</button>
+      <button disabled={removing} aria-pressed={kind === 'seller'} onClick={() => setKind('seller')}>Verkopers</button>
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+    {!collection && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
+    {!collection && !error && <p role="status">Opgeslagen items laden…</p>}
+    {entries?.length === 0 && <p>Je hebt nog geen {kind === 'listing' ? 'advertenties' : 'verkopers'} opgeslagen.</p>}
+    {!!entries?.length && <ul className="listing-list">{entries.map(({ id, title }) => <li key={id} className="saved-entry">
+      {kind === 'seller' || title ?
+        <button className="secondary" disabled={removing} onClick={() => { setError(''); setSelected({ id, kind }); window.scrollTo(0, 0); }}>
+          {kind === 'seller' ? (title ? 'Verkoper van ' + title : 'Opgeslagen verkoper') : title}
+        </button> : <p>Advertentie niet beschikbaar</p>}
+      <button className="text-button centered" disabled={removing} onClick={() => void remove(id)}>Uit opgeslagen halen</button>
+    </li>)}</ul>}
+  </section>;
+}
+
+function Listings({ mine = false, userId, onSignIn, savedSelection }: {
+  mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind };
+}) {
   const [query, setQuery] = useState('');
   const [district, setDistrict] = useState('');
-  const [params, setParams] = useState({ q: '', district: '' });
+  const [category, setCategory] = useState('');
+  const [params, setParams] = useState({ q: '', district: '', category: '' });
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Listing | null>(null);
@@ -127,16 +237,24 @@ function Listings({ mine = false, userId }: { mine?: boolean; userId?: string })
   }
   useEffect(() => {
     const controller = new AbortController();
-    call<Listing[]>(mine ? 'mine' : 'browse', { signal: controller.signal }, params)
-      .then(result => { if (!controller.signal.aborted) setItems(result); })
-      .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    const options = { signal: controller.signal };
+    const source = savedSelection?.kind === 'listing'
+      ? call<Listing>('listing', options, { id: savedSelection.id }).then(item => [item])
+      : savedSelection
+        ? call<Listing[]>('saved-seller', options, { id: savedSelection.id })
+        : call<Listing[]>(mine ? 'mine' : 'browse', options, params);
+    source.then(result => {
+      if (controller.signal.aborted) return;
+      setItems(result);
+      if (savedSelection?.kind === 'listing') setOpen(result[0]);
+    }).catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [mine, params]);
+  }, [mine, params, savedSelection]);
 
   function search(nextDistrict = district) {
     setError('');
     setItems(null);
-    setParams({ q: query.trim(), district: nextDistrict });
+    setParams({ q: query.trim(), district: nextDistrict, category });
   }
   const price = (value: string) => 'SRD ' + Number(value).toLocaleString('nl-NL');
   function changed(status: ListingStatus) {
@@ -161,11 +279,13 @@ function Listings({ mine = false, userId }: { mine?: boolean; userId?: string })
       search();
     }} />;
   if (open) return <section className="screen-enter listing-detail">
-    <button className="text-button back" onClick={() => setOpen(null)}><ArrowLeft aria-hidden /> Terug naar advertenties</button>
+    {savedSelection?.kind !== 'listing' && <button className="text-button back" onClick={() => setOpen(null)}><ArrowLeft aria-hidden /> Terug naar advertenties</button>}
     <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
     <img className="listing-image" src={endpoint('photo', { id: open.id })} alt={open.title} />
     <h2>{price(open.price)}{open.negotiable && ' · Bespreekbaar'}</h2>
     <dl><dt>Categorie</dt><dd>{[open.category, open.subcategory].filter(Boolean).join(' · ')}</dd><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
+    {open.description && <section><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
+    {!mine && <SaveActions key={open.id} id={open.id} onSignIn={userId ? undefined : onSignIn} />}
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
@@ -173,10 +293,11 @@ function Listings({ mine = false, userId }: { mine?: boolean; userId?: string })
     }} onChange={changed} />}
   </section>;
   return <section>
-    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : 'Zoeken'}</h1>
+    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection ? 'Advertenties van deze verkoper' : 'Zoeken'}</h1>
     {notice && <p role="status">{notice}</p>}
-    {!mine && <form onSubmit={event => { event.preventDefault(); search(); }}>
+    {!mine && !savedSelection && <form onSubmit={event => { event.preventDefault(); search(); }}>
       <label>Wat zoek je?<input type="search" value={query} maxLength={100} placeholder="Bijvoorbeeld een fiets" onChange={event => setQuery(event.target.value)} /></label>
+      <label>Categorie<select value={category} onChange={event => setCategory(event.target.value)}><Options choices={Object.keys(categories)} empty="Alle categorieën" /></select></label>
       <label>District<select value={district} onChange={event => setDistrict(event.target.value)}><Options choices={districts} empty="Alle districten" /></select></label>
       <button className="primary"><Search aria-hidden /> Zoek advertenties</button>
     </form>}
@@ -243,7 +364,7 @@ function App() {
     }
   }
 
-  const active = page === 'mine' ? 'profile' : page === 'sell' ? 'home' : page;
+  const active = page === 'mine' || page === 'saved' ? 'profile' : page === 'sell' ? 'home' : page;
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
     <header className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><Tag className="rear" /><Tag className="front" /></span> BaiSeri</button></header>
@@ -255,7 +376,8 @@ function App() {
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie</small></span></button>
           <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Bekijk zoekvragen</span></span></button>
         </section>}
-        {page === 'search' && <Listings />}
+        {page === 'search' && <Listings userId={user?.id} onSignIn={() => go('profile')} />}
+        {page === 'saved' && user && <SavedListings userId={user.id} />}
         {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} /></>}
         {page === 'sell' && <><div hidden={authDialog}><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
           {authDialog && <Account onBack={() => setAuthDialog(false)} onUser={next => { setUser(next); setAuthDialog(false); }} />}</>}
@@ -268,7 +390,7 @@ function App() {
           <div className="empty results-enter" key={String(opportunities)}><p>{opportunities ? 'Zoekvragen komen in een volgende versie.' : 'Persoonlijke meldingen komen in een volgende versie.'}</p></div>
         </section>}
         {page === 'profile' && <>{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="secondary" onClick={() => go('saved')}>Opgeslagen</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
 import sharp from 'sharp';
 import { auth, currentUser } from '../server/auth.js';
+import { saved } from '../server/saved.js';
 import { categories, conditions, districts, payments } from '../src/catalog.js';
 
 const maxPhotoBytes = 2_500_000;
@@ -30,20 +31,37 @@ async function saveListing(request: Request, editing: boolean) {
     !conditions.includes(condition) || !districts.includes(district) || !payments.includes(payment)) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }
+  const ownerId = user.id;
+  const description = form.has('description') ? value('description') : null;
+  if (description && description.length > 1000) return fail('Gebruik maximaal 1000 tekens voor extra details.', 400);
+
   const sql = database();
-  if (editing) {
+  const [existing] = await sql`SELECT owner_id, photo_path, status FROM public.listings WHERE id = ${id}`;
+  if (editing && (existing?.owner_id !== user.id || existing.status === 'removed')) {
+    return fail('Advertentie niet gevonden.', 404);
+  }
+  if (!editing && existing) {
+    return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
+  }
+
+  async function updateListing(photoPath: string | null) {
     const [updated] = await sql`
       UPDATE public.listings SET title = ${title}, category = ${category}, subcategory = ${subcategory},
         price = ${price}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
-        district = ${district}, payment = ${payment}
-      WHERE id = ${id} AND owner_id = ${user.id} AND status <> 'removed'
+        district = ${district}, payment = ${payment}, description = COALESCE(${description}, description),
+        photo_path = COALESCE(${photoPath}, photo_path)
+      WHERE id = ${id} AND owner_id = ${ownerId} AND status <> 'removed'
+        AND (${photoPath}::text IS NULL OR photo_path = ${existing?.photo_path ?? null})
       RETURNING id
     `;
+    return updated;
+  }
+
+  const photo = form.get('photo');
+  if (editing && photo === null) {
+    const updated = await updateListing(null);
     return updated ? json(updated) : fail('Advertentie niet gevonden.', 404);
   }
-  const [existing] = await sql`SELECT id, owner_id FROM public.listings WHERE id = ${id}`;
-  if (existing) return existing.owner_id === user.id ? json({ id }) : fail('Advertentie niet gevonden.', 404);
-  const photo = form.get('photo');
   if (!(photo instanceof File) || !photo.size || photo.size > maxPhotoBytes ||
     !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) {
     return fail('Kies een JPG-, PNG- of WebP-foto van maximaal 2,5 MB.', 400);
@@ -59,6 +77,16 @@ async function saveListing(request: Request, editing: boolean) {
   }
 
   const blob = await put(`listings/${id}.webp`, image, { access: 'private', addRandomSuffix: true, contentType: 'image/webp' });
+  if (editing) {
+    // Keep both blobs if the database outcome is unknown. Either may still be referenced.
+    const updated = await updateListing(blob.pathname);
+    if (!updated) {
+      await del(blob.pathname).catch(() => console.error('Unused photo cleanup failed'));
+      return fail('Deze advertentie is intussen gewijzigd. Open ze opnieuw en probeer nog eens.', 409);
+    }
+    await del(existing.photo_path).catch(() => console.error('Previous photo cleanup failed'));
+    return json(updated);
+  }
   try {
     const inserted = await sql`
       INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path)
@@ -106,6 +134,7 @@ export default {
       if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
         return await saveListing(request, action === 'edit');
       }
+      if (action === 'saved' || action === 'saved-state' || action === 'saved-seller') return await saved(request, url, action, database());
       if (request.method === 'POST' && action === 'status') return await changeStatus(request);
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
       const sql = database();
@@ -127,18 +156,30 @@ export default {
         const user = await currentUser(request);
         if (!user) return fail('Log in om je advertenties te bekijken.', 401);
         return json(await sql`
-          SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status
+          SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
           FROM public.listings WHERE owner_id = ${user.id} AND status <> 'removed' ORDER BY created_at DESC LIMIT 50
         `);
+      }
+      if (action === 'listing') {
+        const id = url.searchParams.get('id') ?? '';
+        if (!uuid.test(id)) return fail('Advertentie niet gevonden.', 404);
+        const [listing] = await sql`
+          SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
+          FROM public.listings WHERE id = ${id} AND status = 'active'
+        `;
+        return listing ? json(listing) : fail('Advertentie niet gevonden.', 404);
       }
       if (action !== 'browse') return fail('Pagina niet gevonden.', 404);
       const search = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
       const district = url.searchParams.get('district') ?? '';
+      const category = url.searchParams.get('category') ?? '';
+      if (category && !Object.hasOwn(categories, category)) return fail('Kies een geldige categorie.', 400);
       if (district && !districts.includes(district)) return fail('Kies een geldig district.', 400);
       return json(await sql`
-        SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status
+        SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
         FROM public.listings
         WHERE status = 'active' AND (${district} = '' OR district = ${district})
+          AND (${category} = '' OR category = ${category})
           AND (${search} = '' OR strpos(lower(concat_ws(' ', title, category, subcategory)), lower(${search})) > 0)
         ORDER BY created_at DESC LIMIT 50
       `);
