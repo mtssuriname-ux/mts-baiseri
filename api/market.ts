@@ -1,8 +1,8 @@
 import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
 import sharp from 'sharp';
-import { auth, currentUser } from '../server/auth';
-import { categories, conditions, districts, payments } from '../src/catalog';
+import { auth, currentUser } from '../server/auth.js';
+import { categories, conditions, districts, payments } from '../src/catalog.js';
 
 const maxPhotoBytes = 2_500_000;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
