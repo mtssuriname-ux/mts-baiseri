@@ -14,6 +14,9 @@ import { categories, conditions, districts, payments } from '../src/catalog.js';
 const maxPhotoBytes = 2_500_000;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+const publicListingJson = (data: unknown) => Response.json(data, {
+  headers: { 'cache-control': 'no-store', 'x-baiseri-offline': 'public' },
+});
 const fail = (message: string, status: number) => json({ message }, status);
 const database = () => neon(process.env.DATABASE_URL!);
 
@@ -176,7 +179,7 @@ export default {
         if (!photo) return fail('Foto niet gevonden.', 404);
         const blob = await get(photo.photo_path, { access: 'private' });
         if (!blob || blob.statusCode !== 200) return fail('Foto niet gevonden.', 404);
-        return new Response(blob.stream, { headers: { 'content-type': 'image/webp', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+        return new Response(blob.stream, { headers: { 'content-type': 'image/webp', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...(row && { 'x-baiseri-offline': 'public' }) } });
       }
       if (action === 'mine') {
         const user = await currentUser(request);
@@ -193,7 +196,7 @@ export default {
           SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
           FROM public.listings WHERE id = ${id} AND status = 'active'
         `;
-        return listing ? json(listing) : fail('Advertentie niet gevonden.', 404);
+        return listing ? publicListingJson(listing) : fail('Advertentie niet gevonden.', 404);
       }
       if (action !== 'browse') return fail('Pagina niet gevonden.', 404);
       const search = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
@@ -201,7 +204,7 @@ export default {
       const category = url.searchParams.get('category') ?? '';
       if (category && !Object.hasOwn(categories, category)) return fail('Kies een geldige categorie.', 400);
       if (district && !districts.includes(district)) return fail('Kies een geldig district.', 400);
-      return json(await sql`
+      return publicListingJson(await sql`
         SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
         FROM public.listings
         WHERE status = 'active' AND (${district} = '' OR district = ${district})

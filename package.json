@@ -1,10 +1,10 @@
 {
   "name": "mts-baiseri",
-  "version": "0.5.0-beta.3",
+  "version": "0.6.0-beta.1",
   "description": "",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-offline.mjs",
     "typecheck": "tsc --noEmit"
   },
   "repository": {

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { registerWebWorker } from './offline';
+import { Capacitor } from '@capacitor/core';
 import { categories } from './catalog';
 import { call, errorText, post } from './client';
 
 type Preferences = { buyerMatches: boolean; sellerOpportunities: boolean; categories: string[] };
 type DeviceState = ({ enabled: true } & Preferences) | { enabled: false };
-const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const supported = () => !Capacitor.isNativePlatform() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const categorized = Object.keys(categories);
 
 function publicKeyBytes(key: string) {
@@ -38,7 +40,8 @@ export function PushSettings() {
     async function load() {
       const settings = await call<{ publicKey: string | null }>('push', { signal: controller.signal });
       if (!settings.publicKey) throw new Error('Pushmeldingen zijn tijdelijk niet beschikbaar.');
-      const reg = await navigator.serviceWorker.register('/push-worker.js');
+      const reg = await registerWebWorker();
+      if (!reg) return;
       const ready = await navigator.serviceWorker.ready;
       const subscription = await reg.pushManager.getSubscription();
       const state = subscription && await call<DeviceState>('push', post({ operation: 'status', endpoint: subscription.endpoint }));

@@ -12,6 +12,7 @@ import { Chat, ChatInbox } from './Chat';
 import { Notifications } from './Notifications';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
 import { disableCurrentPush, PushSettings } from './PushSettings';
+import { registerWebWorker, useOffline } from './offline';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
@@ -426,6 +427,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
 }
 
 function App() {
+  const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
   const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : 'home');
   const [user, setUser] = useState<User>();
@@ -443,12 +445,13 @@ function App() {
 
   useEffect(() => {
     const controller = new AbortController();
+    if (offline) { setLoaded(true); return; }
     call<{ user: User | null }>('session', { signal: controller.signal })
-      .then(({ user }) => { if (!controller.signal.aborted) setUser(user ?? undefined); })
+      .then(({ user }) => { if (!controller.signal.aborted) { setUser(user ?? undefined); setSessionError(''); } })
       .catch(error => { if (!controller.signal.aborted) setSessionError(errorText(error)); })
       .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
     return () => controller.abort();
-  }, []);
+  }, [offline]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -515,6 +518,7 @@ function App() {
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
     <header className="top"><div className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button></div></header>
     <main ref={main} id="inhoud" tabIndex={-1}>
+      {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       <div className="screen-enter" key={page}>
         {page === 'home' && <section>
           <h1>Wat wil je doen?</h1>
@@ -587,3 +591,5 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+
+if (import.meta.env.PROD) registerWebWorker()?.catch(() => {});

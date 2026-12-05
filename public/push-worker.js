@@ -24,3 +24,89 @@ self.addEventListener('notificationclick', event => {
     return self.clients.openWindow(target);
   })());
 });
+
+const shell = self.BAISERI_SHELL;
+const shellPrefix = 'baiseri-shell-';
+const shellCache = shell && shellPrefix + shell.version;
+const shellFiles = new Set(shell?.files);
+const listingsCache = 'baiseri-public-listings-v1';
+const photosCache = 'baiseri-public-photos-v1';
+const maxAge = 24 * 60 * 60 * 1000;
+
+if (shell) {
+  self.addEventListener('install', event => {
+    event.waitUntil((async () => {
+      const cache = await caches.open(shellCache);
+      await cache.addAll(shell.files.map(file => new Request(file, { cache: 'reload' })));
+      await self.skipWaiting();
+    })());
+  });
+
+  self.addEventListener('activate', event => {
+    event.waitUntil((async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(key => key.startsWith(shellPrefix) && key !== shellCache)
+        .map(key => caches.delete(key)));
+      await self.clients.claim();
+    })());
+  });
+
+  self.addEventListener('fetch', event => {
+    const request = event.request;
+    const url = new URL(request.url);
+    if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+    if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
+      event.respondWith(fetch(request).catch(async () => {
+        const cache = await caches.open(shellCache);
+        return await cache.match('/index.html') ?? Response.error();
+      }));
+      return;
+    }
+    if (shellFiles.has(url.pathname) && url.pathname !== '/index.html') {
+      event.respondWith((async () => {
+        const cache = await caches.open(shellCache);
+        return await cache.match(request) ?? fetch(request);
+      })());
+      return;
+    }
+    if (url.pathname !== '/api/market') return;
+    const action = url.searchParams.get('action');
+    if (!['browse', 'listing', 'photo'].includes(action)) return;
+    event.respondWith(publicListing(request, action === 'photo'));
+  });
+}
+
+async function publicListing(request, photo) {
+  const cacheName = photo ? photosCache : listingsCache;
+  let response;
+  try {
+    response = await fetch(request);
+  } catch {
+    const cached = await caches.open(cacheName).then(cache => cache.match(request)).catch(() => undefined);
+    const storedAt = Number(cached?.headers.get('x-baiseri-cached-at') ?? 0);
+    if (!cached || Date.now() - storedAt > maxAge) {
+      return Response.json({ message: 'Deze informatie is offline niet beschikbaar. Probeer opnieuw zodra je internet hebt.' }, { status: 503 });
+    }
+    return cached;
+  }
+
+  try {
+    const cache = await caches.open(cacheName);
+    if (response.ok && response.headers.get('x-baiseri-offline') === 'public') {
+      const copy = response.clone();
+      const headers = new Headers(copy.headers);
+      headers.delete('content-encoding');
+      headers.delete('content-length');
+      headers.set('x-baiseri-cached-at', String(Date.now()));
+      await cache.put(request, new Response(copy.body, { headers }));
+      const entries = await cache.keys();
+      await Promise.all(entries.slice(0, Math.max(0, entries.length - (photo ? 60 : 40)))
+        .map(entry => cache.delete(entry)));
+    } else if (response.status < 500) {
+      await cache.delete(request);
+    }
+  } catch {
+    // Storage restrictions should not block an online response.
+  }
+  return response;
+}

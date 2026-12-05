@@ -464,3 +464,12 @@ textarea {
 .offer-form {
   margin-block: 1rem;
 }
+
+.offline-status {
+  margin: 0 0 .75rem;
+  padding: .65rem .8rem;
+  background: #fff0bf;
+  color: #503706;
+  border-radius: 10px;
+  font-size: .9rem;
+}

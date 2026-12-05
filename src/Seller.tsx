@@ -13,6 +13,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
 }) {
   const [draft, setDraft] = useState<Draft>(() => listing ? { id: listing.id, step: 3, fields: { ...listing, negotiable: listing.negotiable ? 'on' : '' } } : { id: crypto.randomUUID(), step: 1, fields: prefill ?? {} });
   const [saved, setSaved] = useState<Draft>();
+  const [deviceDraft, setDeviceDraft] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -27,9 +28,13 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
   useEffect(() => {
     if (listing) return;
     let active = true;
-    localDraft(owner).then(result => { if (active) setSaved(result); }).catch(() => {});
+    setSaved(undefined);
+    setDeviceDraft(undefined);
+    Promise.all([localDraft(owner), userId ? localDraft('guest') : undefined])
+      .then(([account, device]) => { if (active) { setSaved(account); setDeviceDraft(device); } })
+      .catch(() => {});
     return () => { active = false; };
-  }, [owner, listing]);
+  }, [owner, listing, userId]);
 
   useEffect(() => {
     if (!photo) return;
@@ -69,6 +74,11 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
     setError('');
     setNotice('');
     if (step < 3) return go(step + 1);
+    if (!navigator.onLine) {
+      if (listing) setError('Je hebt internet nodig om wijzigingen op te slaan.');
+      else await save('Concept bewaard op dit apparaat. Plaats je advertentie zodra je weer online bent.');
+      return;
+    }
     if (!userId) return signIn();
     if (!listing && !photo) return go(1);
     setBusy(true);
@@ -78,7 +88,10 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
       if (photo) form.set('photo', photo);
       form.set('id', id);
       await call(listing ? 'edit' : 'publish', { method: 'POST', body: form });
-      if (!listing) await localDraft(owner, null).catch(() => {});
+      if (!listing) {
+        await localDraft(owner, null, id).catch(() => {});
+        if (userId) await localDraft('guest', null, id).catch(() => {});
+      }
       onPublished();
     } catch (error) {
       setError(errorText(error));
@@ -87,12 +100,12 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
     }
   }
 
-  async function save() {
+  async function save(message = 'Concept bewaard op dit apparaat.') {
     setError('');
     try {
       await localDraft(owner, draft);
       setSaved(draft);
-      setNotice('Concept bewaard op dit apparaat.');
+      setNotice(message);
     } catch (error) {
       setError(errorText(error));
     }
@@ -105,6 +118,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
     <div className="seller-progress" aria-hidden="true" data-details={step > 1}><span /><span /></div>
     <h2 ref={stage} tabIndex={-1}>{step === 1 ? 'Stap 1 van 2 · Foto' : 'Stap 2 van 2 · Gegevens'}</h2>
     {saved && saved.id !== id && <button className="secondary" type="button" onClick={() => setDraft(saved)}>Ga verder met je concept</button>}
+    {deviceDraft && deviceDraft.id !== id && deviceDraft.id !== saved?.id &&
+      <button className="secondary" type="button" onClick={() => setDraft(deviceDraft)}>Open concept van dit apparaat</button>}
     {step === 1 && <p>Gebruik een duidelijke foto van het artikel dat je wilt verkopen.</p>}
     </>}
     <form onSubmit={submit}>
@@ -156,7 +171,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <button className="primary" disabled={busy || (!listing && !photo)}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
-      {!listing && <button className="text-button centered" type="button" disabled={busy} onClick={save}>Bewaar als concept</button>}
+      {!listing && <button className="text-button centered" type="button" disabled={busy} onClick={() => void save()}>Bewaar als concept</button>}
     </form>
   </section>;
 }
