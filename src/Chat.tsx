@@ -23,7 +23,7 @@ const formatAmount = new Intl.NumberFormat('nl-SR', { minimumFractionDigits: 2, 
 
 
 export function Chat({ conversationId, listingId, startOffer = false, sellerName, onClose }: {
-  conversationId?: string; listingId?: string; startOffer?: boolean; sellerName?: string; onClose?: () => void;
+  conversationId?: string; listingId?: string; startOffer?: boolean; sellerName?: string; onClose: () => void;
 }) {
   const [thread, setThread] = useState<Thread>();
   const [body, setBody] = useState('');
@@ -36,15 +36,15 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
   const [refresh, setRefresh] = useState(0);
   const retry = useRef<{ body: string; id: string } | null>(null);
   const messages = useRef<HTMLDivElement>(null);
-  const chat = useRef<HTMLElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const chat = useRef<HTMLDialogElement>(null);
   const followLatest = useRef(true);
 
-  useEffect(() => {
-    if (!listingId || startOffer) return;
-    chat.current?.scrollIntoView({ block: 'start' });
-    heading.current?.focus({ preventScroll: true });
-  }, [listingId, startOffer]);
+  useLayoutEffect(() => {
+    const dialog = chat.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const id = thread?.id ?? conversationId;
 
   useEffect(() => {
@@ -130,14 +130,17 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     ? canNegotiate && openOffer?.id === counterTarget && !openOffer.mine
     : canStartOffer;
 
-  return <section className="chat" ref={chat} aria-label="Gesprek">
+  return <dialog className="chat" ref={chat} aria-label="Gesprek" onCancel={event => {
+    event.preventDefault();
+    onClose();
+  }}>
     <header className="chat-header">
       <span className="chat-header-icon"><MessageCircle aria-hidden /></span>
       <div>
-        <h2 ref={heading} tabIndex={-1}>Gesprek</h2>
+        <h2>Gesprek</h2>
         {sellerName ? <p>Met {sellerName}</p> : !listingId && thread && <p>{thread.title}</p>}
       </div>
-      {onClose && <button type="button" className="chat-close" aria-label="Gesprek sluiten" onClick={onClose}><X aria-hidden /></button>}
+      <button type="button" className="chat-close" aria-label="Gesprek sluiten" autoFocus onClick={onClose}><X aria-hidden /></button>
     </header>
     {thread?.agreed && <p className="chat-agreement"><CheckCircle2 aria-hidden /> Bod geaccepteerd</p>}
     {error && <p className="chat-feedback error" role="alert">{error}</p>}
@@ -192,7 +195,8 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           <button className="secondary" type="button" disabled={sending} onClick={() => { setOfferDraft(null); setAmount(''); }}>Annuleren</button>
         </div>
       </form>}
-      {thread.status === 'removed' ? <p>Deze advertentie is verwijderd.</p> :
+      {thread.status === 'removed' && <p>Deze advertentie is verwijderd.</p>}
+      {thread.status !== 'removed' && !(offerDraft && canSubmitOffer) &&
         <form className="chat-composer" onSubmit={send}>
           <textarea aria-label="Bericht" placeholder="Schrijf een bericht…" rows={2} value={body} maxLength={2000} readOnly={sending}
             onChange={event => setBody(event.target.value)} />
@@ -200,7 +204,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
         </form>}
       </div>
     </>}
-  </section>;
+  </dialog>;
 }
 
 export function ChatInbox({ open }: { open: (id: string) => void }) {

@@ -385,22 +385,19 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         {open.negotiable && <span className="price-negotiable">Bespreekbaar</span>}
       </div>
     </div>
-    {!mine && (chatListing?.id === open.id && userId
-      ? <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer}
-          sellerName={open.seller_name ?? undefined} onClose={() => {
-            setChatListing(undefined);
-            requestAnimationFrame(() => detailHeading.current?.focus());
-          }} />
-      : <div className="listing-contact">
-        {[false, true].map(startOffer => {
-          const Icon = startOffer ? Tag : MessageCircle;
-          return <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
-            if (!userId && !onSignIn) return;
-            setChatListing({ id: open.id, startOffer });
-            if (!userId) onSignIn?.();
-          }}><Icon aria-hidden /> {startOffer ? 'Doe een bod' : 'Stuur bericht'}</button>;
-        })}
-      </div>)}
+    {!mine && <div className="listing-contact">
+      {[false, true].map(startOffer => {
+        const Icon = startOffer ? Tag : MessageCircle;
+        return <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
+          if (!userId && !onSignIn) return;
+          setChatListing({ id: open.id, startOffer });
+          if (!userId) onSignIn?.();
+        }}><Icon aria-hidden /> {startOffer ? 'Doe een bod' : 'Stuur bericht'}</button>;
+      })}
+    </div>}
+    {!mine && chatListing?.id === open.id && userId &&
+      <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer}
+        sellerName={open.seller_name ?? undefined} onClose={() => setChatListing(undefined)} />}
     <section className="listing-facts">
       <h2>Productdetails</h2>
       <dl>{[
@@ -586,11 +583,9 @@ function App() {
           { label: 'Meldingen', onClick: () => { setMatchListing(undefined); window.scrollTo(0, 0); } },
           { label: 'Advertentie' },
         ]} />}
-        {page === 'notifications' && conversation && user && <>
-          <Breadcrumb trail={[homeCrumb, { label: 'Meldingen', onClick: () => setConversation(undefined) }, { label: 'Gesprek' }]} />
-          <Chat key={conversation + user.id} conversationId={conversation} />
-        </>}
-        {page === 'notifications' && !matchListing && !conversation && <><section hidden={authDialog}>
+        {page === 'notifications' && conversation && user &&
+          <Chat key={conversation + user.id} conversationId={conversation} onClose={() => setConversation(undefined)} />}
+        {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
           <h1>Meldingen</h1>
           <div className="segments" aria-label="Meldingen bekijken">
@@ -600,10 +595,7 @@ function App() {
           {opportunities && user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
           {opportunities ? <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
             respond={item => { go('sell'); setSelectedOpportunity(item); }} /> :
-            <>{user && <ChatInbox key={user.id} open={id => {
-              setConversation(id);
-              window.scrollTo(0, 0);
-            }} />}
+            <>{user && <ChatInbox key={user.id} open={setConversation} />}
             <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
               setMatchListing({ id, kind: 'listing' });
               window.scrollTo(0, 0);
