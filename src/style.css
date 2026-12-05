@@ -237,3 +237,30 @@ textarea {
 .request-confirmation {
   display: block;
 }
+
+.match-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  width: 100%;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #e3f4eb;
+  color: inherit;
+  text-align: left;
+}
+
+.match-notice svg {
+  flex: none;
+}
+
+.match-notice > span {
+  display: grid;
+  gap: .2rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.unread {
+  font-size: .875rem;
+}

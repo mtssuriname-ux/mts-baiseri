@@ -7,6 +7,7 @@ import { categories, districts, listingStatusLabels, type Listing, type ListingS
 import { call, endpoint, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
+import { Notifications } from './Notifications';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
@@ -305,7 +306,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     }} onChange={changed} />}
   </section>;
   return <section>
-    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection ? 'Advertenties van deze verkoper' : 'Zoeken'}</h1>
+    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Zoeken'}</h1>
     {notice && <p role="status">{notice}</p>}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {!mine && !savedSelection && <form onSubmit={event => { event.preventDefault(); search(); }}>
@@ -342,6 +343,7 @@ function App() {
   const [user, setUser] = useState<User>();
   const [loaded, setLoaded] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
+  const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [opportunities, setOpportunities] = useState(false);
   const [published, setPublished] = useState(false);
   const [sessionError, setSessionError] = useState('');
@@ -358,6 +360,7 @@ function App() {
 
   function go(next: Page) {
     setPage(next);
+    setMatchListing(undefined);
     setAuthDialog(false);
     setPublished(false);
     window.scrollTo(0, 0);
@@ -402,13 +405,23 @@ function App() {
         {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} /></>}
         {page === 'sell' && <><div hidden={authDialog}><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
           {authDialog && <Account onBack={() => setAuthDialog(false)} onUser={next => { setUser(next); setAuthDialog(false); }} />}</>}
-        {page === 'notifications' && <section>
+        {page === 'notifications' && matchListing && <>
+          <button className="text-button back" onClick={() => { setMatchListing(undefined); window.scrollTo(0, 0); }}>
+            <ArrowLeft aria-hidden /> Terug naar meldingen
+          </button>
+          <Listings userId={user?.id} savedSelection={matchListing} />
+        </>}
+        {page === 'notifications' && !matchListing && <section>
           <h1>Meldingen</h1>
           <div className="segments" aria-label="Meldingen bekijken">
             <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
             <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
           </div>
-          <div className="empty results-enter" key={String(opportunities)}><p>{opportunities ? 'Verkoopkansen voor zoekvragen volgen binnenkort.' : 'Persoonlijke meldingen komen in een volgende versie.'}</p></div>
+          {opportunities ? <p className="empty">Verkoopkansen voor zoekvragen volgen binnenkort.</p> :
+            <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
+              setMatchListing({ id, kind: 'listing' });
+              window.scrollTo(0, 0);
+            }} />}
         </section>}
         {page === 'profile' && <>{sessionError && <p role="alert" className="error">{sessionError}</p>}
           {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="secondary" onClick={() => go('saved')}>Opgeslagen</button><button className="secondary" onClick={() => go('requests')}>Mijn zoekvragen</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :

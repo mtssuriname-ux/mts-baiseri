@@ -36,3 +36,9 @@ The Android project bundles the web interface, so changes to the web deployment 
 Apply `migrations/004_search_requests.sql` before deployment. An explicit click on **Laat het me weten** after an empty text search creates a 30-day request with the submitted category and district. Sign-in keeps the search in place and the buyer confirms the save after signing in. Broadening the search keeps the original saved scope. Duplicate open requests return the same row without extending its expiry.
 
 **Profiel → Mijn zoekvragen** displays active, expired, fulfilled and cancelled requests. The owner can close a request, mark it found, or reactivate an expired request for another 30 days. This increment has no matching, notification delivery, or seller opportunity feed.
+
+## v0.3.0-beta.2 · Eén zoekvraag en passende advertenties
+
+Apply `migrations/005_search_matches.sql` transactionally before deploying. Open requests are unique by owner and normalized query across district and category. Existing duplicates are linked to the retained request and hidden from the buyer view, with preference for an active request and then the most specific scope. Re-saving preserves the retained filters and expiry.
+
+A listing matches when all search tokens appear in its searchable text and the request's category and district allow it. Listing publication, relevant changes and request creation or renewal persist matching notifications, with one row per request and listing. **Meldingen → Voor jou** shows current matches, marks a notice read when opened and links to the listing. The feed is account-private. Phone push, seller opportunities and fuzzy matching are outside this increment.

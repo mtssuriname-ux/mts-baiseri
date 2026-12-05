@@ -14,7 +14,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
 
   if (request.method === 'GET') {
     return json(await sql`
-      SELECT ${columns} FROM public.search_requests WHERE owner_id = ${user.id}
+      SELECT ${columns} FROM public.search_requests WHERE owner_id = ${user.id} AND merged_into IS NULL
       ORDER BY (closed_as IS NULL) DESC, created_at DESC, id DESC
     `);
   }
@@ -31,7 +31,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
     const [saved] = await sql`
       INSERT INTO public.search_requests (owner_id, query, district, category)
       VALUES (${user.id}, ${query}, ${district}, ${category})
-      ON CONFLICT (owner_id, query_key, district, category) WHERE closed_as IS NULL
+      ON CONFLICT (owner_id, query_key) WHERE closed_as IS NULL
       DO UPDATE SET query = search_requests.query
       RETURNING ${columns}
     `;
@@ -48,7 +48,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
       expires_at = CASE WHEN ${operation} = 'extend' AND expires_at <= now()
         THEN now() + interval '720 hours' ELSE expires_at END,
       closed_as = CASE WHEN ${operation} = 'extend' THEN closed_as ELSE ${operation} END
-    WHERE owner_id = ${user.id} AND id = ${id} AND (closed_as IS NULL OR closed_as = ${operation})
+    WHERE owner_id = ${user.id} AND id = ${id} AND merged_into IS NULL AND (closed_as IS NULL OR closed_as = ${operation})
     RETURNING ${columns}
   `;
   return updated ? json(updated) : json({ message: 'Deze zoekvraag is niet beschikbaar voor die actie.' }, 404);

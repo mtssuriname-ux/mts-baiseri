@@ -43,7 +43,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
   }
 
   return <div className="request-offer">
-    <p>Bewaar je zoekvraag voor 30 dagen. Meldingen volgen in een volgende versie.</p>
+    <p>Bewaar je zoekvraag voor 30 dagen. Bekijk passende advertenties bij Meldingen.</p>
     <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>
     <button className="secondary" disabled={busy} onClick={() => void save()}>{busy ? 'Opslaan…' : 'Laat het me weten'}</button>
     {error && <p className="error" role="alert">{error}</p>}
@@ -94,7 +94,7 @@ export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
 
   return <section>
     <h1>Mijn zoekvragen</h1>
-    <p>Hier beheer je wat je zoekt. Meldingen bij passende advertenties volgen in een volgende versie.</p>
+    <p>Passende advertenties verschijnen bij Meldingen → Voor jou.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="success" role="status">{notice}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
