@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
 import sharp from 'sharp';
 import { auth, currentUser } from '../server/auth.js';
+import { searchRequests } from '../server/search-requests.js';
 import { saved } from '../server/saved.js';
 import { categories, conditions, districts, payments } from '../src/catalog.js';
 
@@ -134,6 +135,7 @@ export default {
       if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
         return await saveListing(request, action === 'edit');
       }
+      if (action === 'search-requests') return await searchRequests(request, database());
       if (action === 'saved' || action === 'saved-state' || action === 'saved-seller') return await saved(request, url, action, database());
       if (request.method === 'POST' && action === 'status') return await changeStatus(request);
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);

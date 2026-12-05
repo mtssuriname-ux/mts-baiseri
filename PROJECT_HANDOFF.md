@@ -30,3 +30,9 @@ Apply `migrations/003_listing_details_and_saves.sql` before deploying. Existing 
 Search can filter by category and district. Buyers can save or unsave an active listing or its seller from listing details. Profiel → Opgeslagen shows the signed-in account's saves. Saved sellers are keyed by seller account internally and display active listings even if the original listing later becomes unavailable. Saved relationships are only accessible through the authenticated server API.
 
 The Android project bundles the web interface, so changes to the web deployment require a rebuilt APK to appear in Android. Keep the same signing key to upgrade an existing installation in place.
+
+## v0.3.0-beta.1 · Zoekvragen
+
+Apply `migrations/004_search_requests.sql` before deployment. An explicit click on **Laat het me weten** after an empty text search creates a 30-day request with the submitted category and district. Sign-in keeps the search in place and the buyer confirms the save after signing in. Broadening the search keeps the original saved scope. Duplicate open requests return the same row without extending its expiry.
+
+**Profiel → Mijn zoekvragen** displays active, expired, fulfilled and cancelled requests. The owner can close a request, mark it found, or reactivate an expired request for another 30 days. This increment has no matching, notification delivery, or seller opportunity feed.

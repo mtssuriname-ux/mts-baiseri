@@ -6,10 +6,11 @@ import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
 import { call, endpoint, errorText, post } from './client';
 import { Options, Seller } from './Seller';
+import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests';
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
@@ -17,7 +18,7 @@ const tabs = [
   { page: 'profile', label: 'Profiel', Icon: UserRound },
 ] as const;
 
-function Account({ onUser, onBack }: { onUser: (user: User) => void; onBack?: () => void }) {
+function Account({ onUser, onBack, returnLabel = 'Terug naar je advertentie' }: { onUser: (user: User) => void; onBack?: () => void; returnLabel?: string }) {
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -45,7 +46,7 @@ function Account({ onUser, onBack }: { onUser: (user: User) => void; onBack?: ()
     }
   }
   return <section>
-    {onBack && <button className="text-button back" type="button" onClick={onBack}><ArrowLeft aria-hidden /> Terug naar je advertentie</button>}
+    {onBack && <button className="text-button back" type="button" onClick={onBack}><ArrowLeft aria-hidden /> {returnLabel}</button>}
     <h1>{register ? 'Maak een account' : 'Inloggen'}</h1>
     <form onSubmit={submit}>
       {register && <label>Naam<input name="name" autoComplete="name" required maxLength={80} /></label>}
@@ -208,13 +209,14 @@ function SavedListings({ userId }: { userId: string }) {
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection }: {
-  mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind };
+function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests }: {
+  mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void;
 }) {
   const [query, setQuery] = useState('');
   const [district, setDistrict] = useState('');
   const [category, setCategory] = useState('');
   const [params, setParams] = useState({ q: '', district: '', category: '' });
+  const [savedRequest, setSavedRequest] = useState<SearchRequest>();
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Listing | null>(null);
@@ -251,10 +253,20 @@ function Listings({ mine = false, userId, onSignIn, savedSelection }: {
     return () => controller.abort();
   }, [mine, params, savedSelection]);
 
-  function search(nextDistrict = district) {
+  function search() {
     setError('');
     setItems(null);
-    setParams({ q: query.trim(), district: nextDistrict, category });
+    setSavedRequest(undefined);
+    setParams({ q: query.trim().replace(/\s+/g, ' '), district, category });
+  }
+
+  function broadenSearch() {
+    setError('');
+    setItems(null);
+    setQuery(params.q);
+    setCategory(params.category);
+    setDistrict('');
+    setParams({ ...params, district: '' });
   }
   const price = (value: string) => 'SRD ' + Number(value).toLocaleString('nl-NL');
   function changed(status: ListingStatus) {
@@ -295,6 +307,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection }: {
   return <section>
     <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection ? 'Advertenties van deze verkoper' : 'Zoeken'}</h1>
     {notice && <p role="status">{notice}</p>}
+    {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {!mine && !savedSelection && <form onSubmit={event => { event.preventDefault(); search(); }}>
       <label>Wat zoek je?<input type="search" value={query} maxLength={100} placeholder="Bijvoorbeeld een fiets" onChange={event => setQuery(event.target.value)} /></label>
       <label>Categorie<select value={category} onChange={event => setCategory(event.target.value)}><Options choices={Object.keys(categories)} empty="Alle categorieën" /></select></label>
@@ -312,7 +325,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection }: {
       </div> :
       !items.length ? <div className="empty">
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
-        {params.district && <button className="text-button" onClick={() => { setDistrict(''); search(''); }}>Zoek in alle districten</button>}
+        {openRequests && params.q && (!savedRequest || savedRequest.district !== params.district) &&
+          <RequestOffer key={JSON.stringify(params)} scope={params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
+        {params.district && <button className="text-button" onClick={broadenSearch}>Zoek in alle districten</button>}
       </div> : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={endpoint('photo', { id: item.id })} alt="" loading="lazy" />
@@ -364,7 +379,7 @@ function App() {
     }
   }
 
-  const active = page === 'mine' || page === 'saved' ? 'profile' : page === 'sell' ? 'home' : page;
+  const active = page === 'mine' || page === 'saved' || page === 'requests' ? 'profile' : page === 'sell' ? 'home' : page;
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
     <header className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><Tag className="rear" /><Tag className="front" /></span> BaiSeri</button></header>
@@ -376,7 +391,13 @@ function App() {
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie</small></span></button>
           <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Bekijk zoekvragen</span></span></button>
         </section>}
-        {page === 'search' && <Listings userId={user?.id} onSignIn={() => go('profile')} />}
+        {page === 'search' && <>
+          <div hidden={authDialog}><Listings userId={user?.id} openRequests={() => go('requests')}
+            onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
+          {authDialog && <Account returnLabel="Terug naar zoeken" onBack={() => setAuthDialog(false)}
+            onUser={next => { setUser(next); setAuthDialog(false); }} />}
+        </>}
+        {page === 'requests' && user && <MySearchRequests onSearch={() => go('search')} />}
         {page === 'saved' && user && <SavedListings userId={user.id} />}
         {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} /></>}
         {page === 'sell' && <><div hidden={authDialog}><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
@@ -387,10 +408,10 @@ function App() {
             <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
             <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
           </div>
-          <div className="empty results-enter" key={String(opportunities)}><p>{opportunities ? 'Zoekvragen komen in een volgende versie.' : 'Persoonlijke meldingen komen in een volgende versie.'}</p></div>
+          <div className="empty results-enter" key={String(opportunities)}><p>{opportunities ? 'Verkoopkansen voor zoekvragen volgen binnenkort.' : 'Persoonlijke meldingen komen in een volgende versie.'}</p></div>
         </section>}
         {page === 'profile' && <>{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="secondary" onClick={() => go('saved')}>Opgeslagen</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="secondary" onClick={() => go('saved')}>Opgeslagen</button><button className="secondary" onClick={() => go('requests')}>Mijn zoekvragen</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

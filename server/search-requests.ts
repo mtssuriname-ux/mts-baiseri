@@ -1,0 +1,55 @@
+import type { NeonQueryFunction } from '@neondatabase/serverless';
+import { categories, districts } from '../src/catalog.js';
+import { currentUser } from './auth.js';
+
+const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+
+export async function searchRequests(request: Request, sql: NeonQueryFunction<false, false>) {
+  if (request.method !== 'GET' && request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
+  const user = await currentUser(request);
+  if (!user) return json({ message: 'Log in om je zoekvragen te beheren.' }, 401);
+  const columns = sql`id, query, district, category, expires_at,
+    COALESCE(closed_as, CASE WHEN expires_at <= now() THEN 'expired' ELSE 'active' END) AS status`;
+
+  if (request.method === 'GET') {
+    return json(await sql`
+      SELECT ${columns} FROM public.search_requests WHERE owner_id = ${user.id}
+      ORDER BY (closed_as IS NULL) DESC, created_at DESC, id DESC
+    `);
+  }
+
+  const body = await request.json().catch(() => null);
+  if (body?.operation === 'create') {
+    const query = typeof body.query === 'string' ? body.query.trim().replace(/\s+/g, ' ') : '';
+    const { district, category } = body;
+    if (!query || query.length > 100 ||
+      (district !== '' && !districts.includes(district)) ||
+      typeof category !== 'string' || (category !== '' && !Object.hasOwn(categories, category))) {
+      return json({ message: 'Controleer je zoekterm, categorie en district.' }, 400);
+    }
+    const [saved] = await sql`
+      INSERT INTO public.search_requests (owner_id, query, district, category)
+      VALUES (${user.id}, ${query}, ${district}, ${category})
+      ON CONFLICT (owner_id, query_key, district, category) WHERE closed_as IS NULL
+      DO UPDATE SET query = search_requests.query
+      RETURNING ${columns}
+    `;
+    return json(saved);
+  }
+
+  const { id, operation } = body ?? {};
+  if (typeof id !== 'string' || !uuid.test(id) || !['extend', 'fulfilled', 'cancelled'].includes(operation)) {
+    return json({ message: 'Ongeldige zoekvraag of actie.' }, 400);
+  }
+  // Repeated actions do not close a request differently or add extra time.
+  const [updated] = await sql`
+    UPDATE public.search_requests SET
+      expires_at = CASE WHEN ${operation} = 'extend' AND expires_at <= now()
+        THEN now() + interval '720 hours' ELSE expires_at END,
+      closed_as = CASE WHEN ${operation} = 'extend' THEN closed_as ELSE ${operation} END
+    WHERE owner_id = ${user.id} AND id = ${id} AND (closed_as IS NULL OR closed_as = ${operation})
+    RETURNING ${columns}
+  `;
+  return updated ? json(updated) : json({ message: 'Deze zoekvraag is niet beschikbaar voor die actie.' }, 404);
+}

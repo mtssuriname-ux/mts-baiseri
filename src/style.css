@@ -229,3 +229,11 @@ textarea {
 .saved-entry {
   overflow-wrap: anywhere;
 }
+
+.request-offer, .request-confirmation, .request-entry {
+  overflow-wrap: anywhere;
+}
+
+.request-confirmation {
+  display: block;
+}
