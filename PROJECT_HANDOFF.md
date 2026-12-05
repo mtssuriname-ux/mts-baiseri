@@ -13,4 +13,6 @@ The December 5 product specification and design ZIP define later phases. This in
 - Editing, pausing, sold status, demand requests, matching, chat, offers, push and moderation are later increments.
 - This version is intended for project testing. Check Vercel plan eligibility and complete trust and safety workflows before commercial launch.
 
-Local TypeScript and production Vite build passed. The listing table and both indexes were applied to the new Neon project. Runtime verification follows deployment.
+Local TypeScript and production Vite build passed. The listing table and both indexes were applied to the new Neon project. The deployed application commit 615ee40a3028c32c053145a9dfa8adcedb89e145 passed the Vercel build (dpl_7CUakkehR4Wyobvx3VQPPDVZJbiQ). Test URL: https://mts-baiseri.vercel.app.
+
+Production HTTP checks passed for listing browse (200 with an empty inventory), guest session (200), anonymous publishing and account listing access (401), and invalid login (401). The home DOM rendered its four tabs. A WOT extension warning prevented interactive verification in the connected browser. Signed-in publishing, image round-trip, account isolation with two accounts, and small-screen and 200% text behavior remain to be verified. No sample listings were inserted.
