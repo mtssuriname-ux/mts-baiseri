@@ -24,7 +24,7 @@ export async function saved(request: Request, url: URL, action: string, sql: Neo
       return json({ saved: false });
     }
     const [target] = kind === 'listing' ? await sql`
-      WITH target AS (SELECT id FROM public.listings WHERE id = ${id} AND status = 'active' AND owner_id <> ${viewer}),
+      WITH target AS (SELECT id FROM public.listings WHERE id = ${id} AND status = 'active'),
       inserted AS (INSERT INTO public.saved_listings (user_id, listing_id) SELECT ${viewer}, id FROM target ON CONFLICT DO NOTHING)
       SELECT id FROM target
     ` : await sql`

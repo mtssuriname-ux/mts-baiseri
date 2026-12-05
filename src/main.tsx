@@ -148,27 +148,26 @@ type SavedKind = 'listing' | 'seller';
 type SavedState = Record<SavedKind, boolean> & { own: boolean };
 type SavedCollection = Record<'listings' | 'sellers', { id: string; title: string | null }[]>;
 
-function ListingMedia({ listing, userId, onSignIn, carousel, mine }: {
+function ListingMedia({ listing, userId, onSignIn, carousel }: {
   listing: Listing;
   userId?: string;
   onSignIn?: () => void;
   carousel?: Parameters<typeof ListingPhoto>[0]['carousel'];
-  mine: boolean;
 }) {
-  const { id, title } = listing;
+  const { id, title, status } = listing;
   const [state, setState] = useState<SavedState>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!userId || mine) return;
+    if (!userId || status !== 'active') return;
     const controller = new AbortController();
     call<SavedState>('saved-state', { signal: controller.signal }, { id })
       .then(setState)
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [id, userId, mine, attempt]);
+  }, [id, userId, status, attempt]);
 
   async function toggle(kind: SavedKind) {
     if (!state) return;
@@ -184,10 +183,11 @@ function ListingMedia({ listing, userId, onSignIn, carousel, mine }: {
     }
   }
 
-  const favorite = (!mine && !state?.own && (onSignIn || userId)) ? <button
+  const favorite = (status === 'active' && (onSignIn || userId)) ? <button
     className="listing-favorite"
     type="button"
     aria-label={userId ? 'Favoriet' : 'Log in om als favoriet te bewaren'}
+    title={state?.listing ? 'Verwijder uit favorieten' : 'Bewaar als favoriet'}
     aria-pressed={userId ? !!state?.listing : undefined}
     disabled={!!userId && (busy || !state)}
     onClick={() => userId ? void toggle('listing') : onSignIn?.()}>
@@ -196,7 +196,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, mine }: {
 
   return <>
     <ListingPhoto src={endpoint('photo', { id })} title={title} carousel={carousel} favorite={favorite} />
-    {state && !state.own && <button className="text-button listing-save-seller" disabled={busy} aria-pressed={state.seller}
+    {status === 'active' && state && !state.own && <button className="text-button listing-save-seller" disabled={busy} aria-pressed={state.seller}
       onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>}
     {error && <p className="error" role="alert">{error}</p>}
     {!state && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
@@ -374,7 +374,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   </>;
   if (open) return <section className="screen-enter listing-detail">
     <Breadcrumb trail={detailTrail} />
-    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} mine={mine} carousel={carousel} />
+    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel} />
     <div className="listing-summary">
       <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
       <div className="listing-price-row">
