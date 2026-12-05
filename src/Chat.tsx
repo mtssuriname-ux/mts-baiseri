@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MessageCircle, Tag } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { CheckCircle2, MessageCircle, Send, Tag, X } from 'lucide-react';
 import { call, errorText, post } from './client';
 
 type OfferStatus = 'pending' | 'countered' | 'accepted' | 'declined' | 'withdrawn';
@@ -22,8 +22,8 @@ const offerLabels: Record<OfferStatus, string> = {
 const formatAmount = new Intl.NumberFormat('nl-SR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 
-export function Chat({ conversationId, listingId, startOffer = false }: {
-  conversationId?: string; listingId?: string; startOffer?: boolean;
+export function Chat({ conversationId, listingId, startOffer = false, sellerName, onClose }: {
+  conversationId?: string; listingId?: string; startOffer?: boolean; sellerName?: string; onClose?: () => void;
 }) {
   const [thread, setThread] = useState<Thread>();
   const [body, setBody] = useState('');
@@ -35,7 +35,16 @@ export function Chat({ conversationId, listingId, startOffer = false }: {
   const [sending, setSending] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const retry = useRef<{ body: string; id: string } | null>(null);
-  const messages = useRef<HTMLOListElement>(null);
+  const messages = useRef<HTMLDivElement>(null);
+  const chat = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const followLatest = useRef(true);
+
+  useEffect(() => {
+    if (!listingId || startOffer) return;
+    chat.current?.scrollIntoView({ block: 'start' });
+    heading.current?.focus({ preventScroll: true });
+  }, [listingId, startOffer]);
   const id = thread?.id ?? conversationId;
 
   useEffect(() => {
@@ -63,9 +72,9 @@ export function Chat({ conversationId, listingId, startOffer = false }: {
   }, [id, listingId, refresh]);
 
   const lastMessage = thread?.messages.at(-1)?.id;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = messages.current;
-    if (list) list.scrollTop = list.scrollHeight;
+    if (list && followLatest.current) list.scrollTop = list.scrollHeight;
   }, [lastMessage]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -79,6 +88,7 @@ export function Chat({ conversationId, listingId, startOffer = false }: {
     try {
       const result = await call<{ id: string }>('chat', post({ listingId, body: text, messageId }), id ? { id } : {});
       setThread(current => current && { ...current, id: result.id });
+      followLatest.current = true;
       setBody('');
       retry.current = null;
       setRefresh(value => value + 1);
@@ -100,6 +110,7 @@ export function Chat({ conversationId, listingId, startOffer = false }: {
       const result = await call<{ id: string }>('chat',
         post({ action: 'offer', operation, offerId, listingId, amount, messageId }), id ? { id } : {});
       setThread(current => current && { ...current, id: result.id });
+      followLatest.current = true;
       setOfferDraft(null);
       setAmount('');
       offerRetry.current = null;
@@ -119,33 +130,54 @@ export function Chat({ conversationId, listingId, startOffer = false }: {
     ? canNegotiate && openOffer?.id === counterTarget && !openOffer.mine
     : canStartOffer;
 
-  return <section className="chat" aria-label="Gesprek">
-    <h2>{thread?.title ?? 'Berichten'}</h2>
-    {error && <p className="error" role="alert">{error}</p>}
-    {sendError && <p className="error" role="alert">{sendError}</p>}
-    {!thread && !error && <p role="status">Gesprek laden…</p>}
+  return <section className="chat" ref={chat} aria-label="Gesprek">
+    <header className="chat-header">
+      <span className="chat-header-icon"><MessageCircle aria-hidden /></span>
+      <div>
+        <h2 ref={heading} tabIndex={-1}>Gesprek</h2>
+        {sellerName ? <p>Met {sellerName}</p> : !listingId && thread && <p>{thread.title}</p>}
+      </div>
+      {onClose && <button type="button" className="chat-close" aria-label="Gesprek sluiten" onClick={onClose}><X aria-hidden /></button>}
+    </header>
+    {thread?.agreed && <p className="chat-agreement"><CheckCircle2 aria-hidden /> Bod geaccepteerd</p>}
+    {error && <p className="chat-feedback error" role="alert">{error}</p>}
+    {!thread && !error && <p className="chat-feedback" role="status">Gesprek laden…</p>}
     {thread && <>
-      {thread.messages.length === 0 && <p>Stel je vraag over deze advertentie.</p>}
-      <ol className="chat-messages" ref={messages} aria-label="Berichten">
-        {thread.messages.map(message => <li className={[message.mine && 'chat-own', message.offer_action && 'offer-card'].filter(Boolean).join(' ')} key={message.id}>
-          <small>{message.mine ? 'Jij' : 'Ander'} · {new Date(message.created_at).toLocaleString('nl-SR', { dateStyle: 'short', timeStyle: 'short' })}</small>
-          <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>
-          {message.offer_status && <small>{offerLabels[message.offer_status]}</small>}
-          {message.offer_action === 'accept' && <p>Stem betaling en ophalen samen af. De verkoper kan daarna de advertentie op verkocht zetten.</p>}
-          {message.offer_status === 'pending' && thread.status !== 'removed' && <div className="offer-actions">
-            {message.mine && <button className="secondary" disabled={sending} onClick={() => void sendOffer('withdraw', message.id)}>Intrekken</button>}
-            {!message.mine && thread.status === 'active' && <>
-              {canNegotiate && <button className="primary" disabled={sending} onClick={() => void sendOffer('accept', message.id)}>Accepteren</button>}
-              <button className="secondary" disabled={sending} onClick={() => void sendOffer('decline', message.id)}>Weigeren</button>
-              {canNegotiate && <button className="secondary" disabled={sending} onClick={() => {
-                setAmount('');
-                setOfferDraft({ prior: message.id });
-              }}>Tegenbod</button>}
-            </>}
-          </div>}
-        </li>)}
-      </ol>
-      {thread.agreed && <p>Voor deze advertentie is een bod geaccepteerd.</p>}
+      <div className="chat-transcript" ref={messages} tabIndex={0} aria-label="Berichtgeschiedenis" onScroll={event => {
+        const list = event.currentTarget;
+        followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+      }}>
+        {thread.messages.length === 0 && <p className="chat-empty">Stel je vraag over deze advertentie.</p>}
+        <ol className="chat-messages" aria-label="Berichten">
+          {thread.messages.map((message, index) => {
+            const date = new Date(message.created_at);
+            const previous = thread.messages[index - 1];
+            const newDate = !previous || new Date(previous.created_at).toDateString() !== date.toDateString();
+            return <li className={message.mine ? 'chat-own' : ''} key={message.id}>
+              {newDate && <div className="chat-date">{date.toLocaleDateString('nl-SR', { dateStyle: 'long' })}</div>}
+              <div className={message.offer_action ? 'chat-bubble offer-card' : 'chat-bubble'}>
+                <small className="chat-message-meta">{message.offer_action && <Tag aria-hidden />}{message.mine ? 'Jij' : sellerName || 'Ander'} · <time dateTime={message.created_at}>{date.toLocaleTimeString('nl-SR', { hour: '2-digit', minute: '2-digit' })}</time></small>
+                <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>
+                {message.offer_status && <span className="chat-offer-status">{offerLabels[message.offer_status]}</span>}
+                {message.offer_action === 'accept' && <p>Stem betaling en ophalen samen af. De verkoper kan daarna de advertentie op verkocht zetten.</p>}
+                {message.offer_status === 'pending' && thread.status !== 'removed' && <div className="offer-actions">
+                  {message.mine && <button className="secondary" disabled={sending} onClick={() => void sendOffer('withdraw', message.id)}>Intrekken</button>}
+                  {!message.mine && thread.status === 'active' && <>
+                    {canNegotiate && <button className="primary" disabled={sending} onClick={() => void sendOffer('accept', message.id)}>Accepteren</button>}
+                    <button className="secondary" disabled={sending} onClick={() => void sendOffer('decline', message.id)}>Weigeren</button>
+                    {canNegotiate && <button className="secondary" disabled={sending} onClick={() => {
+                      setAmount('');
+                      setOfferDraft({ prior: message.id });
+                    }}>Tegenbod</button>}
+                  </>}
+                </div>}
+              </div>
+            </li>;
+          })}
+        </ol>
+      </div>
+      <div className="chat-footer">
+      {sendError && <p className="error" role="alert">{sendError}</p>}
       {canStartOffer && !offerDraft && <button className="secondary" disabled={sending} onClick={() => setOfferDraft({})}>Doe een bod</button>}
       {offerDraft && canSubmitOffer && <form className="offer-form" onSubmit={event => {
         event.preventDefault();
@@ -161,11 +193,12 @@ export function Chat({ conversationId, listingId, startOffer = false }: {
         </div>
       </form>}
       {thread.status === 'removed' ? <p>Deze advertentie is verwijderd.</p> :
-        <form onSubmit={send}>
-          <label>Bericht<textarea rows={3} value={body} maxLength={2000} disabled={sending}
-            onChange={event => setBody(event.target.value)} /></label>
-          <button className="primary" disabled={sending || !body.trim()}>{sending ? 'Versturen…' : 'Verstuur bericht'}</button>
+        <form className="chat-composer" onSubmit={send}>
+          <textarea aria-label="Bericht" placeholder="Schrijf een bericht…" rows={2} value={body} maxLength={2000} readOnly={sending}
+            onChange={event => setBody(event.target.value)} />
+          <button className="primary" aria-label="Verstuur bericht" title="Verstuur bericht" disabled={sending || !body.trim()}><Send aria-hidden /></button>
         </form>}
+      </div>
     </>}
   </section>;
 }

@@ -386,7 +386,11 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>
     </div>
     {!mine && (chatListing?.id === open.id && userId
-      ? <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer} />
+      ? <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer}
+          sellerName={open.seller_name ?? undefined} onClose={() => {
+            setChatListing(undefined);
+            requestAnimationFrame(() => detailHeading.current?.focus());
+          }} />
       : <div className="listing-contact">
         {[false, true].map(startOffer => {
           const Icon = startOffer ? Tag : MessageCircle;
