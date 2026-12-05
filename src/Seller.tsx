@@ -8,10 +8,10 @@ export function Options({ choices, empty }: { choices: readonly string[]; empty:
   return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
 }
 
-export function Seller({ userId, signIn, onBack, onPublished, listing }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing;
+export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }: {
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string };
 }) {
-  const [draft, setDraft] = useState<Draft>(() => listing ? { id: listing.id, step: 3, fields: { ...listing, negotiable: listing.negotiable ? 'on' : '' } } : { id: crypto.randomUUID(), step: 1, fields: {} });
+  const [draft, setDraft] = useState<Draft>(() => listing ? { id: listing.id, step: 3, fields: { ...listing, negotiable: listing.negotiable ? 'on' : '' } } : { id: crypto.randomUUID(), step: 1, fields: prefill ?? {} });
   const [saved, setSaved] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState('');

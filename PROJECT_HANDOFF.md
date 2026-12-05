@@ -42,3 +42,7 @@ Apply `migrations/004_search_requests.sql` before deployment. An explicit click 
 Apply `migrations/005_search_matches.sql` transactionally before deploying. Open requests are unique by owner and normalized query across district and category. Existing duplicates are linked to the retained request and hidden from the buyer view, with preference for an active request and then the most specific scope. Re-saving preserves the retained filters and expiry.
 
 A listing matches when all search tokens appear in its searchable text and the request's category and district allow it. Listing publication, relevant changes and request creation or renewal persist matching notifications, with one row per request and listing. **Meldingen → Voor jou** shows current matches, marks a notice read when opened and links to the listing. The feed is account-private. Phone push, seller opportunities and fuzzy matching are outside this increment.
+
+## v0.4.0-beta.1 · Verkoopkansen en webapp-icoon
+
+Apply migration 006 before deploying. The feed shows active buyer requests without buyer identifiers. Sellers can filter by category, skip and restore requests, or open the photo-first seller flow with the request title and filters prefilled. Buyer notifications still depend on publishing a qualifying listing. The manifest and favicon use the BaiSeri green and gold tags. Installed web apps may retain their old icon until the browser refreshes app metadata or the app is reinstalled. Phone push is pending.

@@ -7,6 +7,7 @@ import { categories, districts, listingStatusLabels, type Listing, type ListingS
 import { call, endpoint, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
+import { Opportunities, type Opportunity } from './Opportunities';
 import { Notifications } from './Notifications';
 import './style.css';
 
@@ -391,6 +392,7 @@ function App() {
   const [loaded, setLoaded] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
+  const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [opportunities, setOpportunities] = useState(false);
   const [published, setPublished] = useState(false);
   const [sessionError, setSessionError] = useState('');
@@ -407,6 +409,7 @@ function App() {
 
   function go(next: Page) {
     setPage(next);
+    setSelectedOpportunity(undefined);
     setMatchListing(undefined);
     setAuthDialog(false);
     setPublished(false);
@@ -433,7 +436,11 @@ function App() {
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
-  const sellTrail = [homeCrumb, { label: 'Artikel verkopen' }];
+  const sellTrail = [
+    homeCrumb,
+    ...(selectedOpportunity ? [{ label: 'Verkoopkansen', onClick: () => openAlerts(true) }] : []),
+    { label: 'Artikel verkopen' },
+  ];
   const alertsTrail = [homeCrumb, { label: 'Meldingen' }];
   const authTrail = (parent: Crumb[]) => [
     ...parent.slice(0, -1),
@@ -442,7 +449,7 @@ function App() {
   ];
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
-    <header className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><Tag className="rear" /><Tag className="front" /></span> BaiSeri</button></header>
+    <header className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button></header>
     <main ref={main} id="inhoud" tabIndex={-1}>
       <div className="screen-enter" key={page}>
         {page === 'home' && <section>
@@ -460,26 +467,30 @@ function App() {
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onSearch={() => go('search')} /></>}
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Opgeslagen' }]} />}
         {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts(true) : go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} savedSelection={matchListing} trail={[
           homeCrumb,
           { label: 'Meldingen', onClick: () => { setMatchListing(undefined); window.scrollTo(0, 0); } },
           { label: 'Advertentie' },
         ]} />}
-        {page === 'notifications' && !matchListing && <section>
+        {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
           <h1>Meldingen</h1>
           <div className="segments" aria-label="Meldingen bekijken">
             <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
             <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
           </div>
-          {opportunities ? <p className="empty">Verkoopkansen voor zoekvragen volgen binnenkort.</p> :
+          {opportunities ? <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
+            respond={item => { go('sell'); setSelectedOpportunity(item); }} /> :
             <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
               setMatchListing({ id, kind: 'listing' });
               window.scrollTo(0, 0);
             }} />}
-        </section>}
+        </section>
+        {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
+          <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+        </>}
         {page === 'profile' && <><Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />{sessionError && <p role="alert" className="error">{sessionError}</p>}
           {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile name={user.name} navigate={go} onLogout={logout} /> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}

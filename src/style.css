@@ -21,10 +21,8 @@ main { padding: 12px 18px 22px; flex: 1; }
 #root { min-height: 100dvh; display: flex; flex-direction: column; }
 .brand { padding: 24px 18px 14px; }
 .brand button { border: 0; background: none; color: var(--green); font-size: clamp(2rem, 6vw, 2.65rem); letter-spacing: -.035em; font-weight: 700; display: inline-flex; align-items: center; padding: 0; gap: 10px; }
-.mark { position: relative; display: block; width: 53px; height: 49px; flex: none; }
-.mark svg { position: absolute; width: 40px; height: 40px; top: 4px; transform: rotate(95deg); stroke: var(--cream); stroke-width: 1.2; }
-.mark .rear { right: 0; fill: var(--yellow); transform: rotate(114deg); }
-.mark .front { left: 0; fill: var(--green); }
+.mark { display: grid; place-items: center; width: 53px; height: 49px; flex: none; }
+.mark img { display: block; width: 100%; }
 h1, h2, p { overflow-wrap: anywhere; }
 h1 { font-size: clamp(1.7rem, 5.4vw, 2.35rem); line-height: 1.11; margin: 12px 0 20px; }
 h2 { font-size: 1.22rem; line-height: 1.25; margin: 10px 0; }
@@ -340,3 +338,14 @@ textarea {
 .profile-links svg:last-child { width: 1rem; }
 .profile-logout { padding-inline-start: .2rem; }
 .profile-logout svg { width: 1.05rem; }
+
+
+.opportunity-filters { margin-block: .8rem; }
+.opportunity-card {
+  padding: .9rem;
+  border: 1px solid #d9c27a;
+  border-radius: .9rem;
+  background: #fff6db;
+  overflow-wrap: anywhere;
+}
+.opportunity-card h2 { margin-top: 0; }
