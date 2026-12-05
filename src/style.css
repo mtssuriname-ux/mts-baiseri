@@ -264,3 +264,79 @@ textarea {
 .unread {
   font-size: .875rem;
 }
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .35rem;
+  margin: 0 0 .65rem;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-width: 0;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+
+.breadcrumb button {
+  border: 0;
+  background: transparent;
+  padding: 0 .2rem;
+  color: var(--green);
+  text-align: left;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.breadcrumb svg { flex: none; width: .9rem; height: .9rem; }
+.breadcrumb [aria-current] { font-weight: 700; }
+
+.profile-account {
+  display: flex;
+  gap: .85rem;
+  align-items: center;
+  padding: .85rem 1rem;
+  border-radius: 1rem;
+  background: #edf4eb;
+  overflow-wrap: anywhere;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: #dcece1;
+  color: var(--green);
+}
+
+.profile-links { display: grid; gap: .65rem; margin: 1.2rem 0; padding: 0; list-style: none; }
+.profile-links button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  gap: .7rem;
+  border: 1px solid #acbbae;
+  border-radius: .75rem;
+  padding: .7rem .85rem;
+  background: white;
+  color: var(--green);
+  text-align: left;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.profile-links button:hover { background: #edf4eb; }
+.profile-links svg:last-child { width: 1rem; }
+.profile-logout { padding-inline-start: .2rem; }
+.profile-logout svg { width: 1.05rem; }
