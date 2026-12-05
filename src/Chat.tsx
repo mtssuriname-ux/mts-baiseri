@@ -1,15 +1,37 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Tag } from 'lucide-react';
 import { call, errorText, post } from './client';
 
-type Message = { id: string; body: string; mine: boolean; read_at: string | null; created_at: string };
-type Thread = { id: string | null; title: string; status: string; messages: Message[] };
-export type Conversation = { id: string; title: string; unread: boolean };
+type OfferStatus = 'pending' | 'countered' | 'accepted' | 'declined' | 'withdrawn';
+type OfferAction = 'offer' | 'counter' | 'accept' | 'decline' | 'withdraw';
+type Message = {
+  id: string;
+  body: string;
+  mine: boolean;
+  read_at: string | null;
+  created_at: string;
+  offer_amount: string | null;
+  offer_status: OfferStatus | null;
+  offer_action: OfferAction | null;
+};
+type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; messages: Message[] };
+type Conversation = { id: string; title: string; unread: boolean; unread_offer: boolean };
+const offerLabels: Record<OfferStatus, string> = {
+  pending: 'Open', countered: 'Tegenbod gedaan', accepted: 'Geaccepteerd', declined: 'Geweigerd', withdrawn: 'Ingetrokken',
+};
+const formatAmount = new Intl.NumberFormat('nl-SR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function Chat({ conversationId, listingId }: { conversationId?: string; listingId?: string }) {
+
+export function Chat({ conversationId, listingId, startOffer = false }: {
+  conversationId?: string; listingId?: string; startOffer?: boolean;
+}) {
   const [thread, setThread] = useState<Thread>();
   const [body, setBody] = useState('');
   const [error, setError] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [offerDraft, setOfferDraft] = useState<{ prior?: string } | null>(startOffer ? {} : null);
+  const [amount, setAmount] = useState('');
+  const offerRetry = useRef<{ key: string; id: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const retry = useRef<{ body: string; id: string } | null>(null);
@@ -52,7 +74,7 @@ export function Chat({ conversationId, listingId }: { conversationId?: string; l
     if (!text || sending) return;
     const messageId = retry.current?.body === text ? retry.current.id : crypto.randomUUID();
     retry.current = { body: text, id: messageId };
-    setError('');
+    setSendError('');
     setSending(true);
     try {
       const result = await call<{ id: string }>('chat', post({ listingId, body: text, messageId }), id ? { id } : {});
@@ -61,24 +83,83 @@ export function Chat({ conversationId, listingId }: { conversationId?: string; l
       retry.current = null;
       setRefresh(value => value + 1);
     } catch (error) {
-      setError(errorText(error));
+      setSendError(errorText(error));
     } finally {
       setSending(false);
     }
   }
 
+  async function sendOffer(operation: OfferAction, offerId?: string) {
+    if (sending) return;
+    const key = JSON.stringify([operation, offerId, amount]);
+    const messageId = offerRetry.current?.key === key ? offerRetry.current.id : crypto.randomUUID();
+    offerRetry.current = { key, id: messageId };
+    setSendError('');
+    setSending(true);
+    try {
+      const result = await call<{ id: string }>('chat',
+        post({ action: 'offer', operation, offerId, listingId, amount, messageId }), id ? { id } : {});
+      setThread(current => current && { ...current, id: result.id });
+      setOfferDraft(null);
+      setAmount('');
+      offerRetry.current = null;
+    } catch (error) {
+      setSendError(errorText(error));
+    } finally {
+      setRefresh(value => value + 1);
+      setSending(false);
+    }
+  }
+
+  const openOffer = thread?.messages.find(message => message.offer_status === 'pending');
+  const canNegotiate = thread?.status === 'active' && !thread.agreed;
+  const canStartOffer = canNegotiate && thread?.buyer && !openOffer;
+  const counterTarget = offerDraft?.prior;
+  const canSubmitOffer = counterTarget
+    ? canNegotiate && openOffer?.id === counterTarget && !openOffer.mine
+    : canStartOffer;
+
   return <section className="chat" aria-label="Gesprek">
     <h2>{thread?.title ?? 'Berichten'}</h2>
     {error && <p className="error" role="alert">{error}</p>}
+    {sendError && <p className="error" role="alert">{sendError}</p>}
     {!thread && !error && <p role="status">Gesprek laden…</p>}
     {thread && <>
       {thread.messages.length === 0 && <p>Stel je vraag over deze advertentie.</p>}
       <ol className="chat-messages" ref={messages} aria-label="Berichten">
-        {thread.messages.map(message => <li className={message.mine ? 'chat-own' : ''} key={message.id}>
+        {thread.messages.map(message => <li className={[message.mine && 'chat-own', message.offer_action && 'offer-card'].filter(Boolean).join(' ')} key={message.id}>
           <small>{message.mine ? 'Jij' : 'Ander'} · {new Date(message.created_at).toLocaleString('nl-SR', { dateStyle: 'short', timeStyle: 'short' })}</small>
-          <p>{message.body}</p>
+          <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>
+          {message.offer_status && <small>{offerLabels[message.offer_status]}</small>}
+          {message.offer_action === 'accept' && <p>Stem betaling en ophalen samen af. De verkoper kan daarna de advertentie op verkocht zetten.</p>}
+          {message.offer_status === 'pending' && thread.status !== 'removed' && <div className="offer-actions">
+            {message.mine && <button className="secondary" disabled={sending} onClick={() => void sendOffer('withdraw', message.id)}>Intrekken</button>}
+            {!message.mine && thread.status === 'active' && <>
+              {canNegotiate && <button className="primary" disabled={sending} onClick={() => void sendOffer('accept', message.id)}>Accepteren</button>}
+              <button className="secondary" disabled={sending} onClick={() => void sendOffer('decline', message.id)}>Weigeren</button>
+              {canNegotiate && <button className="secondary" disabled={sending} onClick={() => {
+                setAmount('');
+                setOfferDraft({ prior: message.id });
+              }}>Tegenbod</button>}
+            </>}
+          </div>}
         </li>)}
       </ol>
+      {thread.agreed && <p>Voor deze advertentie is een bod geaccepteerd.</p>}
+      {canStartOffer && !offerDraft && <button className="secondary" disabled={sending} onClick={() => setOfferDraft({})}>Doe een bod</button>}
+      {offerDraft && canSubmitOffer && <form className="offer-form" onSubmit={event => {
+        event.preventDefault();
+        void sendOffer(counterTarget ? 'counter' : 'offer', counterTarget);
+      }}>
+        <label>{counterTarget ? 'Jouw tegenbod (SRD)' : 'Jouw bod (SRD)'}
+          <input autoFocus inputMode="decimal" placeholder="0,00" maxLength={12}
+            value={amount} onChange={event => setAmount(event.target.value)} required disabled={sending} />
+        </label>
+        <div className="offer-actions">
+          <button className="primary" disabled={sending}>{counterTarget ? 'Verstuur tegenbod' : 'Verstuur bod'}</button>
+          <button className="secondary" type="button" disabled={sending} onClick={() => { setOfferDraft(null); setAmount(''); }}>Annuleren</button>
+        </div>
+      </form>}
       {thread.status === 'removed' ? <p>Deze advertentie is verwijderd.</p> :
         <form onSubmit={send}>
           <label>Bericht<textarea rows={3} value={body} maxLength={2000} disabled={sending}
@@ -116,9 +197,9 @@ export function ChatInbox({ open }: { open: (id: string) => void }) {
     {!threads && !error && <p role="status">Berichten laden…</p>}
     {threads?.length === 0 && <p>Je hebt nog geen gesprekken.</p>}
     {!!threads?.length && <ul className="listing-list">{threads.map(thread => <li key={thread.id}>
-      <button className="match-notice chat-notice" onClick={() => open(thread.id)}>
-        <MessageCircle aria-hidden />
-        <span><strong>{thread.unread ? 'Nieuw bericht' : 'Gesprek'}</strong><span>{thread.title}</span>
+      <button className={thread.unread_offer ? "match-notice offer-notice" : "match-notice chat-notice"} onClick={() => open(thread.id)}>
+        {thread.unread_offer ? <Tag aria-hidden /> : <MessageCircle aria-hidden />}
+        <span><strong>{thread.unread_offer ? 'Update over bod' : thread.unread ? 'Nieuw bericht' : 'Gesprek'}</strong><span>{thread.title}</span>
           {thread.unread && <span className="unread">Ongelezen</span>}
         </span>
       </button>

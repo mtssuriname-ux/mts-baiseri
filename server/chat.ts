@@ -21,7 +21,12 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         EXISTS (
           SELECT 1 FROM public.listing_messages m
           WHERE m.conversation_id = c.id AND m.sender_id <> ${user.id} AND m.read_at IS NULL
-        ) AS unread
+        ) AS unread,
+        EXISTS (
+          SELECT 1 FROM public.listing_messages m
+          WHERE m.conversation_id = c.id AND m.sender_id <> ${user.id}
+            AND m.read_at IS NULL AND m.offer_action IS NOT NULL
+        ) AS unread_offer
       FROM public.listing_conversations c
       JOIN public.listings l ON l.id = c.listing_id
       JOIN LATERAL (
@@ -36,11 +41,17 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
   if (request.method === 'GET') {
     if (!isId(id) && !isId(listingId)) return missing();
     const [thread] = await sql`
-      SELECT c.id, l.title, l.status, COALESCE((
+      SELECT c.id, l.title, l.status, c.buyer_id = ${user.id} AS buyer,
+        EXISTS (
+          SELECT 1 FROM public.listing_conversations other
+          JOIN public.listing_messages agreement ON agreement.conversation_id = other.id
+          WHERE other.listing_id = l.id AND agreement.offer_status = 'accepted'
+        ) AS agreed, COALESCE((
         SELECT json_agg(m ORDER BY m.created_at, m.id) FROM (
-          SELECT id, body, created_at, read_at, sender_id = ${user.id} AS mine
+          SELECT id, body, created_at, read_at, sender_id = ${user.id} AS mine,
+            offer_amount::text, offer_status, offer_action
           FROM public.listing_messages WHERE conversation_id = c.id
-          ORDER BY created_at DESC, id DESC LIMIT 100
+          ORDER BY (offer_status IS NOT DISTINCT FROM 'pending') DESC, created_at DESC, id DESC LIMIT 100
         ) m
       ), '[]'::json) AS messages
       FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
@@ -50,10 +61,13 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     if (thread) return json(thread);
     if (!isId(listingId)) return missing();
     const [listing] = await sql`
-      SELECT title, status FROM public.listings
-      WHERE id = ${listingId} AND owner_id <> ${user.id} AND status = 'active'
+      SELECT l.title, l.status, EXISTS (
+        SELECT 1 FROM public.listing_conversations c JOIN public.listing_messages m ON m.conversation_id = c.id
+        WHERE c.listing_id = l.id AND m.offer_status = 'accepted'
+      ) AS agreed FROM public.listings l
+      WHERE l.id = ${listingId} AND owner_id <> ${user.id} AND status = 'active'
     `;
-    return listing ? json({ ...listing, id: null, messages: [] }) : missing();
+    return listing ? json({ ...listing, id: null, buyer: true, messages: [] }) : missing();
   }
 
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
@@ -69,6 +83,34 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         AND m.sender_id <> ${user.id} AND m.id = ANY(${input.ids}::uuid[]) AND m.read_at IS NULL
     `;
     return json({ ok: true });
+  }
+
+  if (input?.action === 'offer') {
+    const { operation, messageId, offerId, listingId } = input;
+    const setsAmount = operation === 'offer' || operation === 'counter';
+    const amount = typeof input.amount === 'string' ? input.amount.trim().replace(',', '.') : '';
+    if (!['offer', 'counter', 'accept', 'decline', 'withdraw'].includes(operation) || !isId(messageId) ||
+      (operation !== 'offer' && !isId(offerId)) ||
+      (setsAmount && (!/^\d{1,9}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0))) {
+      return json({ message: 'Controleer het bod. Vul een bedrag groter dan SRD 0 in, met maximaal twee decimalen.' }, 400);
+    }
+    if ((id !== null && !isId(id)) || (id === null && (operation !== 'offer' || !isId(listingId)))) return missing();
+
+    const [result] = await sql`
+      SELECT * FROM public.act_on_listing_offer(
+        ${user.id}, ${id}, ${id === null ? listingId : null}, ${messageId}, ${operation},
+        ${setsAmount ? amount : null}, ${operation === 'offer' ? null : offerId}
+      )
+    `;
+    switch (result.outcome) {
+      case 'ok': return json({ id: result.id });
+      case 'missing': return missing();
+      case 'forbidden': return json({ message: 'Je kunt deze actie niet uitvoeren.' }, 403);
+      case 'closed': return json({ message: 'Deze advertentie staat niet open voor biedingen.' }, 409);
+      case 'agreed': return json({ message: 'Voor deze advertentie is al een bod geaccepteerd.' }, 409);
+      case 'pending': return json({ message: 'Er staat al een bod open in dit gesprek.' }, 409);
+      default: return json({ message: 'Dit bod is intussen gewijzigd. Bekijk de bijgewerkte status.' }, 409);
+    }
   }
 
   const body = typeof input?.body === 'string' ? input.body.trim() : '';

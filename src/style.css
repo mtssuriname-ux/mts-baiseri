@@ -396,3 +396,25 @@ textarea {
 .chat textarea {
   width: 100%;
 }
+
+.offer-notice,
+.chat-messages .offer-card {
+  background: #fff0bf;
+  color: #503706;
+}
+
+.offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: .5rem;
+}
+
+.offer-actions button {
+  min-width: 0;
+  min-height: 48px;
+}
+
+.offer-form {
+  margin-block: 1rem;
+}

@@ -265,7 +265,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Listing | null>(null);
   const [editing, setEditing] = useState(false);
-  const [chatListing, setChatListing] = useState<string>();
+  const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
   const [notice, setNotice] = useState('');
   const listHeading = useRef<HTMLHeadingElement>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
@@ -355,12 +355,15 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <dl><dt>Categorie</dt><dd>{[open.category, open.subcategory].filter(Boolean).join(' · ')}</dd><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
     {open.description && <section><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
     {!mine && <SaveActions key={open.id} id={open.id} onSignIn={userId ? undefined : onSignIn} />}
-    {!mine && (chatListing === open.id && userId ? <Chat key={open.id + userId} listingId={open.id} /> :
-      <button className="primary" onClick={() => {
-        if (!userId && !onSignIn) return;
-        setChatListing(open.id);
-        if (!userId) onSignIn?.();
-      }}>Stuur bericht</button>)}
+    {!mine && (chatListing?.id === open.id && userId
+      ? <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer} />
+      : <div className="offer-actions">
+        {[false, true].map(startOffer => <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
+          if (!userId && !onSignIn) return;
+          setChatListing({ id: open.id, startOffer });
+          if (!userId) onSignIn?.();
+        }}>{startOffer ? 'Doe een bod' : 'Stuur bericht'}</button>)}
+      </div>)}
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
