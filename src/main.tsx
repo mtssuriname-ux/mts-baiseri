@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, CheckCircle2, ChevronRight, Home, LogOut, Search, Tag, Tags, UserRound } from 'lucide-react';
+import { Bell, Bookmark, CheckCircle2, ChevronRight, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, Tag, Tags, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
@@ -349,21 +349,42 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   </>;
   if (open) return <section className="screen-enter listing-detail">
     <Breadcrumb trail={detailTrail} />
-    <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
-    <img className="listing-image" src={endpoint('photo', { id: open.id })} alt={open.title} />
-    <h2>{price(open.price)}{open.negotiable && ' · Bespreekbaar'}</h2>
-    <dl><dt>Categorie</dt><dd>{[open.category, open.subcategory].filter(Boolean).join(' · ')}</dd><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
-    {open.description && <section><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
-    {!mine && <SaveActions key={open.id} id={open.id} onSignIn={userId ? undefined : onSignIn} />}
+    <div className="listing-hero">
+      <img className="listing-image" src={endpoint('photo', { id: open.id })} alt={open.title} />
+    </div>
+    <div className="listing-summary">
+      <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
+      <div className="listing-price-row">
+        <p className="listing-price"><span>SRD</span> {Number(open.price).toLocaleString('nl-NL')}</p>
+        {open.negotiable && <span className="price-negotiable">Bespreekbaar</span>}
+      </div>
+    </div>
     {!mine && (chatListing?.id === open.id && userId
       ? <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer} />
-      : <div className="offer-actions">
-        {[false, true].map(startOffer => <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
-          if (!userId && !onSignIn) return;
-          setChatListing({ id: open.id, startOffer });
-          if (!userId) onSignIn?.();
-        }}>{startOffer ? 'Doe een bod' : 'Stuur bericht'}</button>)}
+      : <div className="listing-contact">
+        {[false, true].map(startOffer => {
+          const Icon = startOffer ? Tag : MessageCircle;
+          return <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
+            if (!userId && !onSignIn) return;
+            setChatListing({ id: open.id, startOffer });
+            if (!userId) onSignIn?.();
+          }}><Icon aria-hidden /> {startOffer ? 'Doe een bod' : 'Stuur bericht'}</button>;
+        })}
       </div>)}
+    <section className="listing-facts">
+      <h2>Productdetails</h2>
+      <dl>{[
+        { label: 'Conditie', value: open.condition, Icon: ShieldCheck },
+        { label: 'District', value: open.district, Icon: MapPin },
+        { label: 'Categorie', value: [open.category, open.subcategory].filter(Boolean).join(' · '), Icon: Tags },
+        { label: 'Betaalmethode', value: open.payment, Icon: Wallet },
+      ].map(({ label, value, Icon }) => <div key={label}>
+        <dt><Icon aria-hidden /> <span>{label}</span></dt>
+        <dd>{value}</dd>
+      </div>)}</dl>
+    </section>
+    {open.description && <section className="listing-copy"><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
+    {!mine && <SaveActions key={open.id} id={open.id} onSignIn={userId ? undefined : onSignIn} />}
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
@@ -492,7 +513,7 @@ function App() {
   ];
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
-    <header className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button></header>
+    <header className="top"><div className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button></div></header>
     <main ref={main} id="inhoud" tabIndex={-1}>
       <div className="screen-enter" key={page}>
         {page === 'home' && <section>
