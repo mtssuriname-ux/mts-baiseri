@@ -1,0 +1,189 @@
+import { StrictMode, useEffect, useRef, useState, type FormEvent } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ArrowLeft, Bell, CheckCircle2, Home, Search, Tag, Tags, UserRound } from 'lucide-react';
+import '@fontsource/atkinson-hyperlegible-next/400.css';
+import '@fontsource/atkinson-hyperlegible-next/700.css';
+import { districts, type Listing } from './catalog';
+import { call, endpoint, errorText, post } from './client';
+import { Options, Seller } from './Seller';
+import './style.css';
+
+type User = { id: string; name: string; email: string };
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine';
+const tabs = [
+  { page: 'home', label: 'Home', Icon: Home },
+  { page: 'search', label: 'Zoeken', Icon: Search },
+  { page: 'notifications', label: 'Meldingen', Icon: Bell },
+  { page: 'profile', label: 'Profiel', Icon: UserRound },
+] as const;
+
+function Account({ onUser, onBack }: { onUser: (user: User) => void; onBack?: () => void }) {
+  const [register, setRegister] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setBusy(true);
+    const form = new FormData(event.currentTarget);
+    const details = { email: String(form.get('email')).trim(), password: String(form.get('password')) };
+    try {
+      if (register) await call('register', post({ ...details, name: String(form.get('name')).trim() }));
+      else await call('login', post(details));
+      const { user } = await call<{ user: User | null }>('session');
+      if (user) onUser(user);
+      else if (register) {
+        setRegister(false);
+        setMessage('Account aangemaakt. Controleer zo nodig je e-mail en log daarna in.');
+      } else setError('Je sessie is niet gestart. Probeer opnieuw.');
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <section>
+    {onBack && <button className="text-button back" type="button" onClick={onBack}><ArrowLeft aria-hidden /> Terug naar je advertentie</button>}
+    <h1>{register ? 'Maak een account' : 'Inloggen'}</h1>
+    <form onSubmit={submit}>
+      {register && <label>Naam<input name="name" autoComplete="name" required maxLength={80} /></label>}
+      <label>E-mailadres<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+      <label>Wachtwoord<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+      {message && <p role="status">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="primary" disabled={busy}>{busy ? 'Even wachten…' : register ? 'Maak mijn account' : 'Log in'}</button>
+      <button className="text-button centered" type="button" disabled={busy} onClick={() => { setRegister(!register); setError(''); setMessage(''); }}>
+        {register ? 'Ik heb al een account' : 'Maak een account'}
+      </button>
+    </form>
+  </section>;
+}
+
+function Listings({ mine = false }: { mine?: boolean }) {
+  const [query, setQuery] = useState('');
+  const [district, setDistrict] = useState('');
+  const [params, setParams] = useState({ q: '', district: '' });
+  const [items, setItems] = useState<Listing[] | null>(null);
+  const [error, setError] = useState('');
+  const [open, setOpen] = useState<Listing | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    call<Listing[]>(mine ? 'mine' : 'browse', { signal: controller.signal }, params)
+      .then(result => { if (!controller.signal.aborted) setItems(result); })
+      .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  }, [mine, params]);
+
+  function search(nextDistrict = district) {
+    setError('');
+    setItems(null);
+    setParams({ q: query.trim(), district: nextDistrict });
+  }
+  const price = (value: string) => 'SRD ' + Number(value).toLocaleString('nl-NL');
+  if (open) return <section>
+    <button className="text-button back" onClick={() => setOpen(null)}><ArrowLeft aria-hidden /> Terug naar advertenties</button>
+    <h1>{open.title}</h1>
+    <img className="listing-image" src={endpoint('photo', { id: open.id })} alt={open.title} />
+    <h2>{price(open.price)}{open.negotiable && ' · Bespreekbaar'}</h2>
+    <dl><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
+  </section>;
+  return <section>
+    <h1>{mine ? 'Mijn advertenties' : 'Zoeken'}</h1>
+    {!mine && <form onSubmit={event => { event.preventDefault(); search(); }}>
+      <label>Wat zoek je?<input type="search" value={query} maxLength={100} placeholder="Bijvoorbeeld een fiets" onChange={event => setQuery(event.target.value)} /></label>
+      <label>District<select value={district} onChange={event => setDistrict(event.target.value)}><Options choices={districts} empty="Alle districten" /></select></label>
+      <button className="primary"><Search aria-hidden /> Zoek advertenties</button>
+    </form>}
+    {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => search()}>Probeer opnieuw</button></> :
+      items === null ? <p role="status">Advertenties laden…</p> :
+      !items.length ? <div className="empty">
+        <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
+        {params.district && <button className="text-button" onClick={() => { setDistrict(''); search(''); }}>Zoek in alle districten</button>}
+      </div> : <ul className="listing-list">{items.map(item => <li key={item.id}>
+        <button className="listing" onClick={() => setOpen(item)}>
+          <img src={endpoint('photo', { id: item.id })} alt="" loading="lazy" />
+          <span><strong>{item.title}</strong><b>{price(item.price)}</b><span>{item.district} · {item.condition}</span></span>
+        </button>
+      </li>)}</ul>}
+  </section>;
+}
+
+function App() {
+  const [page, setPage] = useState<Page>('home');
+  const [user, setUser] = useState<User>();
+  const [loaded, setLoaded] = useState(false);
+  const [authDialog, setAuthDialog] = useState(false);
+  const [opportunities, setOpportunities] = useState(false);
+  const [published, setPublished] = useState(false);
+  const [sessionError, setSessionError] = useState('');
+  const main = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    call<{ user: User | null }>('session', { signal: controller.signal })
+      .then(({ user }) => { if (!controller.signal.aborted) setUser(user ?? undefined); })
+      .catch(error => { if (!controller.signal.aborted) setSessionError(errorText(error)); })
+      .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
+    return () => controller.abort();
+  }, []);
+
+  function go(next: Page) {
+    setPage(next);
+    setAuthDialog(false);
+    setPublished(false);
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => main.current?.focus());
+  }
+
+  function openAlerts(showOpportunities: boolean) {
+    setOpportunities(showOpportunities);
+    go('notifications');
+  }
+
+  async function logout() {
+    setSessionError('');
+    try {
+      await call('logout', post({}));
+      setUser(undefined);
+    } catch (error) {
+      setSessionError(errorText(error));
+    }
+  }
+
+  const active = page === 'mine' ? 'profile' : page === 'sell' ? 'home' : page;
+  return <>
+    <a className="skip" href="#inhoud">Direct naar inhoud</a>
+    <header className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><Tag className="rear" /><Tag className="front" /></span> BaiSeri</button></header>
+    <main ref={main} id="inhoud" tabIndex={-1}>
+      {page === 'home' && <section>
+        <h1>Wat wil je doen?</h1>
+        <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
+        <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie</small></span></button>
+        <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Bekijk zoekvragen</span></span></button>
+      </section>}
+      {page === 'search' && <Listings />}
+      {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine /></>}
+      {page === 'sell' && <><div hidden={authDialog}><Seller userId={user?.id} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
+        {authDialog && <Account onBack={() => setAuthDialog(false)} onUser={next => { setUser(next); setAuthDialog(false); }} />}</>}
+      {page === 'notifications' && <section>
+        <h1>Meldingen</h1>
+        <div className="segments" aria-label="Meldingen bekijken">
+          <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
+          <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
+        </div>
+        <div className="empty"><p>{opportunities ? 'Zoekvragen komen in een volgende versie.' : 'Persoonlijke meldingen komen in een volgende versie.'}</p></div>
+      </section>}
+      {page === 'profile' && <>{sessionError && <p role="alert" className="error">{sessionError}</p>}
+        {!loaded ? <p role="status">Profiel laden…</p> : user ? <section><h1>Profiel</h1><p>{user.name}</p><button className="primary" onClick={() => go('mine')}>Mijn advertenties</button><button className="text-button centered" onClick={logout}>Uitloggen</button></section> :
+          <Account onUser={next => { setUser(next); setSessionError(''); }} />}
+      </>}
+    </main>
+    <nav className="bottom" aria-label="Hoofdnavigatie"><div>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
+      <Icon aria-hidden /><span>{label}</span>
+    </button>)}</div></nav>
+  </>;
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

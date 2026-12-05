@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, Camera, ImagePlus } from 'lucide-react';
+import { categories, conditions, districts, payments } from './catalog';
+import { call, errorText, localDraft, preparePhoto, type Draft } from './client';
+
+export function Options({ choices, empty }: { choices: readonly string[]; empty: string }) {
+  return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
+}
+
+export function Seller({ userId, signIn, onBack, onPublished }: {
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void;
+}) {
+  const [draft, setDraft] = useState<Draft>(() => ({ id: crypto.randomUUID(), step: 1, fields: {} }));
+  const [saved, setSaved] = useState<Draft>();
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const stage = useRef<HTMLHeadingElement>(null);
+  const { id, step, fields, photo } = draft;
+  const subs = categories[fields.category] ?? [];
+  const owner = userId ?? 'guest';
+
+  useEffect(() => {
+    let active = true;
+    localDraft(owner).then(result => { if (active) setSaved(result); }).catch(() => {});
+    return () => { active = false; };
+  }, [owner]);
+
+  useEffect(() => {
+    if (!photo) return;
+    const url = URL.createObjectURL(photo);
+    setPhotoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  function go(next: number) {
+    setDraft(current => ({ ...current, step: next }));
+    requestAnimationFrame(() => stage.current?.focus());
+  }
+
+  async function choose(file: File) {
+    setBusy(true);
+    setError('');
+    try {
+      const next = await preparePhoto(file);
+      setDraft(current => ({ ...current, photo: next }));
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function update(key: string, value: string) {
+    setDraft(current => ({
+      ...current,
+      fields: { ...current.fields, [key]: value, ...(key === 'category' ? { subcategory: '' } : {}) },
+    }));
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    if (step < 3) return go(step + 1);
+    if (!userId) return signIn();
+    if (!photo) return go(1);
+    setBusy(true);
+    try {
+      const form = new FormData();
+      for (const [key, value] of Object.entries(fields)) form.set(key, value);
+      form.set('photo', photo);
+      form.set('id', id);
+      await call('publish', { method: 'POST', body: form });
+      await localDraft(owner, null).catch(() => {});
+      onPublished();
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    setError('');
+    try {
+      await localDraft(owner, draft);
+      setSaved(draft);
+      setNotice('Concept bewaard op dit apparaat.');
+    } catch (error) {
+      setError(errorText(error));
+    }
+  }
+
+  return <section>
+    <button className="text-button back" type="button" onClick={() => step === 1 ? onBack() : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
+    <h1>Artikel verkopen</h1>
+    <h2 ref={stage} tabIndex={-1}>{step === 1 ? 'Stap 1 van 2 · Foto' : 'Stap 2 van 2 · Gegevens'}</h2>
+    {saved && saved.id !== id && <button className="secondary" type="button" onClick={() => setDraft(saved)}>Ga verder met je concept</button>}
+    {step === 1 && <p>Gebruik een duidelijke foto van het artikel dat je wilt verkopen.</p>}
+    <form onSubmit={submit}>
+      <div className={step === 1 ? 'photo-picker' : 'photo-picker compact'}>
+        {photo && photoUrl ? <img src={photoUrl} alt="Gekozen foto van je artikel" /> :
+          <div className="photo-empty"><ImagePlus size={54} aria-hidden /><span>Voeg een foto toe</span></div>}
+        <label className="upload">
+          <Camera aria-hidden />{photo ? 'Foto wijzigen' : 'Maak of kies een foto'}
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void choose(file);
+          }} />
+        </label>
+      </div>
+      {step >= 2 && <>
+        <label>Naam<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
+        <label>Categorie<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
+          <Options choices={Object.keys(categories)} empty="Kies een categorie" />
+        </select></label>
+        {subs.length > 0 && <label>Subcategorie<select required value={fields.subcategory ?? ''} onChange={event => update('subcategory', event.target.value)}>
+          <Options choices={subs} empty="Kies een subcategorie" />
+        </select></label>}
+        <label>Prijs <span className="price-input"><span>SRD</span><input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" value={fields.price ?? ''} onChange={event => update('price', event.target.value)} /></span></label>
+        <label className="checkbox"><input type="checkbox" checked={fields.negotiable === 'on'} onChange={event => update('negotiable', event.target.checked ? 'on' : '')} /> Prijs is bespreekbaar</label>
+      </>}
+      {step === 3 && <fieldset>
+        <legend>Conditie, district en betaling</legend>
+        {([{ key: 'condition', label: 'Conditie', choices: conditions }, { key: 'district', label: 'District', choices: districts }, { key: 'payment', label: 'Betaalmethode', choices: payments }]).map(field =>
+          <label key={field.key}>{field.label}<select required value={fields[field.key] ?? ''} onChange={event => update(field.key, event.target.value)}>
+            <Options choices={field.choices} empty={'Kies ' + field.label.toLowerCase()} />
+          </select></label>
+        )}
+      </fieldset>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      <button className="primary" disabled={busy || !photo}>{busy ? 'Even wachten…' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
+      <button className="text-button centered" type="button" disabled={busy} onClick={save}>Bewaar als concept</button>
+    </form>
+  </section>;
+}
