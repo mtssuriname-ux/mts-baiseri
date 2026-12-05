@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
-import { ArrowUpRight, Heart, MapPin, MessageCircle, Tag } from 'lucide-react';
+import { ArrowUpRight, Heart, MapPin, MessageCircle, Tag, UserRound } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import type { Listing } from './catalog';
 
@@ -70,7 +70,10 @@ function FeedPost({ item, userId, state, signIn, open, cardRef }: {
   }
 
   return <article className="feed-post" aria-label={item.title}>
-    <div className="feed-post-meta"><span><MapPin aria-hidden />{item.district}</span><span>{item.condition}</span></div>
+    <div className="feed-post-meta">
+      <div className="feed-seller"><UserRound aria-hidden /><strong>{item.seller_name || 'Verkoper'}</strong></div>
+      <span><MapPin aria-hidden />{item.district}</span><span>{item.condition}</span>
+    </div>
     <div className="feed-post-media">
       <button type="button" className="feed-photo" aria-label={`Open ${item.title}`} onClick={photoClick}>
         <img src={endpoint('photo', { id: item.id })} alt={item.title} loading="lazy" draggable={false} />

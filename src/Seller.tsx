@@ -11,7 +11,11 @@ export function Options({ choices, empty }: { choices: readonly string[]; empty:
 export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }: {
   userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string };
 }) {
-  const [draft, setDraft] = useState<Draft>(() => listing ? { id: listing.id, step: 3, fields: { ...listing, negotiable: listing.negotiable ? 'on' : '' } } : { id: crypto.randomUUID(), step: 1, fields: prefill ?? {} });
+  const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
+    title: listing.title, category: listing.category, subcategory: listing.subcategory,
+    price: listing.price, negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
+    district: listing.district, payment: listing.payment, description: listing.description,
+  } } : { id: crypto.randomUUID(), step: 1, fields: prefill ?? {} });
   const [saved, setSaved] = useState<Draft>();
   const [deviceDraft, setDeviceDraft] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');

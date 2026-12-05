@@ -37,7 +37,7 @@ export function ProfileSettings({ profile, email, onSave }: {
   return <section>
     <h1>Profiel bewerken</h1>
     <form onSubmit={save}>
-      <label>Naam<input autoComplete="name" required minLength={2} maxLength={60} value={name}
+      <label>Openbare weergavenaam<input autoComplete="name" required minLength={2} maxLength={60} value={name}
         onChange={event => { setName(event.target.value); setNotice(''); }} /></label>
       <label>District (optioneel)<select value={district} onChange={event => { setDistrict(event.target.value); setNotice(''); }}>
         <Options choices={districts} empty="Selecteer een district" />

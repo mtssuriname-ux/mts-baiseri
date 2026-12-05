@@ -579,3 +579,23 @@ textarea {
 .feed-post-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr)); gap: .4rem; margin-top: .55rem; }
 .feed-post-actions button { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 48px; padding: .35rem; font-size: .94rem; }
 .feed-post-actions svg { width: 1em; height: 1em; flex: none; }
+
+.brand { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.brand .top-profile {
+  min-width: 48px;
+  max-width: 50%;
+  padding: .3rem .55rem;
+  gap: .35rem;
+  background: #ffffff18;
+  border-radius: 12px;
+  font-size: .85rem;
+  letter-spacing: normal;
+}
+.top-profile svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--yellow); }
+.top-profile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-seller { display: flex; align-items: center; min-width: 0; gap: .35rem; overflow-wrap: anywhere; }
+.feed-seller svg { flex: none; }
+.feed-post-meta > span:nth-child(2) { display: inline-flex; align-items: center; gap: .25rem; }
+.listing-seller { display: flex; align-items: center; gap: .35rem; margin: 0 0 .5rem; color: var(--green); font-size: .92rem; }
+.listing-seller svg { width: 1em; height: 1em; flex: none; }
+.saved-seller-name { display: block; }

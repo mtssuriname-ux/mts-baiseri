@@ -1,3 +1,4 @@
+import { listingWithSeller } from '../server/listing-names.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { flushPush, pushSettings } from '../server/push.js';
@@ -185,16 +186,16 @@ export default {
         const user = await currentUser(request);
         if (!user) return fail('Log in om je advertenties te bekijken.', 401);
         return json(await sql`
-          SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
-          FROM public.listings WHERE owner_id = ${user.id} AND status <> 'removed' ORDER BY created_at DESC LIMIT 50
+          ${listingWithSeller(sql)}
+          WHERE l.owner_id = ${user.id} AND l.status <> 'removed' ORDER BY l.created_at DESC LIMIT 50
         `);
       }
       if (action === 'listing') {
         const id = url.searchParams.get('id') ?? '';
         if (!uuid.test(id)) return fail('Advertentie niet gevonden.', 404);
         const [listing] = await sql`
-          SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
-          FROM public.listings WHERE id = ${id} AND status = 'active'
+          ${listingWithSeller(sql)}
+          WHERE l.id = ${id} AND l.status = 'active'
         `;
         return listing ? publicListingJson(listing) : fail('Advertentie niet gevonden.', 404);
       }
@@ -205,12 +206,11 @@ export default {
       if (category && !Object.hasOwn(categories, category)) return fail('Kies een geldige categorie.', 400);
       if (district && !districts.includes(district)) return fail('Kies een geldig district.', 400);
       return publicListingJson(await sql`
-        SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, status, description
-        FROM public.listings
-        WHERE status = 'active' AND (${district} = '' OR district = ${district})
-          AND (${category} = '' OR category = ${category})
-          AND (${search} = '' OR strpos(lower(concat_ws(' ', title, category, subcategory)), lower(${search})) > 0)
-        ORDER BY created_at DESC LIMIT 50
+        ${listingWithSeller(sql)}
+        WHERE l.status = 'active' AND (${district} = '' OR l.district = ${district})
+          AND (${category} = '' OR l.category = ${category})
+          AND (${search} = '' OR strpos(lower(concat_ws(' ', l.title, l.category, l.subcategory)), lower(${search})) > 0)
+        ORDER BY l.created_at DESC LIMIT 50
       `);
     } catch (error) {
       console.error('Marketplace request failed', error instanceof Error ? error.name : 'UnknownError');

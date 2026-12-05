@@ -20,6 +20,7 @@ export type Listing = {
   id: string;
   status: ListingStatus;
   title: string;
+  seller_name?: string | null;
   category: string;
   subcategory: string;
   price: string;

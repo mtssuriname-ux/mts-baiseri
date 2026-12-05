@@ -147,7 +147,7 @@ function ListingActions({ listing, onEdit, onChange }: {
 
 type SavedKind = 'listing' | 'seller';
 type SavedState = Record<SavedKind, boolean> & { own: boolean };
-type SavedCollection = Record<'listings' | 'sellers', { id: string; title: string | null }[]>;
+type SavedCollection = Record<'listings' | 'sellers', { id: string; title: string | null; seller_name?: string | null }[]>;
 
 function ListingMedia({ listing, userId, onSignIn, carousel }: {
   listing: Listing;
@@ -256,10 +256,10 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
     {!collection && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
     {!collection && !error && <p role="status">Opgeslagen items laden…</p>}
     {entries?.length === 0 && <p>Je hebt nog geen {kind === 'listing' ? 'advertenties' : 'verkopers'} opgeslagen.</p>}
-    {!!entries?.length && <ul className="listing-list">{entries.map(({ id, title }) => <li key={id} className="saved-entry">
+    {!!entries?.length && <ul className="listing-list">{entries.map(({ id, title, seller_name }) => <li key={id} className="saved-entry">
       {kind === 'seller' || title ?
         <button className="secondary" disabled={removing} onClick={() => { setError(''); setSelected({ id, kind }); window.scrollTo(0, 0); }}>
-          {kind === 'seller' ? (title ? 'Verkoper van ' + title : 'Opgeslagen verkoper') : title}
+          {kind === 'seller' ? (title ? 'Verkoper van ' + title : 'Opgeslagen verkoper') : <>{title}<small className="saved-seller-name">{seller_name || 'Verkoper'}</small></>}
         </button> : <p>Advertentie niet beschikbaar</p>}
       <button className="text-button centered" disabled={removing} onClick={() => void remove(id)}>Uit opgeslagen halen</button>
     </li>)}</ul>}
@@ -379,6 +379,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel} />
     <div className="listing-summary">
       <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
+      <p className="listing-seller"><UserRound aria-hidden />{open.seller_name || 'Verkoper'}</p>
       <div className="listing-price-row">
         <p className="listing-price"><span>SRD</span> {Number(open.price).toLocaleString('nl-NL')}</p>
         {open.negotiable && <span className="price-negotiable">Bespreekbaar</span>}
@@ -453,7 +454,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={endpoint('photo', { id: item.id })} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><b>{price(item.price)}</b><span>{item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span></span>
+          <span><strong>{item.title}</strong><b>{price(item.price)}</b><span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span></span>
         </button>
       </li>)}</ul>}
   </section>;
@@ -549,7 +550,13 @@ function App() {
   ];
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
-    <header className="top"><div className="brand"><button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button></div></header>
+    <header className="top"><div className="brand">
+      <button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button>
+      <button className="top-profile" type="button" onClick={() => go('profile')}
+        aria-label={user ? `Profiel van ${profile?.name ?? user.name}` : 'Inloggen'}>
+        <UserRound aria-hidden /><span>{user ? profile?.name ?? user.name : 'Inloggen'}</span>
+      </button>
+    </div></header>
     <main ref={main} id="inhoud" tabIndex={-1}>
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       <div className="screen-enter" key={page}>

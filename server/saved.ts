@@ -1,3 +1,4 @@
+import { listingWithSeller } from './listing-names.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
 
@@ -39,9 +40,11 @@ export async function saved(request: Request, url: URL, action: string, sql: Neo
   if (action === 'saved') {
     const [listings, sellers] = await Promise.all([
       sql`
-        SELECT s.listing_id AS id, CASE WHEN l.status = 'active' THEN l.title END AS title
-        FROM public.saved_listings s JOIN public.listings l ON l.id = s.listing_id
-        WHERE s.user_id = ${viewer} AND l.owner_id <> ${viewer} ORDER BY s.saved_at DESC
+        SELECT s.listing_id AS id, CASE WHEN l.status = 'active' THEN l.title END AS title,
+          CASE WHEN l.status = 'active' THEN l.seller_name END AS seller_name
+        FROM public.saved_listings s JOIN public.listings source ON source.id = s.listing_id
+        JOIN (${listingWithSeller(sql)}) l ON l.id = s.listing_id
+        WHERE s.user_id = ${viewer} AND source.owner_id <> ${viewer} ORDER BY s.saved_at DESC
       `,
       sql`
         SELECT s.listing_id AS id, CASE WHEN l.status = 'active' THEN l.title END AS title
@@ -74,8 +77,8 @@ export async function saved(request: Request, url: URL, action: string, sql: Neo
     return state ? json(state) : json({ message: 'Advertentie niet gevonden.' }, 404);
   }
   return json(await sql`
-    SELECT l.id, l.title, l.category, l.subcategory, l.price, l.negotiable, l.condition, l.district, l.payment, l.status, l.description
-    FROM public.saved_sellers s JOIN public.listings l ON l.owner_id = s.seller_id
+    ${listingWithSeller(sql)}
+    JOIN public.saved_sellers s ON l.owner_id = s.seller_id
     WHERE s.user_id = ${viewer} AND s.listing_id = ${id} AND l.status = 'active'
     ORDER BY l.created_at DESC LIMIT 50
   `);
