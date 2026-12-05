@@ -353,3 +353,46 @@ textarea {
 .profile-edit { padding-inline-start: .2rem; }
 .push-settings { display: grid; gap: .75rem; }
 .push-settings .checkbox { align-items: center; }
+
+.chat-notice {
+  background: #eaf3ff;
+  color: #163c63;
+}
+
+.chat {
+  margin-block: 1.25rem;
+}
+
+.chat-messages {
+  display: grid;
+  gap: .5rem;
+  list-style: none;
+  padding: 0;
+  max-height: min(45vh, 24rem);
+  overflow-y: auto;
+}
+
+.chat-messages li {
+  justify-self: start;
+  max-width: 90%;
+  padding: .6rem .8rem;
+  border-radius: .75rem;
+  background: #eaf3ff;
+  color: #163c63;
+  overflow-wrap: anywhere;
+}
+
+.chat-messages .chat-own {
+  justify-self: end;
+  background: #e1f4ea;
+  color: #194633;
+}
+
+.chat-messages p {
+  margin: .25rem 0 0;
+  white-space: pre-wrap;
+}
+
+.chat textarea {
+  width: 100%;
+}

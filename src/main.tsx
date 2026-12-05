@@ -8,6 +8,7 @@ import { call, endpoint, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
+import { Chat, ChatInbox } from './Chat';
 import { Notifications } from './Notifications';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
 import { disableCurrentPush, PushSettings } from './PushSettings';
@@ -264,6 +265,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Listing | null>(null);
   const [editing, setEditing] = useState(false);
+  const [chatListing, setChatListing] = useState<string>();
   const [notice, setNotice] = useState('');
   const listHeading = useRef<HTMLHeadingElement>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
@@ -353,6 +355,12 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <dl><dt>Categorie</dt><dd>{[open.category, open.subcategory].filter(Boolean).join(' · ')}</dd><dt>Conditie</dt><dd>{open.condition}</dd><dt>District</dt><dd>{open.district}</dd><dt>Betaalmethode</dt><dd>{open.payment}</dd></dl>
     {open.description && <section><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
     {!mine && <SaveActions key={open.id} id={open.id} onSignIn={userId ? undefined : onSignIn} />}
+    {!mine && (chatListing === open.id && userId ? <Chat key={open.id + userId} listingId={open.id} /> :
+      <button className="primary" onClick={() => {
+        if (!userId && !onSignIn) return;
+        setChatListing(open.id);
+        if (!userId) onSignIn?.();
+      }}>Stuur bericht</button>)}
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
@@ -401,6 +409,7 @@ function App() {
   const [profileError, setProfileError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
+  const [conversation, setConversation] = useState<string>();
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [opportunities, setOpportunities] = useState(() => pushView === 'opportunities');
@@ -436,6 +445,7 @@ function App() {
 
   function go(next: Page) {
     setPage(next);
+    setConversation(undefined);
     setSelectedOpportunity(undefined);
     setMatchListing(undefined);
     setAuthDialog(false);
@@ -499,12 +509,16 @@ function App() {
         {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts(true) : go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
-        {page === 'notifications' && matchListing && <Listings userId={user?.id} savedSelection={matchListing} trail={[
+        {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
           { label: 'Meldingen', onClick: () => { setMatchListing(undefined); window.scrollTo(0, 0); } },
           { label: 'Advertentie' },
         ]} />}
-        {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
+        {page === 'notifications' && conversation && user && <>
+          <Breadcrumb trail={[homeCrumb, { label: 'Meldingen', onClick: () => setConversation(undefined) }, { label: 'Gesprek' }]} />
+          <Chat key={conversation + user.id} conversationId={conversation} />
+        </>}
+        {page === 'notifications' && !matchListing && !conversation && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
           <h1>Meldingen</h1>
           <div className="segments" aria-label="Meldingen bekijken">
@@ -514,10 +528,14 @@ function App() {
           {opportunities && user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
           {opportunities ? <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
             respond={item => { go('sell'); setSelectedOpportunity(item); }} /> :
+            <>{user && <ChatInbox key={user.id} open={id => {
+              setConversation(id);
+              window.scrollTo(0, 0);
+            }} />}
             <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
               setMatchListing({ id, kind: 'listing' });
               window.scrollTo(0, 0);
-            }} />}
+            }} /></>}
         </section>
         {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
           <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}

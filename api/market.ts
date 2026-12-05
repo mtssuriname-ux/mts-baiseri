@@ -1,3 +1,4 @@
+import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { flushPush, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
@@ -141,6 +142,7 @@ export default {
         if (response.ok) flushPush(database());
         return response;
       }
+      if (action === 'chat') return await chat(request, url, database());
       if (action === 'profile') return await profile(request, database());
       if (action === 'push') return await pushSettings(request, database());
       if (action === 'opportunities') return await opportunities(request, url, database());

@@ -1,0 +1,104 @@
+import type { NeonQueryFunction } from '@neondatabase/serverless';
+import { currentUser } from './auth.js';
+
+const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const isId = (value: unknown): value is string => typeof value === 'string' && uuid.test(value);
+const json = (data: unknown, status = 200) => Response.json(data, {
+  status, headers: { 'cache-control': 'no-store' },
+});
+const missing = () => json({ message: 'Gesprek of advertentie niet beschikbaar.' }, 404);
+
+export async function chat(request: Request, url: URL, sql: NeonQueryFunction<false, false>) {
+  const user = await currentUser(request);
+  if (!user) return json({ message: 'Log in om je berichten te bekijken.' }, 401);
+  const id = url.searchParams.get('id');
+
+  const listingId = url.searchParams.get('listingId');
+
+  if (request.method === 'GET' && id === null && listingId === null) {
+    return json(await sql`
+      SELECT c.id, l.title, latest.created_at,
+        EXISTS (
+          SELECT 1 FROM public.listing_messages m
+          WHERE m.conversation_id = c.id AND m.sender_id <> ${user.id} AND m.read_at IS NULL
+        ) AS unread
+      FROM public.listing_conversations c
+      JOIN public.listings l ON l.id = c.listing_id
+      JOIN LATERAL (
+        SELECT created_at FROM public.listing_messages
+        WHERE conversation_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1
+      ) latest ON true
+      WHERE ${user.id} IN (c.buyer_id, c.seller_id)
+      ORDER BY latest.created_at DESC, c.id DESC LIMIT 100
+    `);
+  }
+
+  if (request.method === 'GET') {
+    if (!isId(id) && !isId(listingId)) return missing();
+    const [thread] = await sql`
+      SELECT c.id, l.title, l.status, COALESCE((
+        SELECT json_agg(m ORDER BY m.created_at, m.id) FROM (
+          SELECT id, body, created_at, read_at, sender_id = ${user.id} AS mine
+          FROM public.listing_messages WHERE conversation_id = c.id
+          ORDER BY created_at DESC, id DESC LIMIT 100
+        ) m
+      ), '[]'::json) AS messages
+      FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
+      WHERE (c.id = ${id} OR (c.listing_id = ${listingId} AND c.buyer_id = ${user.id}))
+        AND ${user.id} IN (c.buyer_id, c.seller_id)
+    `;
+    if (thread) return json(thread);
+    if (!isId(listingId)) return missing();
+    const [listing] = await sql`
+      SELECT title, status FROM public.listings
+      WHERE id = ${listingId} AND owner_id <> ${user.id} AND status = 'active'
+    `;
+    return listing ? json({ ...listing, id: null, messages: [] }) : missing();
+  }
+
+  if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
+  const input = await request.json().catch(() => null);
+  if (input?.action === 'read') {
+    if (!isId(id) || !Array.isArray(input.ids) || input.ids.length > 100 || !input.ids.every(isId)) {
+      return json({ message: 'Ongeldige berichten.' }, 400);
+    }
+    await sql`
+      UPDATE public.listing_messages m SET read_at = now()
+      FROM public.listing_conversations c
+      WHERE c.id = ${id} AND m.conversation_id = c.id AND ${user.id} IN (c.buyer_id, c.seller_id)
+        AND m.sender_id <> ${user.id} AND m.id = ANY(${input.ids}::uuid[]) AND m.read_at IS NULL
+    `;
+    return json({ ok: true });
+  }
+
+  const body = typeof input?.body === 'string' ? input.body.trim() : '';
+  if (!isId(input?.messageId) || !body || body.length > 2000) {
+    return json({ message: 'Schrijf een bericht van maximaal 2000 tekens.' }, 400);
+  }
+  const messageId = input.messageId;
+  if (id === null && !isId(input.listingId)) return missing();
+  if (id !== null && !isId(id)) return missing();
+
+  const thread = id === null
+    ? sql`
+      INSERT INTO public.listing_conversations (listing_id, buyer_id, seller_id)
+      SELECT id, ${user.id}, owner_id FROM public.listings
+      WHERE id = ${input.listingId} AND owner_id <> ${user.id} AND status = 'active'
+      ON CONFLICT (listing_id, buyer_id) DO UPDATE SET buyer_id = EXCLUDED.buyer_id
+      RETURNING id
+    `
+    : sql`
+      SELECT c.id FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
+      WHERE c.id = ${id} AND ${user.id} IN (c.buyer_id, c.seller_id) AND l.status <> 'removed'
+    `;
+  const [saved] = await sql`
+    WITH thread AS (${thread})
+    INSERT INTO public.listing_messages (id, conversation_id, sender_id, body)
+    SELECT ${messageId}, id, ${user.id}, ${body} FROM thread
+    ON CONFLICT (id) DO UPDATE SET body = listing_messages.body
+      WHERE listing_messages.conversation_id = EXCLUDED.conversation_id
+        AND listing_messages.sender_id = EXCLUDED.sender_id AND listing_messages.body = EXCLUDED.body
+    RETURNING conversation_id AS id
+  `;
+  return saved ? json(saved) : missing();
+}
