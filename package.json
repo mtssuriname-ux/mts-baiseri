@@ -1,6 +1,6 @@
 {
   "name": "mts-baiseri",
-  "version": "0.4.0-beta.1",
+  "version": "0.4.0-beta.2",
   "description": "",
   "scripts": {
     "dev": "vite",
@@ -25,16 +25,19 @@
     "@fontsource/atkinson-hyperlegible-next": "^5.3.0",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^3.12.1",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }

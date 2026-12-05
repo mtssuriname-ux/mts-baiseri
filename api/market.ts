@@ -1,3 +1,5 @@
+import { profile } from '../server/profile.js';
+import { flushPush, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
 import sharp from 'sharp';
@@ -135,13 +137,29 @@ export default {
       const action = url.searchParams.get('action');
       if (action && ['session', 'register', 'login', 'logout'].includes(action)) return await auth(request, action);
       if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
-        return await saveListing(request, action === 'edit');
+        const response = await saveListing(request, action === 'edit');
+        if (response.ok) flushPush(database());
+        return response;
       }
+      if (action === 'profile') return await profile(request, database());
+      if (action === 'push') return await pushSettings(request, database());
       if (action === 'opportunities') return await opportunities(request, url, database());
-      if (action === 'notifications') return await notifications(request, database());
-      if (action === 'search-requests') return await searchRequests(request, database());
+      if (action === 'notifications') {
+        const response = await notifications(request, database());
+        if (request.method === 'GET' && response.ok) flushPush(database());
+        return response;
+      }
+      if (action === 'search-requests') {
+        const response = await searchRequests(request, database());
+        if (request.method === 'POST' && response.ok) flushPush(database());
+        return response;
+      }
       if (action === 'saved' || action === 'saved-state' || action === 'saved-seller') return await saved(request, url, action, database());
-      if (request.method === 'POST' && action === 'status') return await changeStatus(request);
+      if (request.method === 'POST' && action === 'status') {
+        const response = await changeStatus(request);
+        if (response.ok) flushPush(database());
+        return response;
+      }
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
       const sql = database();
       if (action === 'photo') {

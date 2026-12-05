@@ -46,3 +46,9 @@ A listing matches when all search tokens appear in its searchable text and the r
 ## v0.4.0-beta.1 · Verkoopkansen en webapp-icoon
 
 Apply migration 006 before deploying. The feed shows active buyer requests without buyer identifiers. Sellers can filter by category, skip and restore requests, or open the photo-first seller flow with the request title and filters prefilled. Buyer notifications still depend on publishing a qualifying listing. The manifest and favicon use the BaiSeri green and gold tags. Installed web apps may retain their old icon until the browser refreshes app metadata or the app is reinstalled. Phone push is pending.
+
+## v0.4.0-beta.2 · Profiel en pushmeldingen
+
+Apply migration 007 and configure PUSH_PUBLIC_KEY, PUSH_PRIVATE_KEY and CRON_SECRET as production variables before deploying. Keep the VAPID key pair stable across releases. Profile display name and district are private marketplace settings. The account email remains managed by Neon Auth.
+
+Phone delivery uses Web Push through the web app, with explicit consent and device-specific preferences. The UI offers buyer matches, seller opportunities by category, and a test notification. The service worker only handles push and click navigation. Immediate sends drain a bounded queue after marketplace actions. The daily Vercel cron retries queued work and prunes old records. The native Android package does not ship native push in this release.

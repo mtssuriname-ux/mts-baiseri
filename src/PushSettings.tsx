@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react';
+import { categories } from './catalog';
+import { call, errorText, post } from './client';
+
+type Preferences = { buyerMatches: boolean; sellerOpportunities: boolean; categories: string[] };
+type DeviceState = ({ enabled: true } & Preferences) | { enabled: false };
+const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const categorized = Object.keys(categories);
+
+function publicKeyBytes(key: string) {
+  const base64 = key.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')), char => char.charCodeAt(0));
+}
+
+export async function disableCurrentPush() {
+  if (!supported()) return;
+  const registration = await navigator.serviceWorker.getRegistration('/');
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return;
+  await call('push', post({ operation: 'disable', endpoint: subscription.endpoint }));
+  await subscription.unsubscribe();
+}
+
+export function PushSettings() {
+  const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
+  const [publicKey, setPublicKey] = useState<string>();
+  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() => supported() ? Notification.permission : 'unsupported');
+  const [enabled, setEnabled] = useState(false);
+  const [prefs, setPrefs] = useState<Preferences>({ buyerMatches: true, sellerOpportunities: false, categories: [] });
+  const [all, setAll] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (!supported()) return;
+    const controller = new AbortController();
+    async function load() {
+      const settings = await call<{ publicKey: string | null }>('push', { signal: controller.signal });
+      if (!settings.publicKey) throw new Error('Pushmeldingen zijn tijdelijk niet beschikbaar.');
+      const reg = await navigator.serviceWorker.register('/push-worker.js');
+      const ready = await navigator.serviceWorker.ready;
+      const subscription = await reg.pushManager.getSubscription();
+      const state = subscription && await call<DeviceState>('push', post({ operation: 'status', endpoint: subscription.endpoint }));
+      if (controller.signal.aborted) return;
+      setRegistration(ready);
+      setPublicKey(settings.publicKey);
+      if (state?.enabled) {
+        setEnabled(true);
+        setPrefs({ buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities, categories: state.categories });
+        setAll(state.categories.length === 0);
+      }
+    }
+    load().catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  }, []);
+
+  async function change(operation: 'enable' | 'disable' | 'test') {
+    if (!registration || !publicKey) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      if (operation === 'disable') {
+        await disableCurrentPush();
+        setEnabled(false);
+        setNotice('Pushmeldingen staan uit op dit apparaat.');
+        return;
+      }
+      if (operation === 'enable' && !prefs.buyerMatches && !prefs.sellerOpportunities) {
+        throw new Error('Kies ten minste één soort melding.');
+      }
+      if (operation === 'enable' && prefs.sellerOpportunities && !all && !prefs.categories.length) {
+        throw new Error('Kies minstens één categorie of kies alle categorieën.');
+      }
+      const granted = operation === 'enable' && Notification.permission !== 'granted'
+        ? await Notification.requestPermission() : Notification.permission;
+      setPermission(granted);
+      if (granted !== 'granted') throw new Error('Geef BaiSeri toestemming voor meldingen in je browserinstellingen.');
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription && operation === 'enable') {
+        subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKeyBytes(publicKey) });
+      }
+      if (!subscription) throw new Error('Schakel pushmeldingen opnieuw in.');
+      if (operation === 'test') {
+        await call('push', post({ operation, endpoint: subscription.endpoint }));
+        setNotice('Testmelding aangeboden aan de pushdienst.');
+        return;
+      }
+      await call('push', post({
+        operation, endpoint: subscription.endpoint, keys: subscription.toJSON().keys,
+        buyerMatches: prefs.buyerMatches, sellerOpportunities: prefs.sellerOpportunities, categoryKeys: all ? [] : prefs.categories,
+      }));
+      setEnabled(true);
+      setNotice('Pushinstellingen opgeslagen voor dit apparaat.');
+    } catch (error) {
+      setError(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section>
+    <h1>Pushmeldingen</h1>
+    {permission === 'unsupported' ? <p className="empty">Pushmeldingen zijn hier niet beschikbaar. Open BaiSeri in een ondersteunde browser. Op iPhone open je BaiSeri via het beginscherm.</p> :
+      <div className="push-settings">
+        <p role="status">Dit apparaat: <strong>{enabled && permission === 'granted' ? 'Ingeschakeld' : 'Uitgeschakeld'}</strong></p>
+        {permission === 'denied' && <p>De browser blokkeert meldingen. Pas dit aan in de instellingen van je browser.</p>}
+        <fieldset disabled={busy || !registration}>
+          <legend>Waarover wil je meldingen?</legend>
+          <label className="checkbox"><input type="checkbox" checked={prefs.buyerMatches} onChange={e => setPrefs({ ...prefs, buyerMatches: e.target.checked })} /> Passende advertenties</label>
+          <label className="checkbox"><input type="checkbox" checked={prefs.sellerOpportunities} onChange={e => setPrefs({ ...prefs, sellerOpportunities: e.target.checked })} /> Nieuwe verkoopkansen</label>
+          {prefs.sellerOpportunities && <>
+            <label className="checkbox"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> Alle categorieën</label>
+            {!all && categorized.map(category => <label key={category} className="checkbox">
+              <input type="checkbox" checked={prefs.categories.includes(category)} onChange={e => setPrefs({
+                ...prefs, categories: e.target.checked ? [...prefs.categories, category] : prefs.categories.filter(value => value !== category),
+              })} />{category}
+            </label>)}
+          </>}
+        </fieldset>
+        {error && <p className="error" role="alert">{error}</p>}
+        {notice && <p className="success" role="status">{notice}</p>}
+        <button className="primary" disabled={busy || !registration || permission === 'denied'} onClick={() => void change('enable')}>
+          {enabled ? 'Voorkeuren opslaan' : 'Schakel pushmeldingen in'}
+        </button>
+        {enabled && <>
+          <button className="secondary" disabled={busy || permission !== 'granted'} onClick={() => void change('test')}>Stuur testmelding</button>
+          <button className="text-button centered" disabled={busy} onClick={() => void change('disable')}>Uitschakelen op dit apparaat</button>
+        </>}
+      </div>}
+  </section>;
+}

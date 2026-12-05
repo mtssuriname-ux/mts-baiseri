@@ -9,10 +9,12 @@ import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Notifications } from './Notifications';
+import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
+import { disableCurrentPush, PushSettings } from './PushSettings';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push';
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
@@ -36,12 +38,17 @@ const profileLinks = [
   { page: 'mine', label: 'Mijn advertenties', Icon: Tag },
   { page: 'saved', label: 'Opgeslagen', Icon: Bookmark },
   { page: 'requests', label: 'Mijn zoekvragen', Icon: Search },
+  { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
 
-function Profile({ name, navigate, onLogout }: { name: string; navigate: (page: Page) => void; onLogout: () => void }) {
+function Profile({ name, district, navigate, onLogout }: { name: string; district?: string; navigate: (page: Page) => void; onLogout: () => void }) {
   return <section className="profile">
     <h1>Profiel</h1>
-    <div className="profile-account"><span className="profile-avatar"><UserRound aria-hidden /></span><strong>{name}</strong></div>
+    <div className="profile-account">
+      <span className="profile-avatar"><UserRound aria-hidden /></span>
+      <div><strong>{name}</strong>{district && <div>{district}</div>}</div>
+    </div>
+    <button className="text-button profile-edit" onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
     <ul className="profile-links">{profileLinks.map(({ page, label, Icon }) => <li key={page}>
       <button type="button" onClick={() => navigate(page)}>
         <Icon aria-hidden /><span>{label}</span><ChevronRight aria-hidden />
@@ -387,13 +394,16 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
 }
 
 function App() {
-  const [page, setPage] = useState<Page>('home');
+  const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : 'home');
   const [user, setUser] = useState<User>();
+  const [profile, setProfile] = useState<ProfileDetails>();
+  const [profileError, setProfileError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
-  const [opportunities, setOpportunities] = useState(false);
+  const [opportunities, setOpportunities] = useState(() => pushView === 'opportunities');
   const [published, setPublished] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const main = useRef<HTMLElement>(null);
@@ -406,6 +416,23 @@ function App() {
       .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const controller = new AbortController();
+    call<ProfileDetails | null>('profile', { signal: controller.signal })
+      .then(details => { if (!controller.signal.aborted) setProfile(details ?? undefined); })
+      .catch(error => { if (!controller.signal.aborted) setProfileError(errorText(error)); });
+    return () => controller.abort();
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (pushView === 'notifications' || pushView === 'opportunities') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('view');
+      window.history.replaceState(null, '', url);
+    }
+  }, [pushView]);
 
   function go(next: Page) {
     setPage(next);
@@ -425,14 +452,17 @@ function App() {
   async function logout() {
     setSessionError('');
     try {
+      await disableCurrentPush();
       await call('logout', post({}));
       setUser(undefined);
+      setProfile(undefined);
+      setProfileError('');
     } catch (error) {
       setSessionError(errorText(error));
     }
   }
 
-  const active = page === 'mine' || page === 'saved' || page === 'requests' ? 'profile' : page === 'sell' ? 'home' : page;
+  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' ? 'profile' : page === 'sell' ? 'home' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
@@ -481,6 +511,7 @@ function App() {
             <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
             <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
           </div>
+          {opportunities && user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
           {opportunities ? <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
             respond={item => { go('sell'); setSelectedOpportunity(item); }} /> :
             <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
@@ -491,8 +522,18 @@ function App() {
         {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
           <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
+        {page === 'profile-edit' && user && <>
+          <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
+          {profileError && <p className="error" role="alert">{profileError}</p>}
+          <ProfileSettings profile={profile ?? { name: user.name, district: '' }} email={user.email}
+            onSave={details => { setProfile(details); setProfileError(''); }} />
+        </>}
+        {page === 'push' && user && <>
+          <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
+          <PushSettings />
+        </>}
         {page === 'profile' && <><Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile name={user.name} navigate={go} onLogout={logout} /> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
