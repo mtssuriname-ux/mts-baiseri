@@ -1,4 +1,4 @@
-import { listingWithSeller } from '../server/listing-names.js';
+import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/listing-names.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { flushPush, pushSettings } from '../server/push.js';
@@ -189,6 +189,16 @@ export default {
           ${listingWithSeller(sql)}
           WHERE l.owner_id = ${user.id} AND l.status <> 'removed' ORDER BY l.created_at DESC LIMIT 50
         `);
+      }
+      if (action === 'seller-card') {
+        const id = url.searchParams.get('id') ?? '';
+        if (!uuid.test(id)) return fail('Verkoper niet gevonden.', 404);
+        const [seller] = await sql`
+          SELECT ${sellerCardFields(sql)}
+          FROM public.listings l ${sellerJoins(sql)}
+          WHERE l.id = ${id} AND l.status = 'active'
+        `;
+        return seller ? json(seller) : fail('Verkoper niet gevonden.', 404);
       }
       if (action === 'listing') {
         const id = url.searchParams.get('id') ?? '';

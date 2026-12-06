@@ -229,14 +229,13 @@ export function ChatInbox({ open }: { open: (id: string) => void }) {
   }, []);
 
   return <section aria-label="Gesprekken">
-    <h2>Berichten</h2>
     {error && <p className="error" role="alert">{error}</p>}
     {!threads && !error && <p role="status">Berichten laden…</p>}
     {threads?.length === 0 && <p>Je hebt nog geen gesprekken.</p>}
     {!!threads?.length && <ul className="listing-list">{threads.map(thread => <li key={thread.id}>
       <button className={thread.unread_offer ? "match-notice offer-notice" : "match-notice chat-notice"} onClick={() => open(thread.id)}>
-        {thread.unread_offer ? <Tag aria-hidden /> : <MessageCircle aria-hidden />}
-        <span><strong>{thread.unread_offer ? 'Update over bod' : thread.unread ? 'Nieuw bericht' : 'Gesprek'}</strong><span>{thread.title}</span>
+        <span className="notice-icon">{thread.unread_offer ? <Tag aria-hidden /> : <MessageCircle aria-hidden />}</span>
+        <span><strong>{thread.title}</strong>{(thread.unread_offer || thread.unread) && <span className="notice-label">{thread.unread_offer ? 'Update over bod' : 'Nieuw bericht'}</span>}
           {thread.unread && <span className="unread">Ongelezen</span>}
         </span>
       </button>

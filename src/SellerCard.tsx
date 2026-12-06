@@ -1,0 +1,28 @@
+import type { ReactNode } from 'react';
+import { CheckCircle2, MapPin, Plus, UserRound } from 'lucide-react';
+
+export type SellerSummary = {
+  seller_name: string | null;
+  seller_district?: string | null;
+  sold_count?: number;
+  plus_count?: number;
+};
+
+export function SellerCard({ seller, actions }: { seller: SellerSummary; actions?: ReactNode }) {
+  return <article className="seller-card" aria-label="Verkoper">
+    <div className="seller-card-identity">
+      <span className="seller-card-avatar"><UserRound aria-hidden /></span>
+      <div>
+        <h3>{seller.seller_name || 'Verkoper'}</h3>
+        {seller.seller_district && <p><MapPin aria-hidden />{seller.seller_district}</p>}
+      </div>
+    </div>
+    {(seller.sold_count !== undefined || seller.plus_count !== undefined) && <div className="seller-card-stats">
+      {seller.sold_count !== undefined && <span><CheckCircle2 aria-hidden /> <b>{seller.sold_count}</b> verkocht</span>}
+      {seller.plus_count !== undefined && <span title="Aantal gebruikers dat deze verkoper heeft opgeslagen">
+        <Plus aria-hidden /> <b>{seller.plus_count}</b> {seller.plus_count === 1 ? 'plusje' : 'plusjes'}
+      </span>}
+    </div>}
+    {actions && <div className="seller-card-actions">{actions}</div>}
+  </article>;
+}

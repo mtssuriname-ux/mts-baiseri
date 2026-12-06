@@ -1,4 +1,4 @@
-import { listingWithSeller } from './listing-names.js';
+import { listingWithSeller, sellerCardFields, sellerJoins } from './listing-names.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
 
@@ -47,8 +47,9 @@ export async function saved(request: Request, url: URL, action: string, sql: Neo
         WHERE s.user_id = ${viewer} AND source.owner_id <> ${viewer} ORDER BY s.saved_at DESC
       `,
       sql`
-        SELECT s.listing_id AS id, CASE WHEN l.status = 'active' THEN l.title END AS title
+        SELECT s.listing_id AS id, ${sellerCardFields(sql)}
         FROM public.saved_sellers s JOIN public.listings l ON l.id = s.listing_id
+        ${sellerJoins(sql)}
         WHERE s.user_id = ${viewer} ORDER BY s.saved_at DESC
       `,
     ]);

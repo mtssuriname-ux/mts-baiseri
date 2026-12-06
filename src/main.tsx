@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
@@ -9,6 +9,7 @@ import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
+import { SellerCard, type SellerSummary } from './SellerCard';
 import { SearchFeed, type FeedAction } from './SearchFeed';
 import { ListingPhoto } from './ListingPhoto';
 import { Notifications } from './Notifications';
@@ -147,16 +148,31 @@ function ListingActions({ listing, onEdit, onChange }: {
 
 type SavedKind = 'listing' | 'seller';
 type SavedState = Record<SavedKind, boolean> & { own: boolean };
-type SavedCollection = Record<'listings' | 'sellers', { id: string; title: string | null; seller_name?: string | null }[]>;
+type SavedCollection = {
+  listings: { id: string; title: string | null; seller_name?: string | null }[];
+  sellers: (SellerSummary & { id: string })[];
+};
 
-function ListingMedia({ listing, userId, onSignIn, carousel }: {
+function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
   listing: Listing;
   userId?: string;
   onSignIn?: () => void;
   carousel?: Parameters<typeof ListingPhoto>[0]['carousel'];
+  children: ReactNode;
 }) {
   const { id, title, status } = listing;
   const [state, setState] = useState<SavedState>();
+  const [seller, setSeller] = useState<SellerSummary>();
+  const [sellerRefresh, setSellerRefresh] = useState(0);
+
+  useEffect(() => {
+    if (status !== 'active') return;
+    const controller = new AbortController();
+    call<SellerSummary>('seller-card', { signal: controller.signal }, { id })
+      .then(result => { if (!controller.signal.aborted) setSeller(result); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [id, status, sellerRefresh]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -177,6 +193,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel }: {
     try {
       const result = await call<{ saved: boolean }>('saved', post({ id, kind, saved: !state[kind] }));
       setState({ ...state, [kind]: result.saved });
+      if (kind === 'seller') setSellerRefresh(value => value + 1);
     } catch (error) {
       setError(errorText(error));
     } finally {
@@ -197,8 +214,11 @@ function ListingMedia({ listing, userId, onSignIn, carousel }: {
 
   return <>
     <ListingPhoto src={endpoint('photo', { id })} title={title} carousel={carousel} favorite={favorite} />
-    {status === 'active' && state && !state.own && <button className="text-button listing-save-seller" disabled={busy} aria-pressed={state.seller}
-      onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>}
+    {children}
+    {status === 'active' && <SellerCard seller={seller ?? { seller_name: listing.seller_name ?? null }}
+      actions={state && !state.own && <button type="button" className="secondary" disabled={busy} aria-pressed={state.seller}
+        onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>} />}
+
     {error && <p className="error" role="alert">{error}</p>}
     {!state && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
   </>;
@@ -245,6 +265,7 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
     { label: selected.kind === 'seller' ? 'Verkoper' : 'Advertentie' },
   ]} />;
   const entries = collection?.[kind === 'listing' ? 'listings' : 'sellers'];
+  function openSaved(id: string) { setError(''); setSelected({ id, kind }); window.scrollTo(0, 0); }
   return <section>
     <Breadcrumb trail={trail} />
     <h1>Favorieten</h1>
@@ -256,11 +277,16 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
     {!collection && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
     {!collection && !error && <p role="status">Opgeslagen items laden…</p>}
     {entries?.length === 0 && <p>Je hebt nog geen {kind === 'listing' ? 'advertenties' : 'verkopers'} opgeslagen.</p>}
-    {!!entries?.length && <ul className="listing-list">{entries.map(({ id, title, seller_name }) => <li key={id} className="saved-entry">
-      {kind === 'seller' || title ?
-        <button className="secondary" disabled={removing} onClick={() => { setError(''); setSelected({ id, kind }); window.scrollTo(0, 0); }}>
-          {kind === 'seller' ? (title ? 'Verkoper van ' + title : 'Opgeslagen verkoper') : <>{title}<small className="saved-seller-name">{seller_name || 'Verkoper'}</small></>}
-        </button> : <p>Advertentie niet beschikbaar</p>}
+    {kind === 'seller' && !!collection?.sellers.length && <ul className="listing-list">{collection.sellers.map(seller => <li key={seller.id}>
+      <SellerCard seller={seller} actions={<>
+        <button className="secondary" disabled={removing} onClick={() => openSaved(seller.id)}>Bekijk advertenties</button>
+        <button className="text-button" disabled={removing} onClick={() => void remove(seller.id)}>Verwijderen</button>
+      </>} />
+    </li>)}</ul>}
+    {kind === 'listing' && !!collection?.listings.length && <ul className="listing-list">{collection.listings.map(({ id, title, seller_name }) => <li key={id} className="saved-entry">
+      {title ? <button className="secondary" disabled={removing} onClick={() => openSaved(id)}>
+        {title}<small className="saved-seller-name">{seller_name || 'Verkoper'}</small>
+      </button> : <p>Advertentie niet beschikbaar</p>}
       <button className="text-button centered" disabled={removing} onClick={() => void remove(id)}>Uit opgeslagen halen</button>
     </li>)}</ul>}
   </section>;
@@ -376,10 +402,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   </>;
   if (open) return <section className="screen-enter listing-detail">
     <Breadcrumb trail={detailTrail} />
-    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel} />
+    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}>
     <div className="listing-summary">
       <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
-      <p className="listing-seller"><UserRound aria-hidden />{open.seller_name || 'Verkoper'}</p>
       <div className="listing-price-row">
         <p className="listing-price"><span>SRD</span> {Number(open.price).toLocaleString('nl-NL')}</p>
         {open.negotiable && <span className="price-negotiable">Bespreekbaar</span>}
@@ -411,6 +436,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>)}</dl>
     </section>
     {open.description && <section className="listing-copy"><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
+    </ListingMedia>
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
@@ -461,6 +487,12 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   </section>;
 }
 
+const alertTabs = [
+  { id: 'chats', label: 'Gesprekken', Icon: MessageCircle },
+  { id: 'matches', label: 'Passende advertenties', Icon: Search },
+  { id: 'opportunities', label: 'Verkoopkansen', Icon: Tags },
+] as const;
+
 function App() {
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
@@ -473,7 +505,9 @@ function App() {
   const [conversation, setConversation] = useState<string>();
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
-  const [opportunities, setOpportunities] = useState(() => pushView === 'opportunities');
+  const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
+    () => pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
+  );
   const [published, setPublished] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const main = useRef<HTMLElement>(null);
@@ -517,7 +551,7 @@ function App() {
   }
 
   function openAlerts(showOpportunities: boolean) {
-    setOpportunities(showOpportunities);
+    if (showOpportunities) setAlertTab('opportunities');
     go('notifications');
   }
 
@@ -588,18 +622,22 @@ function App() {
         {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
           <h1>Meldingen</h1>
-          <div className="segments" aria-label="Meldingen bekijken">
-            <button aria-pressed={!opportunities} onClick={() => setOpportunities(false)}>Voor jou</button>
-            <button aria-pressed={opportunities} onClick={() => setOpportunities(true)}>Verkoopkansen</button>
+          <div className="alert-tabs" aria-label="Meldingen bekijken">
+            {alertTabs.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={alertTab === id}
+              onClick={() => setAlertTab(id)}><Icon aria-hidden />{label}</button>)}
           </div>
-          {opportunities && user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
-          {opportunities ? <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
-            respond={item => { go('sell'); setSelectedOpportunity(item); }} /> :
-            <>{user && <ChatInbox key={user.id} open={setConversation} />}
-            <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
-              setMatchListing({ id, kind: 'listing' });
-              window.scrollTo(0, 0);
-            }} /></>}
+          {alertTab === 'opportunities' && <>
+            {user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
+            <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
+              respond={item => { go('sell'); setSelectedOpportunity(item); }} />
+          </>}
+          {alertTab === 'chats' && (user ? <ChatInbox key={user.id} open={setConversation} /> :
+            <button className="secondary" onClick={() => go('profile')}>Log in om je gesprekken te bekijken</button>)}
+          {alertTab === 'matches' && <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
+            setMatchListing({ id, kind: 'listing' });
+            window.scrollTo(0, 0);
+          }} />}
+
         </section>
         {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
           <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
