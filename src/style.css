@@ -750,3 +750,24 @@ textarea {
 .offer-notice > .notice-icon { background: #fff0bf; color: #503706; }
 .notice-icon svg { width: 20px; height: 20px; }
 .notice-label { font-size: .84rem; color: #355247; }
+
+.listing-manage-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; align-items: center; }
+.listing-trash, .delete-dialog-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: #fff0ed; color: #a12520; }
+.listing-trash { border: 1px solid #e8b9b3; padding: 0; }
+.listing-trash svg, .delete-dialog-icon svg { width: 22px; height: 22px; }
+:root:has(.listing-delete-dialog[open]), body:has(.listing-delete-dialog[open]) { overflow: hidden; }
+.listing-delete-dialog {
+  width: min(440px, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 18px;
+  background: var(--cream);
+  color: #10251c;
+}
+.listing-delete-dialog::backdrop { background: #10251c99; }
+.listing-delete-dialog h2 { margin: .6rem 0 .4rem; }
+.listing-delete-dialog p { margin: 0 0 .8rem; }
+.delete-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; }
+.delete-dialog-actions button { border-radius: 10px; padding: .42rem .65rem; }
+.delete-confirm { background: #a12520; color: white; border: 2px solid #a12520; font-weight: 700; }

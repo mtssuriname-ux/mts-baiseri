@@ -1,6 +1,6 @@
-import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
@@ -112,8 +112,23 @@ function ListingActions({ listing, onEdit, onChange }: {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    if (!confirm || !modal) return;
+    modal.showModal();
+    return () => modal.close();
+  }, [confirm]);
+
+  function cancelDelete() {
+    if (busy) return;
+    setError('');
+    setConfirm(false);
+  }
 
   async function change(status: ListingStatus) {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
@@ -129,20 +144,30 @@ function ListingActions({ listing, onEdit, onChange }: {
 
   return <div className="listing-actions">
     <p>Status · {listingStatusLabels[listing.status]}</p>
-    {confirm ? <div className="empty">
-      <p>Wil je deze advertentie verwijderen? Ze verdwijnt uit je advertenties en uit de zoekresultaten.</p>
-      <button className="secondary" disabled={busy} onClick={() => void change('removed')}>Ja, verwijder advertentie</button>
-      <button className="text-button centered" autoFocus disabled={busy} onClick={() => setConfirm(false)}>Annuleren</button>
-    </div> : <>
+    <div className="listing-manage-row">
       <button className="primary" disabled={busy} onClick={onEdit}>Advertentie bewerken</button>
-      <button className="secondary" disabled={busy} onClick={() => void change(listing.status === 'active' ? 'paused' : 'active')}>
-        {listing.status === 'active' ? 'Pauzeren' : 'Opnieuw activeren'}
-      </button>
-      {listing.status !== 'sold' && <button className="secondary" disabled={busy} onClick={() => void change('sold')}>Markeer als verkocht</button>}
-      <button className="text-button centered" disabled={busy} onClick={() => setConfirm(true)}>Advertentie verwijderen</button>
-    </>}
-    {busy && <p role="status">Even wachten…</p>}
-    {error && <p className="error" role="alert">{error}</p>}
+      <button type="button" className="listing-trash" aria-label="Advertentie verwijderen" title="Advertentie verwijderen"
+        disabled={busy} onClick={() => { setError(''); setConfirm(true); }}><Trash2 aria-hidden /></button>
+    </div>
+    <button className="secondary" disabled={busy} onClick={() => void change(listing.status === 'active' ? 'paused' : 'active')}>
+      {listing.status === 'active' ? 'Pauzeren' : 'Opnieuw activeren'}
+    </button>
+    {listing.status !== 'sold' && <button className="secondary" disabled={busy} onClick={() => void change('sold')}>Markeer als verkocht</button>}
+    {!confirm && busy && <p role="status">Even wachten…</p>}
+    {!confirm && error && <p className="error" role="alert">{error}</p>}
+    {confirm && <dialog className="listing-delete-dialog" ref={dialog}
+      aria-labelledby="listing-delete-title" aria-describedby="listing-delete-description"
+      onCancel={event => { event.preventDefault(); cancelDelete(); }}>
+      <span className="delete-dialog-icon"><Trash2 aria-hidden /></span>
+      <h2 id="listing-delete-title">Advertentie verwijderen?</h2>
+      <p id="listing-delete-description"><strong>{listing.title}</strong> verdwijnt uit Mijn advertenties en uit de zoekresultaten.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="delete-dialog-actions">
+        <button type="button" className="secondary" autoFocus disabled={busy} onClick={cancelDelete}>Annuleren</button>
+        <button type="button" className="delete-confirm" disabled={busy}
+          onClick={() => void change('removed')}>{busy ? 'Verwijderen…' : 'Verwijderen'}</button>
+      </div>
+    </dialog>}
   </div>;
 }
 
