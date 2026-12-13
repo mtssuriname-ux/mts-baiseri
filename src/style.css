@@ -955,3 +955,11 @@ textarea {
 .account-info p { font-size:.94rem; }
 button.account-remove { color:#922a26; display:block; }
 button.account-confirm { background:#922a26; border-color:#922a26; }
+.chat-footer { max-height:55dvh; overflow-y:auto; overscroll-behavior:contain; display:grid; gap:8px; flex:none; }
+.chat-footer summary { padding:10px 4px; cursor:pointer; color:var(--nav-green); font-weight:700; }
+.chat-footer .chat-safety summary { font-size:.85rem; font-weight:500; }
+.chat-header > div { min-width:0; }
+.chat-header h2, .chat-header p { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.deal-note { display:grid; gap:6px; background:#e8f5ec; color:var(--nav-green); padding:12px; border-radius:14px; overflow-wrap:anywhere; }
+.deal-note small { line-height:1.3; }
+.chat-footer .offer-form { margin:0; }

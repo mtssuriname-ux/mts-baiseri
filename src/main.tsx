@@ -1,3 +1,4 @@
+import { UserReport } from './UserReport';
 import { CloseAccount, Policies, Recovery } from './AccountTools';
 import { Verification } from './Verification';
 import { SellerSlots } from './Slots';
@@ -174,14 +175,17 @@ function ListingActions({ listing, onEdit, onChange }: {
   return <div className="listing-actions">
     <p>Status · {listingStatusLabels[listing.status]}</p>
     <div className="listing-manage-row">
-      <button className="primary" disabled={busy} onClick={onEdit}>Advertentie bewerken</button>
+      {listing.deal_state ? <strong>{listing.deal_state==='confirmed'?'✓ Deal bevestigd':'Wacht op de koper'}</strong> :
+        <button className="primary" disabled={busy} onClick={onEdit}>Advertentie bewerken</button>}
       <button type="button" className="listing-trash" aria-label="Advertentie verwijderen" title="Advertentie verwijderen"
         disabled={busy} onClick={() => { setError(''); setConfirm(true); }}><Trash2 aria-hidden /></button>
     </div>
-    <button className="secondary" disabled={busy} onClick={() => void change(listing.status === 'active' ? 'paused' : 'active')}>
+    {!listing.deal_state && <button className="secondary" disabled={busy} onClick={() => void change(listing.status === 'active' ? 'paused' : 'active')}>
       {listing.status === 'active' ? 'Pauzeren' : 'Opnieuw activeren'}
-    </button>
+    </button>}
     {!listing.demo && listing.status !== 'sold' && <button className="secondary" disabled={busy} onClick={() => void change('sold')}>Markeer als verkocht</button>}
+    {listing.deal_state==='pending' && <small>Open het gesprek om de aanvraag in te trekken. Verwijderen stopt de bevestiging.</small>}
+    {!listing.demo && !listing.deal_state && <small>Voor een bevestigde verkoop kies je Verkoop afronden in het gesprek met de koper.</small>}
     {!confirm && busy && <p role="status">Even wachten…</p>}
     {!confirm && error && <p className="error" role="alert">{error}</p>}
     {confirm && <dialog className="listing-delete-dialog" ref={dialog}
@@ -305,6 +309,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
     {children(canContact)}
     {canContact &&
       <ListingReport listingId={id} userId={userId} onSignIn={onSignIn} />}
+    {canContact && userId && <UserReport key={id} listing={id}/>}
     {status === 'active' && !listing.test && <SellerCard seller={seller ?? { seller_name: listing.seller_name ?? null }}
       actions={state && !state.own && <button type="button" className="secondary" disabled={busy} aria-pressed={state.seller}
         onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>} />}
@@ -532,7 +537,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       const updated = { ...open, status };
       setItems(current => current?.map(item => item.id === open.id ? updated : item) ?? null);
       setOpen(updated);
-      if (status === 'sold' && open.status !== 'sold') say('Verkocht! Mooi gedaan. Op naar de volgende deal!', 'win');
+      if (status === 'sold' && open.status !== 'sold') say('Gemarkeerd als verkocht. Rond de deal af in het gesprek met de koper.');
       else say('Status bijgewerkt.');
     }
   }

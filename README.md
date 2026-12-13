@@ -38,3 +38,9 @@ The marketplace limits requests per account and channel. The phone hash is uniqu
 Run migration 019 before deployment. Password recovery uses Neon Auth email OTP. Keep session revocation on password reset enabled. The account deletion page is available at /?view=account. A fresh password check binds the deletion to the signed-in user. Moderator accounts require role transfer first. Account deletion removes shared conversations and associated ratings for both parties. The database operation is atomic. Uploaded listing photos enter a cleanup queue processed immediately and retried by the scheduled job. Check the queue after deletion tests. Privacy text and terms require owner and legal review before public launch.
 
 Run the isolated deletion and public search privacy regression test from the repository root with an optional local installation of @electric-sql/pglite. Use node scripts/test-account-cleanup.mjs. The test applies migrations to an in-memory database and never connects to Neon.
+
+## Marketplace trust · 0.9.0 beta
+
+Migration 020 adds deal confirmation and bilateral reviews. A seller's status change alone never awards a confirmed sale. The seller requests confirmation in the selected conversation and the buyer confirms receipt. Cancellation leaves the listing sold until the seller reactivates it. Review comments are shared with the other participant. Role-specific stars are aggregated separately. User reports go to Moderatie and do not automatically suspend an account.
+
+Duplicate detection compares the normalized title and digest of the processed photo for active listings by the same owner. It applies to newly uploaded photos. Existing photos have no digest until replaced. Limits are ten new listings in ten minutes, twenty messages per minute and four copies of the same plain message in a minute. Run scripts/test-account-cleanup.mjs for isolated trust and account cleanup tests.

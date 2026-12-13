@@ -1,3 +1,5 @@
+import { reports } from '../server/reports.js';
+import { createHash } from 'node:crypto';
 import { accounts } from '../server/accounts.js';
 import { verification } from '../server/verification.js';
 import { capacity, full } from '../server/capacity.js';
@@ -67,12 +69,13 @@ async function saveListing(request: Request, editing: boolean) {
     if (slots.used >= slots.capacity) return full();
   }
 
+  let digest: string | null = null;
   async function updateListing(photoPath: string | null) {
     const [updated] = await sql`
       UPDATE public.listings SET title = ${title}, category = ${category}, subcategory = ${subcategory},
         price = ${price}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
         district = ${district}, payment = ${payment}, description = COALESCE(${description}, description),
-        photo_path = COALESCE(${photoPath}, photo_path)
+        photo_digest = COALESCE(${digest}, photo_digest), photo_path = COALESCE(${photoPath}, photo_path)
       WHERE id = ${id} AND owner_id = ${ownerId} AND status <> 'removed'
         AND (${photoPath}::text IS NULL OR photo_path = ${existing?.photo_path ?? null})
       RETURNING id
@@ -99,10 +102,17 @@ async function saveListing(request: Request, editing: boolean) {
     return fail('Deze foto kan niet worden geopend. Kies een andere foto.', 400);
   }
 
+  digest = createHash('sha256').update(image).digest('hex');
+  const [duplicate]=await sql`SELECT 1 FROM public.listings WHERE owner_id=${user.id} AND id<>${id}
+    AND status='active' AND photo_digest=${digest} AND lower(btrim(title))=lower(${title})`;
+  if (duplicate) return fail('Deze foto en titel staan al online. Bewerk je bestaande advertentie.',409);
   const blob = await put(`listings/${id}.webp`, image, { access: 'private', addRandomSuffix: true, contentType: 'image/webp' });
   if (editing) {
     // Keep both blobs if the database outcome is unknown. Either may still be referenced.
-    const updated = await updateListing(blob.pathname);
+    const updated = await updateListing(blob.pathname).catch(async error => {
+      if (error?.code==='23505' || error?.code==='PBA03') await del(blob.pathname).catch(()=>{});
+      throw error;
+    });
     if (!updated) {
       await del(blob.pathname).catch(() => console.error('Unused photo cleanup failed'));
       return fail('Deze advertentie is intussen gewijzigd. Open ze opnieuw en probeer nog eens.', 409);
@@ -114,8 +124,8 @@ async function saveListing(request: Request, editing: boolean) {
   }
   try {
     const inserted = await sql`
-      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path)
-      VALUES (${id}, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}, ${value('negotiable') === 'on'}, ${condition}, ${district}, ${payment}, ${blob.pathname})
+      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path, photo_digest)
+      VALUES (${id}, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}, ${value('negotiable') === 'on'}, ${condition}, ${district}, ${payment}, ${blob.pathname}, ${digest})
       ON CONFLICT (id) DO NOTHING RETURNING id
     `;
     if (inserted.length) return json({ id }, 201);
@@ -186,6 +196,7 @@ export default {
         `;
         return target ? json({ ok: true }) : fail('Advertentie niet beschikbaar.', 404);
       }
+      if (action === 'user-reports') return await reports(request,database());
       if (action === 'moderation') return await moderation(request, url, database());
       if (action === 'chat') return await chat(request, url, database());
       if (action === 'profile') return await profile(request, database());
@@ -271,6 +282,13 @@ export default {
         ORDER BY l.created_at DESC LIMIT 50
       `);
     } catch (error) {
+      if (error instanceof Error && 'code' in error) {
+        if (error.code==='PBA03') return fail('Deze verkoop staat vast. Bekijk het gesprek bij Meldingen.',409);
+        if (error.code==='PBA04') return fail('Maximaal 10 advertenties per 10 minuten. Probeer straks opnieuw.',429);
+        if (error.code==='PBA05') return fail('Te veel berichten in één minuut. Wacht even en probeer opnieuw.',429);
+        if (error.code==='23505' && 'constraint' in error && error.constraint==='market_duplicate_photo')
+          return fail('Deze foto en titel staan al online.',409);
+      }
       if (error instanceof Error && 'code' in error && error.code === 'PBA02') return full();
       if (error instanceof Error && 'code' in error && error.code === 'PBA01') {
         return fail('Berichten en biedingen zijn geblokkeerd voor dit gesprek.', 403);

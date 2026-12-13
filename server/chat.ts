@@ -45,10 +45,17 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         public.market_chat_blocked(c.buyer_id, c.seller_id) AS blocked,
         EXISTS (SELECT 1 FROM public.market_blocks b WHERE b.blocker_id = ${user.id}
           AND b.blocked_id = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id ELSE c.buyer_id END) AS blocked_by_me,
-        c.buyer_id = ${user.id} AND l.status = 'sold' AND NOT l.is_example
-          AND EXISTS (SELECT 1 FROM public.listing_messages m
-            WHERE m.conversation_id = c.id AND m.offer_status = 'accepted') AS can_rate,
-        (SELECT r.stars FROM public.seller_ratings r WHERE r.conversation_id = c.id AND r.listing_id = l.id) AS rating,
+        CASE WHEN d.conversation_id<>c.id THEN 'other' WHEN d.confirmed_at IS NOT NULL THEN 'confirmed'
+          WHEN d.conversation_id=c.id THEN 'pending' END AS deal,
+        EXISTS(SELECT FROM public.listing_messages m WHERE m.conversation_id=c.id AND m.offer_status='accepted') AS own_offer,
+        (SELECT r.stars FROM public.market_reviews r WHERE r.conversation_id=c.id AND r.author=${user.id}) AS rating,
+        (SELECT json_build_object('stars',r.stars,'comment',r.comment) FROM public.market_reviews r
+          WHERE r.conversation_id=c.id AND r.recipient=${user.id}) AS received,
+        (SELECT round(avg(r.stars),1)::float FROM public.market_reviews r WHERE r.recipient=
+          CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END
+          AND r.seller_review=(c.buyer_id=${user.id})) AS partner_rating,
+        (SELECT CASE WHEN strpos(coalesce(p.name,u.name),'@')=0 THEN coalesce(p.name,u.name) END FROM neon_auth."user" u LEFT JOIN public.market_profiles p ON p.owner_id=u.id::text
+          WHERE u.id::text=CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END) AS partner,
         EXISTS (
           SELECT 1 FROM public.listing_conversations other
           JOIN public.listing_messages agreement ON agreement.conversation_id = other.id
@@ -62,6 +69,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         ) m
       ), '[]'::json) AS messages
       FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
+      LEFT JOIN public.market_deals d ON d.listing_id=l.id
       WHERE (c.id = ${id} OR (c.listing_id = ${listingId} AND c.buyer_id = ${user.id}))
         AND ${user.id} IN (c.buyer_id, c.seller_id)
     `;
@@ -95,27 +103,25 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     return json({ ok: true });
   }
 
+  if (input?.action === 'deal') {
+    if (!isId(id) || !['request','confirm','cancel'].includes(input.operation)) return missing();
+    const [row] = await sql`SELECT public.deal_action(${id},${user.id},${input.operation}) AS result`;
+    return row.result===input.operation ? json({ok:true}) :
+      json({message:row.result==='other'?'Gebruik het gesprek met het geaccepteerde bod.':'Deze verkoop kan nu niet worden bijgewerkt.'},409);
+  }
   if (input?.action === 'rate') {
-    if (!isId(id) || !Number.isInteger(input.stars) || input.stars < 1 || input.stars > 5) {
-      return json({ message: 'Kies een beoordeling van 1 tot 5 sterren.' }, 400);
-    }
-    const [rating] = await sql`
-      WITH eligible AS (
-        SELECT l.id, c.id AS conversation_id, c.seller_id
-        FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
-        WHERE c.id = ${id} AND c.buyer_id = ${user.id} AND c.seller_id = l.owner_id
-          AND l.status = 'sold' AND NOT l.is_example
-          AND EXISTS (SELECT 1 FROM public.listing_messages m
-            WHERE m.conversation_id = c.id AND m.offer_status = 'accepted')
-        FOR NO KEY UPDATE OF l
-      )
-      INSERT INTO public.seller_ratings (listing_id, conversation_id, seller_id, stars)
-      SELECT id, conversation_id, seller_id, ${input.stars} FROM eligible
-      ON CONFLICT (listing_id) DO UPDATE SET stars = EXCLUDED.stars
-      WHERE seller_ratings.conversation_id = EXCLUDED.conversation_id
-      RETURNING stars
-    `;
-    return rating ? json(rating) : json({ message: 'Beoordelen kan na een geaccepteerd bod en afgeronde verkoop.' }, 403);
+    const comment = typeof input.comment==='string' ? input.comment.trim() : '';
+    if (!isId(id) || !Number.isInteger(input.stars) || input.stars<1 || input.stars>5 || comment.length>300)
+      return json({message:'Kies 1 tot 5 sterren en gebruik maximaal 300 tekens.'},400);
+    const [rating]=await sql`
+      INSERT INTO public.market_reviews(conversation_id,author,recipient,seller_review,stars,comment)
+      SELECT c.id,${user.id},CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END,
+        c.buyer_id=${user.id},${input.stars},${comment}
+      FROM public.listing_conversations c JOIN public.market_deals d ON d.conversation_id=c.id
+      WHERE c.id=${id} AND ${user.id} IN (c.buyer_id,c.seller_id) AND d.confirmed_at IS NOT NULL
+        AND NOT public.market_chat_blocked(c.buyer_id,c.seller_id)
+      ON CONFLICT DO NOTHING RETURNING stars`;
+    return rating?json(rating):json({message:'Je kunt één keer beoordelen na bevestiging door beide partijen.'},409);
   }
 
   if (input?.action === 'read') {
