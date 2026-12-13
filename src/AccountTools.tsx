@@ -1,3 +1,4 @@
+import { phone, android } from './PhoneAlerts';
 import { useState, type FormEvent } from 'react';
 import { call, errorText, localDraft, post } from './client';
 
@@ -57,6 +58,7 @@ export function CloseAccount({id}:{id:string}) {
     setError('');
     try {
       await call('delete-account',post({password:data.get('password'),confirm:data.get('confirm')}));
+      if(android) await phone.disable().catch(()=>{});
     } catch(e) { setError(errorText(e)); setBusy(false); return; }
     try { localStorage.removeItem('baiseri-viewed-'+id); } catch { /* unavailable */ }
     await Promise.allSettled([localDraft(id,null),call('logout',post({})),

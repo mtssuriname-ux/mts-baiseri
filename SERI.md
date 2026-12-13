@@ -75,7 +75,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Tik alleen op Verwijderen als het artikel uit Mijn advertenties en de zoekresultaten mag verdwijnen.
 
 ## Meldingen · Gesprekken <!-- chats -->
-1. Log in en tik op een gesprek om de berichten en biedingen te lezen.
+1. Het getal bij de bel telt ongelezen gesprekken, matches en nieuwe verkoopkansen. Tik op een gesprek om het te lezen.
 2. Nog geen gesprekken? Open een advertentie en tik op Stuur bericht.
 3. Kies Passende advertenties voor zoekresultaten of Verkoopkansen om te ontdekken wat anderen zoeken.
 
@@ -138,9 +138,9 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Voor een nieuwe zoekvraag ga je naar Zoeken. Gebruik Laat het me weten wanneer die knop verschijnt.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
-1. Kies Passende advertenties of Nieuwe verkoopkansen en selecteer eventueel categorieën.
+1. Kies berichten en biedingen, passende advertenties of verkoopkansen. Bij berichten horen ook deals en beoordelingen.
 2. Schakel de meldingen in en geef toestemming als je apparaat daarom vraagt.
-3. Tik op Stuur testmelding als die optie beschikbaar is. Ondersteunt je apparaat dit niet? Bekijk Meldingen in de app.
+3. Tik op Stuur testmelding. Android controleert periodiek, dus echte meldingen kunnen later komen. Tik op een melding om de juiste rubriek te openen.
 
 ## Moderatie · Meldingen beoordelen <!-- moderation -->
 1. Bekijk als moderator de advertentie, reden en toelichting.

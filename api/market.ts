@@ -6,6 +6,7 @@ import { capacity, full } from '../server/capacity.js';
 import { moderation } from '../server/moderation.js';
 import { recordListingView } from '../server/engagement.js';
 import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/listing-names.js';
+import { alerts } from '../server/alerts.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { flushPush, pushSettings } from '../server/push.js';
@@ -198,7 +199,12 @@ export default {
       }
       if (action === 'user-reports') return await reports(request,database());
       if (action === 'moderation') return await moderation(request, url, database());
-      if (action === 'chat') return await chat(request, url, database());
+      if (action === 'alerts') return await alerts(request,database());
+      if (action === 'chat') {
+        const response=await chat(request,url,database());
+        if (response.ok && request.method==='POST') flushPush(database());
+        return response;
+      }
       if (action === 'profile') return await profile(request, database());
       if (action === 'push') return await pushSettings(request, database());
       if (action === 'opportunities') return await opportunities(request, url, database());

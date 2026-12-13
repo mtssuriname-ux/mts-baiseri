@@ -19,6 +19,16 @@ insert into public.search_requests(owner_id,query) values ('${a}','Fiets'),('${b
 insert into public.saved_sellers(user_id,seller_id,listing_id) values ('${b}','${a}','${a}');
 insert into public.listing_viewers values ('${a}','test');`)
 const val=async s=>Object.values((await db.query(s)).rows[0])[0]
+await db.exec(`insert into public.push_devices(endpoint,owner_id,p256dh,auth_key,buyer_matches,seller_opportunities,chat_alerts) values ('example','${a}','x','x',false,false,true);
+insert into public.listing_messages(id,conversation_id,sender_id,body) select gen_random_uuid(),id,buyer_id,'another' from public.listing_conversations where seller_id='${a}';`)
+assert.equal(await val("select count(*) from public.push_queue where kind='chat'"),1)
+const query=fs.readFileSync('server/alerts.ts','utf8').split('const rows=await sql`')[1].split('`')[0].replaceAll('${user.id}',"'"+a+"'")
+const events=(await db.query(query)).rows
+assert.equal(events.find(row=>row.tab==='chats').total,1)
+console.log(events.map(row=>row.tab))
+const delivery=fs.readFileSync('server/push.ts','utf8').split('const [device] = await sql`')[1].split('`')[0].replace(/\$\{job\.(\w+)\}/g,(_,key)=>'(select '+key+' from public.push_queue limit 1)')
+assert.equal((await db.query(delivery)).rows.length,1)
+await db.exec("delete from public.push_devices where endpoint='example'")
 const c='33333333-3333-4333-8333-333333333333'
 await db.exec(`insert into public.listing_conversations(listing_id,buyer_id,seller_id) values ('${a}','${c}','${a}')`)
 const thread=await val(`select id from listing_conversations where buyer_id='${b}'`)

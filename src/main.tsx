@@ -3,6 +3,7 @@ import { CloseAccount, Policies, Recovery } from './AccountTools';
 import { Verification } from './Verification';
 import { SellerSlots } from './Slots';
 import { Guide } from './Guide';
+import { phone,android,AndroidAlerts } from './PhoneAlerts';
 import { Seri, say } from './Seri';
 import { useScreenGesture } from './useScreenGesture';
 import { Moderation } from './Moderation';
@@ -740,13 +741,28 @@ function App() {
   const homeGesture = useScreenGesture({ refresh: () => setHomeRefresh(value => value + 1) });
   const [homeVisit, setHomeVisit] = useState(0);
   const homeScroll = useRef(0);
-  const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : 'home');
+  const [page, setPage] = useState<Page>(() => pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
-  const [conversation, setConversation] = useState<string>();
+  const [counts,setCounts]=useState<Record<string,number>>({});
+  useEffect(()=>setCounts({}),[user?.id]);
+  const total=Object.values(counts).reduce((a,b)=>a+b,0);
+  const badge=(n:number)=>user&&n>0?<b className="alert-count" aria-label={n+' ongelezen'}>{n>99?'99+':n}</b>:null;
+  const validThread=(value?:string|null)=>value&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)?value:undefined;
+  const [conversation, setConversation] = useState<string|undefined>(()=>pushView==='chats'?validThread(new URLSearchParams(location.search).get('thread')):undefined);
+  useEffect(()=>{
+    if(!android)return;
+    const listener=phone.addListener('openAlert',({tab,thread})=>{
+      if(!alertTabs.some(item=>item.id===tab))return;
+      go('notifications');
+      setAlertTab(tab);
+      if(tab==='chats')setConversation(validThread(thread));
+    });
+    return ()=>{void listener.then(handle=>handle.remove())};
+  },[]);
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
@@ -775,9 +791,10 @@ function App() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account') {
+    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
+      url.searchParams.delete('thread');
       window.history.replaceState(null, '', url);
     }
   }, [pushView]);
@@ -792,6 +809,7 @@ function App() {
     if (new URLSearchParams(window.location.search).get('view') === 'voorbeelden') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
+      url.searchParams.delete('thread');
       window.history.replaceState(null, '', url);
     }
     setConversation(undefined);
@@ -905,7 +923,7 @@ function App() {
           <h1>Meldingen</h1>
           <div className="alert-tabs" aria-label="Meldingen bekijken">
             {alertTabs.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={alertTab === id}
-              onClick={() => setAlertTab(id)}><Icon aria-hidden />{label}</button>)}
+              onClick={() => setAlertTab(id)}><Icon aria-hidden />{badge(counts[id])}{label}</button>)}
           </div>
           {alertTab === 'opportunities' && <>
             {user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
@@ -931,7 +949,7 @@ function App() {
         </>}
         {page === 'push' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
-          <PushSettings />
+          {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}
         </>}
         {page === 'moderation' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
@@ -943,10 +961,10 @@ function App() {
         </>}
       </div>
     </main>
-    <Seri key={user?.id ?? 'guest'} userId={user?.id}
+    <Seri onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={tab => { setAlertTab(tab); openAlerts(false); }} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
-      <span className="tab-icon"><Icon aria-hidden /></span><span>{label}</span>
+      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(total)}</span><span>{label}</span>
     </button>)}</div><Guide moderator={page === 'moderation'} /></nav>
   </>;
 }

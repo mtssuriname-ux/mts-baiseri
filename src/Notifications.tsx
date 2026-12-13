@@ -32,6 +32,7 @@ export function Notifications({ userId, signIn, openListing }: {
     setBusy(true);
     try {
       if (!notice.read_at) await call('notifications', post({ id: notice.id }));
+      window.dispatchEvent(new Event('baiseri-refresh'));
       openListing(notice.listing_id);
     } catch (error) {
       setError(errorText(error));

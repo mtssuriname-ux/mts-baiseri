@@ -963,3 +963,16 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .deal-note { display:grid; gap:6px; background:#e8f5ec; color:var(--nav-green); padding:12px; border-radius:14px; overflow-wrap:anywhere; }
 .deal-note small { line-height:1.3; }
 .chat-footer .offer-form { margin:0; }
+
+.tab-icon, .alert-tabs button { position: relative; }
+.alert-count {
+  position:absolute; top:-.3rem; right:-.25rem; min-width:1.2rem; padding:0 .22rem;
+  line-height:1.2rem; border-radius:1rem; font-size:.72rem; font-weight:700;
+  background:#ffda72; color:#103328; box-shadow:0 0 0 1.5px #11553f;
+}
+.alert-tabs .alert-count { top:.15rem; right:.2rem; }
+@media (max-width: 379px) {
+  .alert-tabs { grid-template-columns: 1fr; }
+  .alert-tabs button { flex-direction:row; justify-content:flex-start; gap:.6rem; min-height:44px; padding:.4rem 2.6rem .4rem .65rem; font-size:.9rem; }
+  .alert-tabs .alert-count { right:.65rem; top:50%; transform:translateY(-50%); }
+}
