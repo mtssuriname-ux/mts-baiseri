@@ -1,3 +1,4 @@
+import { SlotRequests } from './Slots';
 import { say } from './Seri';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
@@ -50,6 +51,7 @@ export function Moderation() {
 
   return <section>
     <h1>Moderatie</h1>
+    {!reviewed && <SlotRequests />}
     <div className="segments" aria-label="Meldingen filteren">
       <button type="button" disabled={busy} aria-pressed={!reviewed} onClick={() => setReviewed(false)}>Open</button>
       <button type="button" disabled={busy} aria-pressed={reviewed} onClick={() => setReviewed(true)}>Afgehandeld</button>

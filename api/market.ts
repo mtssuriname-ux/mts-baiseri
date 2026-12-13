@@ -1,3 +1,4 @@
+import { capacity, full } from '../server/capacity.js';
 import { moderation } from '../server/moderation.js';
 import { recordListingView } from '../server/engagement.js';
 import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/listing-names.js';
@@ -57,6 +58,11 @@ async function saveListing(request: Request, editing: boolean) {
   }
   if (!editing && existing) {
     return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
+  }
+
+  if (!editing) {
+    const [slots] = await sql`SELECT * FROM public.seller_slots(${user.id})`;
+    if (slots.used >= slots.capacity) return full();
   }
 
   async function updateListing(photoPath: string | null) {
@@ -148,6 +154,7 @@ export default {
       const url = new URL(request.url);
       if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return fail('Ongeldige aanvraag.', 403);
       const action = url.searchParams.get('action');
+      if (action === 'slots' || action === 'slot-requests') return await capacity(request, database(), action === 'slot-requests');
       if (action && ['session', 'register', 'login', 'logout'].includes(action)) return await auth(request, action);
       if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
         const response = await saveListing(request, action === 'edit');
@@ -260,6 +267,7 @@ export default {
         ORDER BY l.created_at DESC LIMIT 50
       `);
     } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'PBA02') return full();
       if (error instanceof Error && 'code' in error && error.code === 'PBA01') {
         return fail('Berichten en biedingen zijn geblokkeerd voor dit gesprek.', 403);
       }

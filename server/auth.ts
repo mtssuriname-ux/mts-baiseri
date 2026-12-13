@@ -1,3 +1,4 @@
+import { personName, nameError } from './names.js';
 const routes: Record<string, string> = {
   session: 'get-session',
   register: 'sign-up/email',
@@ -15,10 +16,17 @@ export async function auth(request: Request, action: string) {
   const cookie = request.headers.get('cookie');
   if (cookie) headers.set('cookie', cookie);
   if (method === 'POST') headers.set('content-type', 'application/json');
+  let body = method === 'POST' ? await request.text() : undefined;
+  if (action === 'register') {
+    const data = body ? await new Response(body).json().catch(() => null) : null;
+    const name = personName(data?.name);
+    if (!name) return Response.json({ message: nameError }, { status:400 });
+    body = JSON.stringify({name, email:data.email, password:data.password});
+  }
   const upstream = await fetch(`${base}/${routes[action]}`, {
     method,
     headers,
-    body: method === 'POST' ? await request.text() : undefined,
+    body,
     cache: 'no-store',
     redirect: 'error',
   });

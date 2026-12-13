@@ -1,3 +1,4 @@
+import { SellerSlots } from './Slots';
 import { say } from './Seri';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -118,6 +119,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
   return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
     <button className="text-button back" type="button" disabled={busy} onClick={() => listing || step === 1 ? onBack() : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
     <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
+    {userId && !listing && <SellerSlots key={userId} />}
     {!listing && <>
     <div className="seller-progress" aria-hidden="true" data-details={step > 1}><span /><span /></div>
     <h2 ref={stage} tabIndex={-1}>{step === 1 ? 'Stap 1 van 2 · Foto' : 'Stap 2 van 2 · Gegevens'}</h2>
