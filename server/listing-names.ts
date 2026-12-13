@@ -17,14 +17,16 @@ export const sellerJoins = (sql: NeonQueryFunction<false, false>) => sql`
 export const sellerCardFields = (sql: NeonQueryFunction<false, false>) => sql`
   ${sellerName(sql)}, NULLIF(p.district, '') AS seller_district,
   (SELECT count(*)::int FROM public.listings sale
-    WHERE sale.owner_id = l.owner_id AND sale.status = 'sold') AS sold_count,
-  (SELECT count(*)::int FROM public.saved_sellers supporter WHERE supporter.seller_id = l.owner_id) AS plus_count
+    WHERE sale.owner_id = l.owner_id AND sale.status = 'sold' AND NOT sale.is_example) AS sold_count,
+  (SELECT count(*)::int FROM public.saved_sellers supporter WHERE supporter.seller_id = l.owner_id) AS plus_count,
+  (SELECT count(*)::int FROM public.seller_ratings r WHERE r.seller_id = l.owner_id) AS rating_count,
+  (SELECT round(avg(r.stars), 1)::float FROM public.seller_ratings r WHERE r.seller_id = l.owner_id) AS rating_average
 `;
 
 export function listingWithSeller(sql: NeonQueryFunction<false, false>) {
   return sql`
     SELECT l.id, l.title, l.category, l.subcategory, l.price, l.negotiable,
-      l.condition, l.district, l.payment, l.status, l.description, l.is_example AS demo, ${sellerName(sql)}
+      l.condition, l.district, l.payment, l.status, l.description, l.view_count, l.is_example AS demo, ${sellerName(sql)}
     FROM public.listings l
     ${sellerJoins(sql)}
   `;

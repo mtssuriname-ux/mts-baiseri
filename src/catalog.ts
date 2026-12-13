@@ -20,6 +20,7 @@ export type Listing = {
   id: string;
   test?: boolean;
   demo?: boolean;
+  view_count?: number;
   photo_key?: string;
   status: ListingStatus;
   title: string;
