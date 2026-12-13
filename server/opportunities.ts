@@ -7,7 +7,7 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 export async function opportunities(request: Request, url: URL, sql: NeonQueryFunction<false, false>) {
   const user = await currentUser(request);
-  const active = sql`r.closed_as IS NULL AND r.expires_at > now() AND r.owner_id IS DISTINCT FROM ${user?.id ?? null}::text`;
+  const active = sql`public.safe_market_query(r.query) AND r.closed_as IS NULL AND r.expires_at > now() AND r.owner_id IS DISTINCT FROM ${user?.id ?? null}::text`;
 
   if (request.method === 'GET') {
     const category = url.searchParams.get('category') ?? '';

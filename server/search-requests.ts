@@ -28,6 +28,8 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
       typeof category !== 'string' || (category !== '' && !Object.hasOwn(categories, category))) {
       return json({ message: 'Controleer je zoekterm, categorie en district.' }, 400);
     }
+    const [check] = await sql`SELECT public.safe_market_query(${query}) AS safe`;
+    if (!check.safe) return json({ message: "Laat contactgegevens, links en lange nummers weg. Je zoekvraag is openbaar." }, 400);
     const [saved] = await sql`
       INSERT INTO public.search_requests (owner_id, query, district, category)
       VALUES (${user.id}, ${query}, ${district}, ${category})

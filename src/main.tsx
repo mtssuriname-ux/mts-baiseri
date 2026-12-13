@@ -1,3 +1,4 @@
+import { CloseAccount, Policies, Recovery } from './AccountTools';
 import { Verification } from './Verification';
 import { SellerSlots } from './Slots';
 import { Guide } from './Guide';
@@ -54,7 +55,7 @@ const profileLinks = [
   { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
 
-function Profile({ name, email, district, navigate, onLogout }: { name: string; email:string; district?: string; navigate: (page: Page) => void; onLogout: () => void }) {
+function Profile({ id, name, email, district, navigate, onLogout }: { id:string; name: string; email:string; district?: string; navigate: (page: Page) => void; onLogout: () => void }) {
   const [moderator, setModerator] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -79,11 +80,14 @@ function Profile({ name, email, district, navigate, onLogout }: { name: string; 
         <ShieldCheck aria-hidden /><span>Moderatie</span><ChevronRight aria-hidden />
       </button>
     </li>}</ul>
+    <Policies/>
+    <CloseAccount id={id}/>
     <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> Uitloggen</button>
   </section>;
 }
 
 function Account({ onUser }: { onUser: (user: User) => void }) {
+  const [recovery,setRecovery]=useState(false);
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -110,12 +114,14 @@ function Account({ onUser }: { onUser: (user: User) => void }) {
       setBusy(false);
     }
   }
+  if (recovery) return <Recovery back={()=>{setRecovery(false);setError('');setMessage('');}}/>;
   return <section>
     <h1 data-guide={register ? 'register' : 'login'}>{register ? 'Maak een account' : 'Inloggen'}</h1>
     <form onSubmit={submit}>
       {register && <label>Je echte naam<input name="name" autoComplete="name" required minLength={2} maxLength={60} /></label>}
       <label>E-mailadres<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
       <label>Wachtwoord<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+      {register && <label className="checkbox"><input required type="checkbox"/>Ik ga akkoord met de gebruiksvoorwaarden en heb de privacyinformatie hieronder gelezen.</label>}
       {message && <p role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Even wachten…' : register ? 'Maak mijn account' : 'Log in'}</button>
@@ -123,6 +129,8 @@ function Account({ onUser }: { onUser: (user: User) => void }) {
         {register ? 'Ik heb al een account' : 'Maak een account'}
       </button>
     </form>
+    {!register && <button className="text-button centered recovery-link" disabled={busy} onClick={()=>setRecovery(true)}>Wachtwoord vergeten?</button>}
+    <Policies/>
   </section>;
 }
 
@@ -727,7 +735,7 @@ function App() {
   const homeGesture = useScreenGesture({ refresh: () => setHomeRefresh(value => value + 1) });
   const [homeVisit, setHomeVisit] = useState(0);
   const homeScroll = useRef(0);
-  const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : 'home');
+  const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -762,7 +770,7 @@ function App() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (pushView === 'notifications' || pushView === 'opportunities') {
+    if (pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
       window.history.replaceState(null, '', url);
@@ -851,6 +859,7 @@ function App() {
       </button>
     </div></header>
     <main ref={main} id="inhoud" tabIndex={-1}>
+      {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onderaan Profiel voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       <div className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
@@ -924,7 +933,7 @@ function App() {
           <Moderation />
         </>}
         {page === 'profile' && <><Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile key={user.id} email={user.email} name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile id={user.id} key={user.id} email={user.email} name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
