@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus, X } from 'lucide-react';
 
 type Carousel = { index: number; total: number; move: (direction: -1 | 1) => void };
@@ -10,8 +10,6 @@ export function ListingPhoto({ src, title, carousel, favorite }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const start = useRef<{ id: number; x: number; y: number } | null>(null);
-  const swiped = useRef(false);
   const [level, setLevel] = useState(0);
   const scale = levels[level];
 
@@ -23,33 +21,10 @@ export function ListingPhoto({ src, title, carousel, favorite }: {
     }
   }, [scale]);
 
-  function pointerDown(event: PointerEvent<HTMLButtonElement>) {
-    swiped.current = false;
-    if (!carousel || !event.isPrimary || event.pointerType === 'mouse') return;
-    start.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  }
-
-  function pointerUp(event: PointerEvent<HTMLButtonElement>) {
-    const origin = start.current;
-    start.current = null;
-    if (!carousel || origin?.id !== event.pointerId) return;
-    const x = event.clientX - origin.x;
-    const y = event.clientY - origin.y;
-    if (Math.abs(x) < 44 || Math.abs(x) < Math.abs(y) * 1.3) return;
-    swiped.current = true;
-    // Keep the old photo mounted until the gesture's click has passed.
-    const direction = x < 0 ? 1 : -1;
-    window.setTimeout(() => {
-      if (opener.current?.isConnected) carousel.move(direction);
-    }, 0);
-  }
-
   return <div className="listing-media">
     <div className="listing-hero">
       <button ref={opener} className="listing-photo-open" type="button" aria-label="Foto vergroten"
-        onPointerDown={pointerDown} onPointerUp={pointerUp} onPointerCancel={() => { start.current = null; }}
-        onClick={event => {
-          if (swiped.current && event.detail > 0) { swiped.current = false; return; }
+        onClick={() => {
           setLevel(0);
           dialog.current?.showModal();
         }}>

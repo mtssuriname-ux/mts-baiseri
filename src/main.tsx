@@ -1,3 +1,4 @@
+import { useScreenGesture } from './useScreenGesture';
 import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
@@ -367,9 +368,9 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview }: {
+function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection }: {
   mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
-  filters?: DiscoveryFilters; preview?: Listing;
+  filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[];
 }) {
   const browse = !mine && !savedSelection && !preview;
   const [query, setQuery] = useState(filters.q);
@@ -394,7 +395,12 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const returnCard = useRef<string | null>(null);
   const returnScroll = useRef<number | null>(null);
   const loadMore = useRef<HTMLDivElement>(null);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const [direction, setDirection] = useState<-1 | 1>();
+  const [detailRefresh, setDetailRefresh] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const detailRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => () => detailRequest.current?.abort(), []);
 
   useLayoutEffect(() => {
     if (open && !editing) detailHeading.current?.focus({ preventScroll: true });
@@ -405,7 +411,11 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     }
   }, [open, editing]);
 
-  function openListing(item: Listing, action?: FeedAction) {
+  function openListing(item: Listing, action?: FeedAction, moveDirection?: -1 | 1) {
+    detailRequest.current?.abort();
+    detailRequest.current = null;
+    setRefreshing(false);
+    setDirection(moveDirection);
     if (item.demo || item.test) action = undefined;
     setNotice('');
     setSuggestOpen(false);
@@ -514,20 +524,50 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     }
   }
 
-  const carouselIndex = !mine && !savedSelection && open && items
-    ? items.findIndex(item => item.id === open.id) : -1;
-  const carousel = items && items.length > 1 && carouselIndex >= 0 ? {
+  const collection = previewCollection ?? items;
+  const carouselIndex = !mine && savedSelection?.kind !== 'listing' && open && collection
+    ? collection.findIndex(item => item.id === open.id) : -1;
+  const carousel = collection && collection.length > 1 && carouselIndex >= 0 ? {
     index: carouselIndex,
-    total: items.length,
-    move(direction: -1 | 1) {
-      const next = items[carouselIndex + direction];
-      if (next) openListing(next);
+    total: collection.length,
+    move(nextDirection: -1 | 1) {
+      const next = collection[carouselIndex + nextDirection];
+      if (next) openListing(next, undefined, nextDirection);
     },
   } : undefined;
 
+  async function refreshDetail(item: Listing) {
+    if (detailRequest.current || item.status !== 'active') return;
+    const controller = new AbortController();
+    detailRequest.current = controller;
+    setRefreshing(true);
+    setNotice('');
+    try {
+      const updated = await call<Listing>('listing', { signal: controller.signal }, { id: item.id });
+      if (controller.signal.aborted) return;
+      setOpen(current => current?.id === item.id ? updated : current);
+      setItems(current => current?.map(row => row.id === item.id ? updated : row) ?? null);
+      setDetailRefresh(value => value + 1);
+      setNotice('Advertentie vernieuwd.');
+    } catch (error) {
+      if (!controller.signal.aborted) setNotice(errorText(error));
+    } finally {
+      if (detailRequest.current === controller) {
+        detailRequest.current = null;
+        if (!controller.signal.aborted) setRefreshing(false);
+      }
+    }
+  }
+
+  const listGesture = useScreenGesture({ refresh: () => search(params) });
+  const detailGesture = useScreenGesture({
+    swipe: carousel?.move,
+    refresh: open && open.status === 'active' ? () => void refreshDetail(open) : undefined,
+  });
+
   const detailTrail = preview || savedSelection?.kind === 'listing' ? trail : [
     ...trail.slice(0, -1),
-    { label: trail[trail.length - 1].label, onClick: () => setOpen(null) },
+    { label: trail[trail.length - 1].label, onClick: () => { detailRequest.current?.abort(); detailRequest.current = null; setRefreshing(false); setOpen(null); } },
     { label: 'Advertentie' },
   ];
 
@@ -544,9 +584,12 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       search();
     }} />
   </>;
-  if (open) return <section className="screen-enter listing-detail">
+  if (open) return <section className="screen-enter listing-detail" data-screen-refresh
+    {...detailGesture}>
     <Breadcrumb trail={detailTrail} />
-    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
+    <div key={open.id} className="listing-slide" data-direction={direction}>
+    {refreshing && <p role="status">Advertentie vernieuwen…</p>}
+    <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
       headingRef={detailHeading} mine={mine}>
     {canContact => <>
     {canContact && <div className="listing-contact">
@@ -577,21 +620,14 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     {open.description && <section className="listing-copy"><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
     </>}
     </ListingMedia>
+    </div>
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
       window.scrollTo(0, 0);
     }} onChange={changed} />}
   </section>;
-  return <section onTouchStart={event => {
-    const touch = event.touches[0];
-    touchStart.current = browse && window.scrollY === 0 && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
-  }} onTouchCancel={() => { touchStart.current = null; }} onTouchEnd={event => {
-    const start = touchStart.current;
-    touchStart.current = null;
-    const touch = event.changedTouches[0];
-    if (start && touch && window.scrollY === 0 && touch.clientY - start.y > 85 && Math.abs(touch.clientX - start.x) < 45) search(params);
-  }}>
+  return <section data-screen-refresh {...listGesture}>
     <Breadcrumb trail={trail} />
     <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Ontdek'}</h1>
     {notice && <p role="status">{notice}</p>}
@@ -682,7 +718,9 @@ function App() {
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
   const [searchFilters, setSearchFilters] = useState(initialDiscovery);
   const [homeListing, setHomeListing] = useState<Listing>();
+  const [homeCollection, setHomeCollection] = useState<Listing[]>([]);
   const [homeRefresh, setHomeRefresh] = useState(0);
+  const homeGesture = useScreenGesture({ refresh: () => setHomeRefresh(value => value + 1) });
   const [homeVisit, setHomeVisit] = useState(0);
   const homeScroll = useRef(0);
   const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : 'home');
@@ -754,7 +792,8 @@ function App() {
     setSearchFilters(filters);
   }
 
-  function showHomeListing(item: Listing) {
+  function showHomeListing(item: Listing, collection: Listing[]) {
+    setHomeCollection(collection);
     rememberListing(item, user?.id);
     homeScroll.current = window.scrollY;
     setHomeListing(item);
@@ -813,17 +852,7 @@ function App() {
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       <div className="screen-enter" key={page}>
         {page === 'home' && <>
-          <section hidden={!!homeListing || authDialog} key={homeVisit} onTouchStart={event => {
-            const touch = event.touches[0];
-            event.currentTarget.dataset.touch = window.scrollY === 0 && event.touches.length === 1 ? `${touch.clientX},${touch.clientY}` : '';
-          }} onTouchEnd={event => {
-            const start = event.currentTarget.dataset.touch;
-            delete event.currentTarget.dataset.touch;
-            const touch = event.changedTouches[0];
-            if (!start || !touch || window.scrollY !== 0) return;
-            const [x, y] = start.split(',').map(Number);
-            if (touch.clientY - y > 90 && Math.abs(touch.clientX - x) < 45) setHomeRefresh(value => value + 1);
-          }}>
+          <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
           <h1>{user && !(profile?.name ?? user.name).includes('@') ? `Hoi, ${(profile?.name ?? user.name).trim().split(/\s+/)[0]}! 👋` : 'Welkom op BaiSeri'}</h1>
           <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
@@ -831,7 +860,7 @@ function App() {
           <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verdien met Verkoopkansen</strong><span>Bekijk wat kopers zoeken. Vind het voor ze en verkoop het.</span></span></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
-          {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} userId={user?.id}
+          {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
             trail={[{ label: 'Home', onClick: closeHomeListing }, { label: 'Advertentie' }]}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>}
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: homeListing ? 'Advertentie' : 'Home' }])} />
