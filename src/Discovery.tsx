@@ -77,7 +77,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
     const items = sections[group.key];
     const filters = group.filters;
     if (!items?.length || group.key === 'personal' && !userId || group.key === 'district' && !district) return null;
-    return <section className="discovery-shelf" key={group.key} aria-labelledby={`shelf-${group.key}`}>
+    return <section className="discovery-shelf" data-shelf={group.key} key={group.key} aria-labelledby={`shelf-${group.key}`}>
       <div className="discovery-heading">
         <h2 id={`shelf-${group.key}`}><group.Icon aria-hidden />{group.title}</h2>
         {filters && <button type="button" className="text-button" onClick={() => browse(filters)}>Bekijk alles<span className="sr-only"> in {group.title}</span><ArrowRight aria-hidden /></button>}

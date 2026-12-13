@@ -41,6 +41,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
   }
 
   return <section aria-label="Verkoopkansen">
+    <p className="opportunity-intro">Bekijk wat kopers zoeken. Heb je het al of kun je het vinden? Plaats dan een passend aanbod om eraan te verdienen.</p>
     {signedIn && <div className="segments opportunity-filters">
       <button disabled={busy} aria-pressed={!skipped} onClick={() => setSkipped(false)}>Beschikbaar</button>
       <button disabled={busy} aria-pressed={skipped} onClick={() => setSkipped(true)}>
@@ -59,7 +60,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
     {!!result?.entries.length && <ul className="listing-list">{result.entries.map(item => <li className="opportunity-card" key={item.id}>
       <h2>{item.query}</h2>
       <p>{item.category || 'Alle categorieën'} · {item.district || 'Alle districten'}</p>
-      {!skipped && <button className="primary" disabled={busy} onClick={() => respond(item)}>Ik heb er een</button>}
+      {!skipped && <button className="primary" disabled={busy} onClick={() => respond(item)}>Plaats passend aanbod</button>}
       <button className="text-button" disabled={busy} onClick={() => void change(item)}>
         {skipped ? 'Toon weer bij verkoopkansen' : 'Deze keer niet'}
       </button>
