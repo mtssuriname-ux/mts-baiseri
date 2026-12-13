@@ -946,3 +946,6 @@ textarea {
 .slot-panel { display:grid; gap:.45rem; background:#edf6ef; border:1px solid #cce1d3; border-radius:16px; padding:14px; color:var(--nav-green); margin-block:14px; overflow-wrap:anywhere; }
 .slot-panel progress { width:100%; height:10px; accent-color:var(--green); }
 .slot-panel p { margin:0; font-size:.9rem; }
+.verify-contact { display:grid; gap:10px; min-width:0; margin:0; }
+.verify-contact + .verify-contact { border-top:1px solid #bfd6c9; padding-top:12px; }
+.verify-contact input { min-width:0; width:100%; }
