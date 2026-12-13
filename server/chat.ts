@@ -42,6 +42,10 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     if (!isId(id) && !isId(listingId)) return missing();
     const [thread] = await sql`
       SELECT c.id, l.title, l.status, c.buyer_id = ${user.id} AS buyer,
+        c.buyer_id = ${user.id} AND l.status = 'sold' AND NOT l.is_example
+          AND EXISTS (SELECT 1 FROM public.listing_messages m
+            WHERE m.conversation_id = c.id AND m.offer_status = 'accepted') AS can_rate,
+        (SELECT r.stars FROM public.seller_ratings r WHERE r.conversation_id = c.id AND r.listing_id = l.id) AS rating,
         EXISTS (
           SELECT 1 FROM public.listing_conversations other
           JOIN public.listing_messages agreement ON agreement.conversation_id = other.id
@@ -72,6 +76,29 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
 
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const input = await request.json().catch(() => null);
+  if (input?.action === 'rate') {
+    if (!isId(id) || !Number.isInteger(input.stars) || input.stars < 1 || input.stars > 5) {
+      return json({ message: 'Kies een beoordeling van 1 tot 5 sterren.' }, 400);
+    }
+    const [rating] = await sql`
+      WITH eligible AS (
+        SELECT l.id, c.id AS conversation_id, c.seller_id
+        FROM public.listing_conversations c JOIN public.listings l ON l.id = c.listing_id
+        WHERE c.id = ${id} AND c.buyer_id = ${user.id} AND c.seller_id = l.owner_id
+          AND l.status = 'sold' AND NOT l.is_example
+          AND EXISTS (SELECT 1 FROM public.listing_messages m
+            WHERE m.conversation_id = c.id AND m.offer_status = 'accepted')
+        FOR NO KEY UPDATE OF l
+      )
+      INSERT INTO public.seller_ratings (listing_id, conversation_id, seller_id, stars)
+      SELECT id, conversation_id, seller_id, ${input.stars} FROM eligible
+      ON CONFLICT (listing_id) DO UPDATE SET stars = EXCLUDED.stars
+      WHERE seller_ratings.conversation_id = EXCLUDED.conversation_id
+      RETURNING stars
+    `;
+    return rating ? json(rating) : json({ message: 'Beoordelen kan na een geaccepteerd bod en afgeronde verkoop.' }, 403);
+  }
+
   if (input?.action === 'read') {
     if (!isId(id) || !Array.isArray(input.ids) || input.ids.length > 100 || !input.ids.every(isId)) {
       return json({ message: 'Ongeldige berichten.' }, 400);

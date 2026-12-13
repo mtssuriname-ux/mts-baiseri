@@ -1,3 +1,4 @@
+import { recordListingView } from '../server/engagement.js';
 import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/listing-names.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
@@ -152,6 +153,7 @@ export default {
         if (response.ok) flushPush(database());
         return response;
       }
+      if (request.method === 'POST' && action === 'listing-view') return await recordListingView(request, database());
       if (action === 'chat') return await chat(request, url, database());
       if (action === 'profile') return await profile(request, database());
       if (action === 'push') return await pushSettings(request, database());

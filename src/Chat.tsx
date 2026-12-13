@@ -14,7 +14,7 @@ type Message = {
   offer_status: OfferStatus | null;
   offer_action: OfferAction | null;
 };
-type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; messages: Message[] };
+type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; can_rate?: boolean; rating?: number | null; messages: Message[] };
 type Conversation = { id: string; title: string; unread: boolean; unread_offer: boolean };
 const offerLabels: Record<OfferStatus, string> = {
   pending: 'Open', countered: 'Tegenbod gedaan', accepted: 'Geaccepteerd', declined: 'Geweigerd', withdrawn: 'Ingetrokken',
@@ -31,6 +31,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
   const [sendError, setSendError] = useState('');
   const [offerDraft, setOfferDraft] = useState<{ prior?: string } | null>(startOffer ? {} : null);
   const [amount, setAmount] = useState('');
+  const [stars, setStars] = useState('');
   const offerRetry = useRef<{ key: string; id: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -194,6 +195,29 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           <button className="primary" disabled={sending}>{counterTarget ? 'Verstuur tegenbod' : 'Verstuur bod'}</button>
           <button className="secondary" type="button" disabled={sending} onClick={() => { setOfferDraft(null); setAmount(''); }}>Annuleren</button>
         </div>
+      </form>}
+      {thread.can_rate && id && <form className="offer-form" onSubmit={async event => {
+        event.preventDefault();
+        setSending(true);
+        setSendError('');
+        try {
+          const result = await call<{ stars: number }>('chat', post({ action: 'rate', stars: Number(stars) }), { id });
+          setThread(current => current && { ...current, rating: result.stars });
+          setStars('');
+          setRefresh(value => value + 1);
+        } catch (error) {
+          setSendError(errorText(error));
+        } finally {
+          setSending(false);
+        }
+      }}>
+        <label>{thread.rating ? `Jouw beoordeling: ${thread.rating} / 5` : 'Beoordeel de verkoper'}
+          <select value={stars} onChange={event => setStars(event.target.value)} required disabled={sending}>
+            <option value="">Kies het aantal sterren</option>
+            {[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{value} {value === 1 ? 'ster' : 'sterren'}</option>)}
+          </select>
+        </label>
+        <button className="secondary" disabled={sending || !stars}>Beoordeling opslaan</button>
       </form>}
       {thread.status === 'removed' && <p>Deze advertentie is verwijderd.</p>}
       {thread.status !== 'removed' && !(offerDraft && canSubmitOffer) &&

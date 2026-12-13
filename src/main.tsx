@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, CheckCircle2, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -190,6 +190,21 @@ function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
   const [state, setState] = useState<SavedState>();
   const [seller, setSeller] = useState<SellerSummary>();
   const [sellerRefresh, setSellerRefresh] = useState(0);
+  const [views, setViews] = useState(listing.view_count);
+
+  useEffect(() => {
+    if (status !== 'active' || listing.test || listing.demo) return;
+    const controller = new AbortController();
+    try {
+      const storageKey = 'baiseri-viewer';
+      const browser = localStorage.getItem(storageKey) ?? crypto.randomUUID();
+      localStorage.setItem(storageKey, browser);
+      call<{ view_count?: number }>('listing-view', { ...post({ id, browser }), signal: controller.signal })
+        .then(result => { if (!controller.signal.aborted && result.view_count !== undefined) setViews(result.view_count); })
+        .catch(() => {});
+    } catch { /* Viewing a listing works with browser storage disabled. */ }
+    return () => controller.abort();
+  }, [id, status, listing.test, listing.demo]);
 
   useEffect(() => {
     if (status !== 'active' || listing.test) return;
@@ -241,6 +256,9 @@ function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
   return <>
     <ListingPhoto src={listingPhoto(listing)} title={title} carousel={carousel} favorite={favorite} />
     {children}
+    {!listing.demo && !listing.test && views !== undefined && <p className="listing-views">
+      <Eye aria-hidden /> {views.toLocaleString('nl-SR')} {views === 1 ? 'weergave' : 'weergaven'}
+    </p>}
     {status === 'active' && !listing.test && <SellerCard seller={seller ?? { seller_name: listing.seller_name ?? null }}
       actions={state && !state.own && <button type="button" className="secondary" disabled={busy} aria-pressed={state.seller}
         onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>} />}
@@ -501,6 +519,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <div className="listing-summary">
       {(open.demo || open.test) && <p className="fixture-label">{open.demo ? 'Voorbeeldadvertentie · Niet te koop' : 'Testadvertentie · Alleen voor jouw account'}</p>}
       <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
+      {open.seller_name && <p className="listing-byline">Aangeboden door {open.seller_name}</p>}
       <div className="listing-price-row">
         <p className="listing-price"><span>SRD</span> {Number(open.price).toLocaleString('nl-NL')}</p>
         {open.negotiable && !open.demo && <span className="price-negotiable">Bespreekbaar</span>}
@@ -615,7 +634,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={listingPhoto(item)} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><b>{price(item.price)}</b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span></span>
+          <span><strong>{item.title}</strong><b>{price(item.price)}</b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span>{mine && !item.demo && item.view_count !== undefined && <small>{item.view_count} {item.view_count === 1 ? 'weergave' : 'weergaven'}</small>}</span>
         </button>
       </li>)}</ul>}
     <div className="discovery-more" ref={loadMore}>
