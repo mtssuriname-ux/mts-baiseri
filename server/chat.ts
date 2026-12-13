@@ -42,6 +42,9 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     if (!isId(id) && !isId(listingId)) return missing();
     const [thread] = await sql`
       SELECT c.id, l.title, l.status, c.buyer_id = ${user.id} AS buyer,
+        public.market_chat_blocked(c.buyer_id, c.seller_id) AS blocked,
+        EXISTS (SELECT 1 FROM public.market_blocks b WHERE b.blocker_id = ${user.id}
+          AND b.blocked_id = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id ELSE c.buyer_id END) AS blocked_by_me,
         c.buyer_id = ${user.id} AND l.status = 'sold' AND NOT l.is_example
           AND EXISTS (SELECT 1 FROM public.listing_messages m
             WHERE m.conversation_id = c.id AND m.offer_status = 'accepted') AS can_rate,
@@ -65,7 +68,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     if (thread) return json(thread);
     if (!isId(listingId)) return missing();
     const [listing] = await sql`
-      SELECT l.title, l.status, EXISTS (
+      SELECT l.title, l.status, public.market_chat_blocked(l.owner_id, ${user.id}) AS blocked, EXISTS (
         SELECT 1 FROM public.listing_conversations c JOIN public.listing_messages m ON m.conversation_id = c.id
         WHERE c.listing_id = l.id AND m.offer_status = 'accepted'
       ) AS agreed FROM public.listings l
@@ -76,6 +79,22 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
 
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const input = await request.json().catch(() => null);
+  if (input?.action === 'block') {
+    if (!isId(id) || typeof input.blocked !== 'boolean') return missing();
+    const [other] = await sql`
+      SELECT CASE WHEN buyer_id = ${user.id} THEN seller_id ELSE buyer_id END AS id
+      FROM public.listing_conversations
+      WHERE id = ${id} AND ${user.id} IN (buyer_id, seller_id)
+    `;
+    if (!other) return missing();
+    if (input.blocked) {
+      await sql`INSERT INTO public.market_blocks VALUES (${user.id}, ${other.id}) ON CONFLICT DO NOTHING`;
+    } else {
+      await sql`DELETE FROM public.market_blocks WHERE blocker_id = ${user.id} AND blocked_id = ${other.id}`;
+    }
+    return json({ ok: true });
+  }
+
   if (input?.action === 'rate') {
     if (!isId(id) || !Number.isInteger(input.stars) || input.stars < 1 || input.stars > 5) {
       return json({ message: 'Kies een beoordeling van 1 tot 5 sterren.' }, 400);

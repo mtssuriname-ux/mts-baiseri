@@ -174,6 +174,10 @@ legend { font-weight: 700; }
 }
 .listing-summary { padding-block: 14px; }
 .listing-summary h1 { margin: 0 0 .32rem; }
+.listing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; color: var(--green); font-size: .875rem; }
+.listing-meta:not(:empty) { margin-block: .35rem .65rem; }
+.listing-views { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .5rem; border-radius: 99px; background: #eef5ef; color: var(--green); font-size: .875rem; white-space: nowrap; }
+.listing-views svg { width: 1rem; height: 1rem; flex: none; }
 .listing-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: .38rem .75rem; }
 .listing-price { margin: 0; color: var(--green); font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 700; line-height: 1.05; }
 .listing-price span { font-size: .48em; }
@@ -865,7 +869,4 @@ textarea {
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-.listing-byline { margin-block: .35rem .65rem; color: var(--green); }
-.listing-views { display: flex; align-items: center; gap: .4rem; font-size: .875rem; }
-.listing-views svg { width: 1rem; height: 1rem; }
 .seller-card-stats .seller-sales-badge { background: #e3f3e7; color: #165d42; border-radius: 6px; padding-inline: .45rem; }

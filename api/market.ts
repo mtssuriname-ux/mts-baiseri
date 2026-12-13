@@ -154,6 +154,26 @@ export default {
         return response;
       }
       if (request.method === 'POST' && action === 'listing-view') return await recordListingView(request, database());
+      if (request.method === 'POST' && action === 'report-listing') {
+        const user = await currentUser(request);
+        if (!user) return fail('Log in om een advertentie te melden.', 401);
+        const report = await request.json().catch(() => null);
+        if (typeof report?.id !== 'string' || !uuid.test(report.id) ||
+          !['fraude', 'verboden', 'misleidend', 'anders'].includes(report.reason) ||
+          typeof report.details !== 'string' || report.details.length > 500) return fail('Controleer je melding.', 400);
+        const [target] = await database()`
+          WITH target AS (
+            SELECT id FROM public.listings WHERE id = ${report.id} AND status = 'active'
+              AND NOT is_example AND owner_id <> ${user.id}
+          ), saved AS (
+            INSERT INTO public.listing_reports (listing_id, reporter_id, reason, details)
+            SELECT id, ${user.id}, ${report.reason}, ${report.details.trim()} FROM target
+            ON CONFLICT DO NOTHING
+          )
+          SELECT id FROM target
+        `;
+        return target ? json({ ok: true }) : fail('Advertentie niet beschikbaar.', 404);
+      }
       if (action === 'chat') return await chat(request, url, database());
       if (action === 'profile') return await profile(request, database());
       if (action === 'push') return await pushSettings(request, database());
@@ -238,6 +258,9 @@ export default {
         ORDER BY l.created_at DESC LIMIT 50
       `);
     } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'PBA01') {
+        return fail('Berichten en biedingen zijn geblokkeerd voor dit gesprek.', 403);
+      }
       console.error('Marketplace request failed', error instanceof Error ? error.name : 'UnknownError');
       return fail('Er ging iets mis. Probeer het zo opnieuw.', 500);
     }
