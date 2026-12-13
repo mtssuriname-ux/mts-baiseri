@@ -30,7 +30,7 @@ export function rememberListing(item: Listing, userId?: string) {
 }
 
 export function DiscoveryHome({ district, userId, refresh, browse, open }: {
-  district?: string; userId?: string; refresh: number; browse: (filters: DiscoveryFilters) => void; open: (item: Listing) => void;
+  district?: string; userId?: string; refresh: number; browse: (filters: DiscoveryFilters) => void; open: (item: Listing, collection: Listing[]) => void;
 }) {
   const [sections, setSections] = useState<Record<string, Listing[]>>({});
   const [pending, setPending] = useState(true);
@@ -84,7 +84,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
       </div>
       <ul className="discovery-rail">
         {items.map(item => <li key={item.id}>
-          <button type="button" className="discovery-card" onClick={() => open(item)}>
+          <button type="button" className="discovery-card" onClick={() => open(item, items)}>
             <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
             <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b><small>{item.seller_name || 'Verkoper'} · {item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
           </button>
