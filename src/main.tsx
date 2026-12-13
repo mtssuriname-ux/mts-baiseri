@@ -1,3 +1,4 @@
+import { Guide } from './Guide';
 import { Seri, say } from './Seri';
 import { useScreenGesture } from './useScreenGesture';
 import { Moderation } from './Moderation';
@@ -107,7 +108,7 @@ function Account({ onUser }: { onUser: (user: User) => void }) {
     }
   }
   return <section>
-    <h1>{register ? 'Maak een account' : 'Inloggen'}</h1>
+    <h1 data-guide={register ? 'register' : 'login'}>{register ? 'Maak een account' : 'Inloggen'}</h1>
     <form onSubmit={submit}>
       {register && <label>Naam<input name="name" autoComplete="name" required maxLength={80} /></label>}
       <label>E-mailadres<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
@@ -175,7 +176,7 @@ function ListingActions({ listing, onEdit, onChange }: {
     {confirm && <dialog className="listing-delete-dialog" ref={dialog}
       aria-labelledby="listing-delete-title" aria-describedby="listing-delete-description"
       onCancel={event => { event.preventDefault(); cancelDelete(); }}>
-      <span className="delete-dialog-icon"><Trash2 aria-hidden /></span>
+      <div className="guide-delete"><Guide screen="delete"/></div><span className="delete-dialog-icon"><Trash2 aria-hidden /></span>
       <h2 id="listing-delete-title">Advertentie verwijderen?</h2>
       <p id="listing-delete-description"><strong>{listing.title}</strong> verdwijnt uit Mijn advertenties en uit de zoekresultaten.</p>
       {error && <p className="error" role="alert">{error}</p>}
@@ -584,7 +585,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       search();
     }} />
   </>;
-  if (open) return <section className="screen-enter listing-detail" data-screen-refresh
+  if (open) return <section data-guide={mine ? 'manage' : open.demo || open.test ? 'example' : 'listing'} className="screen-enter listing-detail" data-screen-refresh
     {...detailGesture}>
     <Breadcrumb trail={detailTrail} />
     <div key={open.id} className="listing-slide" data-direction={direction}
@@ -627,7 +628,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       window.scrollTo(0, 0);
     }} onChange={changed} />}
   </section>;
-  return <section data-screen-refresh {...listGesture}>
+  return <section data-guide={savedSelection?.kind === 'seller' ? 'seller' : undefined} data-screen-refresh {...listGesture}>
     <Breadcrumb trail={trail} />
     <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Ontdek'}</h1>
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
@@ -847,7 +848,7 @@ function App() {
     </div></header>
     <main ref={main} id="inhoud" tabIndex={-1}>
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
-      <div className="screen-enter" key={page}>
+      <div className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
           <h1>{user && !(profile?.name ?? user.name).includes('@') ? `Hoi, ${(profile?.name ?? user.name).trim().split(/\s+/)[0]}! 👋` : 'Welkom op BaiSeri'}</h1>
@@ -924,11 +925,11 @@ function App() {
         </>}
       </div>
     </main>
-    <Seri key={user?.id ?? 'guest'} userId={user?.id} home={page === 'home' && !homeListing && !authDialog}
+    <Seri key={user?.id ?? 'guest'} userId={user?.id}
       open={tab => { setAlertTab(tab); openAlerts(false); }} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
       <span className="tab-icon"><Icon aria-hidden /></span><span>{label}</span>
-    </button>)}</div></nav>
+    </button>)}</div><Guide moderator={page === 'moderation'} /></nav>
   </>;
 }
 

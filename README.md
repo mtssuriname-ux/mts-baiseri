@@ -20,3 +20,7 @@ On Windows use `gradlew.bat assembleDebug`. The APK is at
 The debug ID is `com.mtssuriname.baiseri.debug`. The APK bundles the web
 assets and connects to the live Vercel API for accounts, photos and listings.
 Web assets and debug keys are generated locally.
+
+## Gebruikershandleiding
+
+[Op weg met Seri](SERI.md) bevat de uitleg die BaiSeri in de app toont. Zie [AGENTS.md](AGENTS.md) voor het bijwerken van de handleiding.

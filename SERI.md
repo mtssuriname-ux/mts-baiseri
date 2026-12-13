@@ -1,0 +1,141 @@
+# Op weg met Seri
+
+Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Seri een beschikbare knop of een veld aan. Je voert de actie zelf uit.
+
+## Home · Waar wil je beginnen? <!-- home -->
+1. Tik op Ik zoek iets om advertenties te bekijken.
+2. Heb je iets liggen? Kies Ik wil verkopen om een foto toe te voegen.
+3. Tik op Verdien met Verkoopkansen om te zien waar mensen al naar zoeken. Misschien heb jij het in huis!
+
+## Zoeken · Vind een artikel <!-- search -->
+1. Vul een zoekwoord in, bijvoorbeeld fiets. Tik op het vergrootglas.
+2. Open Meer filters en kies een categorie of collectie, bijvoorbeeld Onder SRD 500.
+3. Tik op een artikel voor de details. Zie je Laat het me weten? Daarmee bewaar je een zoekvraag na het inloggen.
+
+## Filters · Verfijn je zoekopdracht <!-- filters -->
+1. Kies een categorie om alleen relevante artikelen te zien.
+2. Kies bij Collectie bijvoorbeeld Populair op BaiSeri of Nieuw binnen. De lijst past zich aan.
+3. Kies Alle categorieën en Nieuw binnen om weer breder te zoeken.
+
+## Advertentie · Kopen of bewaren <!-- listing -->
+1. Bekijk de foto, prijs, conditie en het district. Veeg naar links of rechts als er meer advertenties in de reeks staan.
+2. Tik op het hartje om een artikel te bewaren. Log in als daarom wordt gevraagd.
+3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
+4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
+
+## Voorbeeld of testadvertentie <!-- example -->
+1. Bekijk de foto en de productdetails om te ontdekken hoe een advertentie eruitziet.
+2. Bij deze advertentie kun je niets kopen. Ga terug en kies een actieve advertentie van een andere verkoper zonder voorbeeld- of testlabel.
+
+## Foto vergroten <!-- photo -->
+1. Tik op plus om in te zoomen. Versleep de vergrote foto om details te bekijken.
+2. Tik op min om uit te zoomen of op het kruisje om terug te gaan.
+
+## Advertentie melden <!-- report -->
+1. Kies de reden die het beste past.
+2. Licht toe wat je hebt gezien. Deel geen privégegevens.
+3. Tik op Verstuur melding. Kies Annuleren als je niets wilt versturen.
+
+## Verkopen · Begin met een foto <!-- sell -->
+1. Kies een scherpe foto van je artikel of maak er een bij daglicht. Gebruik JPG, PNG of WebP tot 15 MB.
+2. Controleer de foto en tik op Verder.
+3. Wil je later doorgaan? Kies Bewaar als concept. Open je concept weer via Ik wil verkopen.
+
+## Verkopen · Naam en prijs <!-- details -->
+1. Geef het artikel een herkenbare naam, bijvoorbeeld Kinderfiets 16 inch.
+2. Kies de categorie en zo nodig een subcategorie.
+3. Vul de prijs in SRD in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen. Tik op Verder.
+
+## Verkopen · Publiceer je advertentie <!-- publish -->
+1. Kies de conditie, het district en de betaalmethode.
+2. Controleer de foto en de prijs. Log in als daarom wordt gevraagd.
+3. Tik op Plaats advertentie. Na de bevestiging vind je het artikel bij Profiel onder Mijn advertenties.
+
+## Mijn advertenties <!-- mine -->
+1. Open het artikel dat je wilt beheren.
+2. Kies op de detailpagina of je de advertentie wilt bewerken, pauzeren of als verkocht markeren.
+3. Wil je iets nieuws plaatsen? Ga naar Home en kies Ik wil verkopen.
+
+## Je advertentie beheren <!-- manage -->
+1. Kies Advertentie bewerken om gegevens te wijzigen.
+2. Tik op Pauzeren om de advertentie tijdelijk uit de verkoop te halen. Met Opnieuw activeren maak je haar weer actief.
+3. Is de verkoop echt afgerond? Kies Markeer als verkocht als die knop beschikbaar is.
+4. Via de prullenbak kun je de advertentie verwijderen. Je krijgt eerst een bevestigingsvraag.
+
+## Advertentie bewerken <!-- edit -->
+1. Kies Foto wijzigen of pas de naam, categorie en prijs aan.
+2. Controleer de conditie, het district en de betaalmethode. Vermeld eventuele beschadigingen bij Extra details.
+3. Tik op Wijzigingen opslaan en wacht op de bevestiging.
+
+## Advertentie verwijderen <!-- delete -->
+1. Controleer de naam van het artikel. Kies Annuleren als je twijfelt.
+2. Tik alleen op Verwijderen als het artikel uit Mijn advertenties en de zoekresultaten mag verdwijnen.
+
+## Meldingen · Gesprekken <!-- chats -->
+1. Log in en tik op een gesprek om de berichten en biedingen te lezen.
+2. Nog geen gesprekken? Open een advertentie en tik op Stuur bericht.
+3. Kies Passende advertenties voor zoekresultaten of Verkoopkansen om te ontdekken wat anderen zoeken.
+
+## Gesprek · Berichten en afspraken <!-- chat -->
+1. Typ je vraag en tik op de verzendknop. Houd afspraken over de prijs in het gesprek.
+2. Reageer op een open bod met de beschikbare knoppen. Spreek na acceptatie af waar en hoe jullie betalen en ophalen.
+3. Zie je een beoordeling? Kies sterren en tik op Beoordeling opslaan.
+4. Bij ongewenst contact kun je de gebruiker blokkeren. Jullie kunnen elkaar dan geen berichten of biedingen sturen.
+
+## Bieden en tegenbieden <!-- offer -->
+1. Vul het bedrag in SRD in dat je wilt voorstellen.
+2. Controleer het bedrag en tik op Verstuur bod of Verstuur tegenbod. Met Annuleren sluit je het formulier.
+3. Wacht op de reactie in Gesprekken. Een geaccepteerd bod betekent nog niet dat er is betaald.
+
+## Meldingen · Passende advertenties <!-- matches -->
+1. Log in en tik op een match om de advertentie te openen.
+2. Controleer of prijs en district bij je passen. Neem daarna contact op met de verkoper.
+3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
+
+## Meldingen · Verdien met Verkoopkansen <!-- opportunities -->
+1. Lees wat iemand zoekt en controleer de categorie en het district.
+2. Kun jij dat leveren? Tik op Plaats passend aanbod. Controleer de ingevulde gegevens en voeg je eigen foto en prijs toe.
+3. Kies Deze keer niet om een vraag over te slaan. Een zoekvraag is nog geen verkoop.
+
+## Inloggen <!-- login -->
+1. Vul je e-mailadres en wachtwoord in. Tik op Log in.
+2. Nieuw bij BaiSeri? Tik op Maak een account.
+3. Je kunt ook zonder account via Home advertenties bekijken.
+
+## Account aanmaken <!-- register -->
+1. Vul je naam en e-mailadres in. Kies een uniek wachtwoord van minstens acht tekens.
+2. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
+3. Al geregistreerd? Kies Ik heb al een account.
+
+## Profiel · Wat wil je beheren? <!-- profile -->
+1. Kies Profiel bewerken om je naam of district aan te passen.
+2. Open Mijn advertenties voor je aanbod of Favorieten voor bewaarde artikelen en verkopers.
+3. Beheer je zoekvragen via Mijn zoekvragen. Kies Pushmeldingen voor meldingen op dit apparaat.
+
+## Profiel bewerken <!-- profile-edit -->
+1. Vul de naam in die andere gebruikers mogen zien.
+2. Kies eventueel je district en tik op Profiel opslaan.
+
+## Favorieten <!-- saved -->
+1. Tik op een bewaard artikel of een verkoper om het aanbod te bekijken.
+2. Verwijder een favoriet als je die niet meer wilt bewaren. De advertentie zelf blijft bestaan.
+3. Nog niets bewaard? Open een advertentie en tik op het hartje.
+
+## Advertenties van een verkoper <!-- seller -->
+1. Tik op een artikel om de prijs en details te zien.
+2. Gebruik Favorieten bovenaan om terug te gaan naar je bewaarde verkopers.
+
+## Mijn zoekvragen <!-- requests -->
+1. Bekijk de status van je zoekvraag. Kies Verleng met 30 dagen als die optie beschikbaar is.
+2. Al geslaagd? Kies Ik heb het gevonden. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
+3. Voor een nieuwe zoekvraag ga je naar Zoeken. Gebruik Laat het me weten wanneer die knop verschijnt.
+
+## Pushmeldingen op dit apparaat <!-- push -->
+1. Kies Passende advertenties of Nieuwe verkoopkansen en selecteer eventueel categorieën.
+2. Schakel de meldingen in en geef toestemming als je apparaat daarom vraagt.
+3. Tik op Stuur testmelding als die optie beschikbaar is. Ondersteunt je apparaat dit niet? Bekijk Meldingen in de app.
+
+## Moderatie · Meldingen beoordelen <!-- moderation -->
+1. Bekijk als moderator de advertentie, reden en toelichting.
+2. Kies Melding afhandelen als de advertentie zichtbaar mag blijven.
+3. Kies Advertentie verbergen als de advertentie uit het aanbod moet verdwijnen.

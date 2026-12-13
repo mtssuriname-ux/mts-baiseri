@@ -115,7 +115,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
     }
   }
 
-  return <section>
+  return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
     <button className="text-button back" type="button" disabled={busy} onClick={() => listing || step === 1 ? onBack() : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
     <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
     {!listing && <>

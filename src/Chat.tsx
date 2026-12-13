@@ -1,3 +1,4 @@
+import { Guide } from './Guide';
 import { say } from './Seri';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, MessageCircle, Send, Tag, X } from 'lucide-react';
@@ -141,7 +142,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     onClose();
   }}>
     <header className="chat-header">
-      <span className="chat-header-icon"><MessageCircle aria-hidden /></span>
+      <Guide screen={offerDraft && canSubmitOffer ? 'offer' : 'chat'}/>
       <div>
         <h2>Gesprek</h2>
         {sellerName ? <p>Met {sellerName}</p> : !listingId && thread && <p>{thread.title}</p>}
