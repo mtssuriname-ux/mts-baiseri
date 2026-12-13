@@ -1,3 +1,4 @@
+import { say } from './Seri';
 import { useEffect, useState } from 'react';
 import { registerWebWorker } from './offline';
 import { Capacitor } from '@capacitor/core';
@@ -32,7 +33,6 @@ export function PushSettings() {
   const [all, setAll] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     if (!supported()) return;
@@ -62,12 +62,11 @@ export function PushSettings() {
     if (!registration || !publicKey) return;
     setBusy(true);
     setError('');
-    setNotice('');
     try {
       if (operation === 'disable') {
         await disableCurrentPush();
         setEnabled(false);
-        setNotice('Pushmeldingen staan uit op dit apparaat.');
+        say('Pushmeldingen staan uit op dit apparaat.');
         return;
       }
       if (operation === 'enable' && !prefs.buyerMatches && !prefs.sellerOpportunities) {
@@ -87,7 +86,7 @@ export function PushSettings() {
       if (!subscription) throw new Error('Schakel pushmeldingen opnieuw in.');
       if (operation === 'test') {
         await call('push', post({ operation, endpoint: subscription.endpoint }));
-        setNotice('Testmelding aangeboden aan de pushdienst.');
+        say('Testmelding aangeboden aan de pushdienst.');
         return;
       }
       await call('push', post({
@@ -95,8 +94,9 @@ export function PushSettings() {
         buyerMatches: prefs.buyerMatches, sellerOpportunities: prefs.sellerOpportunities, categoryKeys: all ? [] : prefs.categories,
       }));
       setEnabled(true);
-      setNotice('Pushinstellingen opgeslagen voor dit apparaat.');
+      say('Pushinstellingen opgeslagen voor dit apparaat.');
     } catch (error) {
+      say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
       setError(errorText(error));
     } finally {
       setBusy(false);
@@ -123,7 +123,6 @@ export function PushSettings() {
           </>}
         </fieldset>
         {error && <p className="error" role="alert">{error}</p>}
-        {notice && <p className="success" role="status">{notice}</p>}
         <button className="primary" disabled={busy || !registration || permission === 'denied'} onClick={() => void change('enable')}>
           {enabled ? 'Voorkeuren opslaan' : 'Schakel pushmeldingen in'}
         </button>

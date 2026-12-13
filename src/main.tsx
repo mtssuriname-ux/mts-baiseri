@@ -1,9 +1,10 @@
+import { Seri, say } from './Seri';
 import { useScreenGesture } from './useScreenGesture';
 import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, CheckCircle2, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -151,6 +152,7 @@ function ListingActions({ listing, onEdit, onChange }: {
       setConfirm(false);
       onChange(status);
     } catch (error) {
+      say('De status is niet aangepast. Probeer het opnieuw.', 'oops');
       setError(errorText(error));
     } finally {
       setBusy(false);
@@ -381,7 +383,6 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [open, setOpen] = useState<Listing | null>(preview ?? null);
   const [editing, setEditing] = useState(false);
   const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
-  const [notice, setNotice] = useState('');
   const [grid, setGrid] = useState(true);
   const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -417,7 +418,6 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     setRefreshing(false);
     setDirection(moveDirection);
     if (item.demo || item.test) action = undefined;
-    setNotice('');
     setSuggestOpen(false);
     setChatListing(action ? { id: item.id, startOffer: action === 'offer' } : undefined);
     if (action && !userId) onSignIn?.();
@@ -515,12 +515,13 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     if (status === 'removed') {
       setItems(current => current?.filter(item => item.id !== open.id) ?? null);
       setOpen(null);
-      setNotice('Advertentie verwijderd.');
+      say('Advertentie verwijderd.');
     } else {
       const updated = { ...open, status };
       setItems(current => current?.map(item => item.id === open.id ? updated : item) ?? null);
       setOpen(updated);
-      setNotice('Status bijgewerkt.');
+      if (status === 'sold' && open.status !== 'sold') say('Verkocht! Mooi gedaan. Op naar de volgende deal!', 'win');
+      else say('Status bijgewerkt.');
     }
   }
 
@@ -541,16 +542,15 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     const controller = new AbortController();
     detailRequest.current = controller;
     setRefreshing(true);
-    setNotice('');
     try {
       const updated = await call<Listing>('listing', { signal: controller.signal }, { id: item.id });
       if (controller.signal.aborted) return;
       setOpen(current => current?.id === item.id ? updated : current);
       setItems(current => current?.map(row => row.id === item.id ? updated : row) ?? null);
       setDetailRefresh(value => value + 1);
-      setNotice('Advertentie vernieuwd.');
+      say('Advertentie vernieuwd.');
     } catch (error) {
-      if (!controller.signal.aborted) setNotice(errorText(error));
+      if (!controller.signal.aborted) say(errorText(error), 'oops');
     } finally {
       if (detailRequest.current === controller) {
         detailRequest.current = null;
@@ -580,7 +580,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <Seller listing={open} userId={userId} signIn={() => {}} onBack={() => setEditing(false)} onPublished={() => {
       setEditing(false);
       setOpen(null);
-      setNotice('Wijzigingen opgeslagen.');
+      say('Wijzigingen opgeslagen.');
       search();
     }} />
   </>;
@@ -622,7 +622,6 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     </>}
     </ListingMedia>
     </div>
-    {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
       setEditing(true);
       window.scrollTo(0, 0);
@@ -631,7 +630,6 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   return <section data-screen-refresh {...listGesture}>
     <Breadcrumb trail={trail} />
     <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Ontdek'}</h1>
-    {notice && <p role="status">{notice}</p>}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {browse && <form className="feed-search" onSubmit={event => { event.preventDefault(); search(); }}>
       <div className="discovery-searchbox" onBlur={event => {
@@ -736,7 +734,6 @@ function App() {
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
     () => pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
   );
-  const [published, setPublished] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const main = useRef<HTMLElement>(null);
 
@@ -783,7 +780,6 @@ function App() {
     setSelectedOpportunity(undefined);
     setMatchListing(undefined);
     setAuthDialog(false);
-    setPublished(false);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => main.current?.focus());
   }
@@ -875,8 +871,8 @@ function App() {
         </>}
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onSearch={() => go('search')} /></>}
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
-        {page === 'mine' && <>{published && <p className="success" role="status"><CheckCircle2 aria-hidden /> Advertentie geplaatst</p>}<Listings mine userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts(true) : go('home')} onPublished={() => { go('mine'); setPublished(true); }} /></div>
+        {page === 'mine' && <><Listings mine userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts(true) : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
@@ -928,6 +924,8 @@ function App() {
         </>}
       </div>
     </main>
+    <Seri key={user?.id ?? 'guest'} userId={user?.id} home={page === 'home' && !homeListing && !authDialog}
+      open={tab => { setAlertTab(tab); openAlerts(false); }} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
       <span className="tab-icon"><Icon aria-hidden /></span><span>{label}</span>
     </button>)}</div></nav>

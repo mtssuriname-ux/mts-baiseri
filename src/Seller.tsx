@@ -1,3 +1,4 @@
+import { say } from './Seri';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Camera, ImagePlus } from 'lucide-react';
@@ -20,7 +21,6 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
   const [deviceDraft, setDeviceDraft] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
   const extraHeading = useRef<HTMLLegendElement>(null);
@@ -76,7 +76,6 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    setNotice('');
     if (step < 3) return go(step + 1);
     if (!navigator.onLine) {
       if (listing) setError('Je hebt internet nodig om wijzigingen op te slaan.');
@@ -98,6 +97,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
       }
       onPublished();
     } catch (error) {
+      say(listing ? 'Opslaan is niet gelukt. Controleer je gegevens.' : 'Plaatsen is niet gelukt. Kijk even naar de foutmelding.', 'oops');
       setError(errorText(error));
     } finally {
       setBusy(false);
@@ -109,7 +109,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
     try {
       await localDraft(owner, draft);
       setSaved(draft);
-      setNotice(message);
+      say(message);
     } catch (error) {
       setError(errorText(error));
     }
@@ -173,7 +173,6 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
           placeholder="Bijvoorbeeld merk, maat, accessoires of beschadigingen" onChange={event => update('description', event.target.value)} />
       </label>}
       {error && <p className="error" role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
       <button className="primary" disabled={busy || (!listing && !photo)}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
       {!listing && <button className="text-button centered" type="button" disabled={busy} onClick={() => void save()}>Bewaar als concept</button>}
     </form>
