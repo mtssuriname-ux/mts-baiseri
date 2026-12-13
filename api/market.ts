@@ -22,6 +22,8 @@ const publicListingJson = (data: unknown) => Response.json(data, {
 const fail = (message: string, status: number) => json({ message }, status);
 const database = () => neon(process.env.DATABASE_URL!);
 
+const examplePhoto = (path: string) => /^example-photos\/([a-z]+)\/[a-f0-9-]+\.webp$/.exec(path)?.[1];
+
 async function saveListing(request: Request, editing: boolean) {
   const user = await currentUser(request);
   if (!user) return fail('Log in om je advertentie op te slaan.', 401);
@@ -95,7 +97,9 @@ async function saveListing(request: Request, editing: boolean) {
       await del(blob.pathname).catch(() => console.error('Unused photo cleanup failed'));
       return fail('Deze advertentie is intussen gewijzigd. Open ze opnieuw en probeer nog eens.', 409);
     }
-    await del(existing.photo_path).catch(() => console.error('Previous photo cleanup failed'));
+    if (!examplePhoto(existing.photo_path)) {
+      await del(existing.photo_path).catch(() => console.error('Previous photo cleanup failed'));
+    }
     return json(updated);
   }
   try {
@@ -130,6 +134,7 @@ async function changeStatus(request: Request) {
     UPDATE public.listings SET status = ${body.status}
     WHERE id = ${body.id} AND owner_id = ${user.id}
       AND (status <> 'removed' OR ${body.status} = 'removed')
+      AND (NOT is_example OR ${body.status} <> 'sold')
     RETURNING id, status
   `;
   return updated ? json(updated) : fail('Advertentie niet gevonden.', 404);
@@ -169,7 +174,7 @@ export default {
       }
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
       const sql = database();
-      if (action === 'discovery' || action === 'discovery-test-access' || action === 'discovery-history') {
+      if (action === 'discovery' || action === 'discovery-test-access' || action === 'discovery-history' || action === 'mine-page') {
         return await discovery(request, url, sql);
       }
       if (action === 'photo') {
@@ -182,6 +187,10 @@ export default {
         ` : [];
         const photo = row ?? privatePhoto;
         if (!photo) return fail('Foto niet gevonden.', 404);
+        const key = examplePhoto(photo.photo_path);
+        if (key) return new Response(null, {
+          status: 307, headers: { location: `/test-photos/${key}.webp`, 'cache-control': 'no-store' },
+        });
         const blob = await get(photo.photo_path, { access: 'private' });
         if (!blob || blob.statusCode !== 200) return fail('Foto niet gevonden.', 404);
         return new Response(blob.stream, { headers: { 'content-type': 'image/webp', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...(row && { 'x-baiseri-offline': 'public' }) } });

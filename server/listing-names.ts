@@ -24,7 +24,7 @@ export const sellerCardFields = (sql: NeonQueryFunction<false, false>) => sql`
 export function listingWithSeller(sql: NeonQueryFunction<false, false>) {
   return sql`
     SELECT l.id, l.title, l.category, l.subcategory, l.price, l.negotiable,
-      l.condition, l.district, l.payment, l.status, l.description, ${sellerName(sql)}
+      l.condition, l.district, l.payment, l.status, l.description, l.is_example AS demo, ${sellerName(sql)}
     FROM public.listings l
     ${sellerJoins(sql)}
   `;

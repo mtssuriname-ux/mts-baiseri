@@ -65,7 +65,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         SELECT 1 FROM public.listing_conversations c JOIN public.listing_messages m ON m.conversation_id = c.id
         WHERE c.listing_id = l.id AND m.offer_status = 'accepted'
       ) AS agreed FROM public.listings l
-      WHERE l.id = ${listingId} AND owner_id <> ${user.id} AND status = 'active'
+      WHERE l.id = ${listingId} AND owner_id <> ${user.id} AND status = 'active' AND NOT is_example
     `;
     return listing ? json({ ...listing, id: null, buyer: true, messages: [] }) : missing();
   }
@@ -96,6 +96,11 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     }
     if ((id !== null && !isId(id)) || (id === null && (operation !== 'offer' || !isId(listingId)))) return missing();
 
+    if (id === null) {
+      const [example] = await sql`SELECT 1 FROM public.listings WHERE id = ${listingId} AND is_example`;
+      if (example) return json({ message: 'Deze voorbeeldadvertentie is niet te koop.' }, 409);
+    }
+
     const [result] = await sql`
       SELECT * FROM public.act_on_listing_offer(
         ${user.id}, ${id}, ${id === null ? listingId : null}, ${messageId}, ${operation},
@@ -125,7 +130,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     ? sql`
       INSERT INTO public.listing_conversations (listing_id, buyer_id, seller_id)
       SELECT id, ${user.id}, owner_id FROM public.listings
-      WHERE id = ${input.listingId} AND owner_id <> ${user.id} AND status = 'active'
+      WHERE id = ${input.listingId} AND owner_id <> ${user.id} AND status = 'active' AND NOT is_example
       ON CONFLICT (listing_id, buyer_id) DO UPDATE SET buyer_id = EXCLUDED.buyer_id
       RETURNING id
     `

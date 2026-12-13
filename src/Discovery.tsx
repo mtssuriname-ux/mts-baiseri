@@ -86,7 +86,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
         {items.map(item => <li key={item.id}>
           <button type="button" className="discovery-card" onClick={() => open(item)}>
             <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
-            <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b><small>{item.district}</small></span>
+            <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b><small>{item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
           </button>
         </li>)}
       </ul>
