@@ -777,14 +777,19 @@ textarea {
 .delete-confirm { background: #a12520; color: white; border: 2px solid #a12520; font-weight: 700; }
 
 .discovery-intro { margin: -10px 0 18px; color: #365344; }
-.discovery-home { display: grid; gap: .8rem; margin-block: 26px 12px; min-width: 0; }
+.discovery-home { display: grid; margin-block: 26px 0; min-width: 0; }
 .discovery-home > :is(.discovery-shelf, .discovery-categories) {
+  --band: #f3f8f3;
   min-width: 0;
-  padding: .8rem clamp(.3rem, 2vw, .8rem) .9rem;
-  border-top: 1px solid var(--surface-border);
+  padding-block: 1rem;
+  background: var(--band);
+  /* Extend only the paint beyond the centered column, keeping page width intact. */
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+  border-top: 1px solid #d0e1d6;
 }
-.discovery-home > :is(.discovery-shelf, .discovery-categories):nth-child(n+3) { background: #f6f7f0; }
-.discovery-home > .discovery-shelf:nth-child(n+5) { background: #f0f3ec; }
+.discovery-home > :nth-child(even) { --band: #e4f1e9; }
+.discovery-home > .discovery-shelf[data-shelf="deals"] { --band: #dceee3; }
 .discovery-shelf .discovery-heading { margin-bottom: .45rem; }
 .opportunity-intro {
   margin-block: .65rem 1rem;
@@ -796,17 +801,10 @@ textarea {
 .discovery-heading { margin-bottom: .35rem; }
 .discovery-shelf[data-shelf="deals"] h2 {
   padding: .3rem .55rem;
-  border-radius: 8px;
-  background: #f8dee1;
-  color: #841d32;
-}
-.discovery-shelf[data-shelf="deals"] h2 svg { color: currentColor; }
-.opportunity-intro {
-  margin-block: .65rem 1rem;
-  padding: .65rem .85rem;
-  border-inline-start: 4px solid #a12839;
-  background: #fbeced;
-  border-radius: 0 8px 8px 0;
+  border-radius: 999px;
+  background: white;
+  color: var(--nav-green);
+  border: 1px solid #c7dece;
 }
 .discovery-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: .5rem; }
 .discovery-heading h2 { display: flex; align-items: center; gap: .45rem; font-size: clamp(1.18rem, 4vw, 1.48rem); }
@@ -815,14 +813,14 @@ textarea {
 .discovery-rail {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: clamp(140px, 46%, 196px);
+  grid-auto-columns: clamp(184px, 56vw, 278px);
   gap: .6rem;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   scrollbar-color: #a3b5a8 transparent;
   margin: 0;
-  padding: 5px 4px 9px;
+  padding: 5px 0 9px;
   list-style: none;
 }
 .discovery-rail li { scroll-snap-align: start; min-width: 0; }
@@ -840,8 +838,8 @@ textarea {
   text-align: left;
 }
 .discovery-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #e9f1e8; }
-.discovery-card span { display: grid; grid-template-rows: 1fr auto auto; gap: .12rem; padding: .42rem .55rem; overflow-wrap: anywhere; }
-.discovery-card b { color: var(--green); }
+.discovery-card span { display: grid; grid-template-rows: 1fr auto auto; gap: .22rem; line-height: 1.3; padding: .6rem .65rem; overflow-wrap: anywhere; }
+.discovery-card b { color: var(--green); margin-top: .25rem; }
 .discovery-card small { color: #496052; }
 .discovery-categories > div:last-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: .45rem; }
 .discovery-categories button { justify-content: flex-start; background: #eef4ec; border-color: #d7e3d7; text-align: left; font-size: .91rem; }
@@ -923,4 +921,25 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .listing-slide .listing-hero,
   .listing-slide[data-direction] .listing-hero { animation: none; transition: none; transform: none; }
+}
+
+@media (max-width: 430px) {
+  .discovery-heading { column-gap: 4px; }
+  .discovery-heading h2 { font-size: clamp(.92rem, 4.8vw, 1.14rem); gap: 5px; }
+  .discovery-heading button { font-size: .8rem; gap: 4px; padding-inline: 0; }
+  .discovery-shelf[data-shelf="deals"] h2 { padding-inline: .38rem; }
+}
+@media (max-width: 355px) {
+  .discovery-heading button svg { display: none; }
+}
+@media (pointer: coarse) {
+  .discovery-rail { scrollbar-width: none; }
+  .discovery-rail::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 640px) {
+  .discovery-rail {
+    margin-inline: -18px;
+    padding-inline: 18px;
+    scroll-padding-inline: 18px;
+  }
 }

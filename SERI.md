@@ -6,6 +6,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Tik op Ik zoek iets om advertenties te bekijken.
 2. Heb je iets liggen? Kies Ik wil verkopen om een foto toe te voegen.
 3. Tik op Verdien met Verkoopkansen om te zien waar mensen al naar zoeken. Misschien heb jij het in huis!
+4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld fiets. Tik op het vergrootglas.
