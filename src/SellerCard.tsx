@@ -20,9 +20,9 @@ export function SellerCard({ seller, actions }: { seller: SellerSummary; actions
       </div>
     </div>
     {(seller.sold_count !== undefined || seller.plus_count !== undefined) && <div className="seller-card-stats">
-      {seller.sold_count !== undefined && <span><CheckCircle2 aria-hidden /> <b>{seller.sold_count}</b> verkocht</span>}
+      {seller.sold_count !== undefined && <span><CheckCircle2 aria-hidden /> <b>{seller.sold_count}</b> {seller.sold_count===1?'bevestigde verkoop':'bevestigde verkopen'}</span>}
       {(seller.sold_count ?? 0) > 0 && <span className="seller-sales-badge">
-        {(seller.sold_count ?? 0) >= 5 ? '5+ verkopen' : 'Heeft verkocht'}
+        {(seller.sold_count ?? 0) >= 5 ? '5+ verkopen' : 'Deal bevestigd'}
       </span>}
       {seller.rating_count !== undefined && <span><Star aria-hidden />
         {seller.rating_average == null ? 'Nog geen beoordelingen' :

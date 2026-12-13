@@ -42,6 +42,8 @@ const targets: Record<string, string[]> = {
   matches: ['.match-notice, .alert-tabs + button'], opportunities: ['li h2','li .primary','li .text-button'],
   push: ['.push-settings input', '.push-settings .primary', '.push-settings .secondary'],
   report: ['.offer-form select','.offer-form textarea','.offer-form .primary'],
+  'user-report': ['[data-guide=user-report] select','[data-guide=user-report] textarea','[data-guide=user-report] .primary'],
+  deal: ['.deal-note .primary'], review: ['.chat-footer details:not(.chat-safety) summary'],
   chat: ['.chat-composer textarea', '.offer-actions button'], offer: ['.offer-form input','.offer-form .primary'],
   saved: ['.saved-entry button'], moderation: ['article', '.offer-actions .secondary', '.offer-actions .primary'],
 };
@@ -88,7 +90,7 @@ export function Guide({ screen, moderator = false }: { screen?: string; moderato
   return <>
     <button type="button" ref={trigger} className="seri-help" aria-label="Vraag Seri om hulp" aria-haspopup="dialog"
       onClick={() => {
-        const id = screen ?? currentTopic();
+        const id = trigger.current?.closest('dialog')?.querySelector('[data-guide="user-report"]') ? 'user-report' : screen ?? currentTopic();
         setTip(i => (i+1)%tips.length);
         setStart(id);
         choose(id);

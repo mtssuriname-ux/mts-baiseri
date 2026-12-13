@@ -64,7 +64,9 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
     FROM public.discovery_test_listings fixture
     WHERE ${demo ? sql`public_demo AND NOT EXISTS (SELECT 1 FROM public.listings WHERE id = fixture.id)` : sql`owner_id = ${user!.id} AND NOT public_demo`}
   ` : sql`
-    SELECT current_listings.*, l.created_at, FALSE AS test, NULL AS photo_key
+    SELECT current_listings.*, l.created_at, FALSE AS test, NULL AS photo_key,
+      ${mine ? sql`(SELECT CASE WHEN d.confirmed_at IS NULL THEN 'pending' ELSE 'confirmed' END
+        FROM public.market_deals d WHERE d.listing_id=l.id)` : sql`NULL`} AS deal_state
     FROM public.listings l JOIN (${listingWithSeller(sql)}) current_listings USING (id)
     WHERE ${mine ? sql`l.owner_id = ${user!.id} AND l.status <> 'removed'` : sql`l.status = 'active'`}
   `;

@@ -1,3 +1,4 @@
+import { ReportQueue } from './UserReport';
 import { SlotRequests } from './Slots';
 import { say } from './Seri';
 import { useEffect, useState } from 'react';
@@ -57,9 +58,10 @@ export function Moderation() {
       <button type="button" disabled={busy} aria-pressed={!reviewed} onClick={() => setReviewed(false)}>Open</button>
       <button type="button" disabled={busy} aria-pressed={reviewed} onClick={() => setReviewed(true)}>Afgehandeld</button>
     </div>
+    <ReportQueue key={String(reviewed)} reviewed={reviewed}/>
     {error && <p className="error" role="alert">{error}</p>}
     {!reports && !error && <p role="status">Meldingen laden…</p>}
-    {reports?.length === 0 && <p>Geen {reviewed ? 'afgehandelde' : 'open'} meldingen.</p>}
+    {reports?.length === 0 && <p>Geen {reviewed ? 'afgehandelde' : 'open'} advertentiemeldingen.</p>}
     <ul className="listing-list">{reports?.map(report => <li key={report.listing_id + report.reporter_id}>
       <article className="offer-form">
         <strong>{report.title}</strong>

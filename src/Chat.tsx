@@ -1,3 +1,4 @@
+import { UserReport } from './UserReport';
 import { Guide } from './Guide';
 import { say } from './Seri';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
@@ -16,7 +17,7 @@ type Message = {
   offer_status: OfferStatus | null;
   offer_action: OfferAction | null;
 };
-type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; blocked?: boolean; blocked_by_me?: boolean; can_rate?: boolean; rating?: number | null; messages: Message[] };
+type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; blocked?: boolean; blocked_by_me?: boolean; deal?: 'pending'|'confirmed'|'other'; own_offer?:boolean; partner?:string; partner_rating?:number; received?:{stars:number;comment:string}; rating?: number | null; messages: Message[] };
 type Conversation = { id: string; title: string; unread: boolean; unread_offer: boolean };
 const offerLabels: Record<OfferStatus, string> = {
   pending: 'Open', countered: 'Tegenbod gedaan', accepted: 'Geaccepteerd', declined: 'Geweigerd', withdrawn: 'Ingetrokken',
@@ -33,6 +34,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
   const [sendError, setSendError] = useState('');
   const [offerDraft, setOfferDraft] = useState<{ prior?: string } | null>(startOffer ? {} : null);
   const [amount, setAmount] = useState('');
+  const [confirming,setConfirming] = useState(false);
   const [stars, setStars] = useState('');
   const offerRetry = useRef<{ key: string; id: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -73,6 +75,13 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     void load();
     return () => { controller.abort(); clearTimeout(timer); };
   }, [id, listingId, refresh]);
+
+  const previousDeal = useRef<Thread['deal']>(undefined);
+  useEffect(()=>{
+    if (!thread?.buyer && previousDeal.current==='pending' && thread?.deal==='confirmed')
+      say('De koper heeft de ontvangst bevestigd. Gefeliciteerd met je verkoop!', 'win');
+    previousDeal.current=thread?.deal;
+  },[thread?.deal,thread?.buyer]);
 
   const lastMessage = thread?.messages.at(-1)?.id;
   useLayoutEffect(() => {
@@ -129,6 +138,20 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     }
   }
 
+  async function deal(operation:'request'|'confirm'|'cancel') {
+    if (!id || sending) return;
+    setSending(true);
+    setSendError('');
+    try {
+      await call('chat',post({action:'deal',operation}),{id});
+      setConfirming(false);
+      followLatest.current=true;
+      if (operation==='confirm') say('Deal afgerond! Jullie kunnen elkaar nu beoordelen.','win');
+      else say(operation==='request'?'Overdracht gemeld! De koper kan nu de ontvangst bevestigen.':'Aanvraag gesloten. De advertentie blijft op verkocht.');
+    } catch(e){setSendError(errorText(e));}
+    finally {setSending(false);setRefresh(n=>n+1);}
+  }
+
   const openOffer = thread?.messages.find(message => message.offer_status === 'pending');
   const canNegotiate = thread?.status === 'active' && !thread.agreed;
   const canStartOffer = canNegotiate && thread?.buyer && !openOffer;
@@ -142,14 +165,14 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
     onClose();
   }}>
     <header className="chat-header">
-      <Guide screen={offerDraft && canSubmitOffer ? 'offer' : 'chat'}/>
+      <Guide screen={offerDraft && canSubmitOffer ? 'offer' : thread?.deal==='confirmed' ? 'review' : confirming || thread?.deal==='pending' ? 'deal' : 'chat'}/>
       <div>
-        <h2>Gesprek</h2>
-        {sellerName ? <p>Met {sellerName}</p> : !listingId && thread && <p>{thread.title}</p>}
+        <h2>{thread?.partner || 'Gesprek'}{thread?.partner_rating && <small> · ★ {thread.partner_rating}</small>}</h2>
+        {thread ? <p>{thread.title}</p> : sellerName && <p>Met {sellerName}</p>}
       </div>
       <button type="button" className="chat-close" aria-label="Gesprek sluiten" autoFocus onClick={onClose}><X aria-hidden /></button>
     </header>
-    {thread?.agreed && <p className="chat-agreement"><CheckCircle2 aria-hidden /> Bod geaccepteerd</p>}
+    {thread?.own_offer && !thread.deal && <p className="chat-agreement"><CheckCircle2 aria-hidden /> Bod geaccepteerd</p>}
     {error && <p className="chat-feedback error" role="alert">{error}</p>}
     {!thread && !error && <p className="chat-feedback" role="status">Gesprek laden…</p>}
     {thread && <>
@@ -166,11 +189,11 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
             return <li className={message.mine ? 'chat-own' : ''} key={message.id}>
               {newDate && <div className="chat-date">{date.toLocaleDateString('nl-SR', { dateStyle: 'long' })}</div>}
               <div className={message.offer_action ? 'chat-bubble offer-card' : 'chat-bubble'}>
-                <small className="chat-message-meta">{message.offer_action && <Tag aria-hidden />}{message.mine ? 'Jij' : sellerName || 'Ander'} · <time dateTime={message.created_at}>{date.toLocaleTimeString('nl-SR', { hour: '2-digit', minute: '2-digit' })}</time></small>
+                <small className="chat-message-meta">{message.offer_action && <Tag aria-hidden />}{message.mine ? 'Jij' : thread.partner || sellerName || 'Ander'} · <time dateTime={message.created_at}>{date.toLocaleTimeString('nl-SR', { hour: '2-digit', minute: '2-digit' })}</time></small>
                 <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>
                 {message.offer_status && <span className="chat-offer-status">{offerLabels[message.offer_status]}</span>}
-                {message.offer_action === 'accept' && <p>Stem betaling en ophalen samen af. De verkoper kan daarna de advertentie op verkocht zetten.</p>}
-                {message.offer_status === 'pending' && !thread.blocked && thread.status !== 'removed' && <div className="offer-actions">
+                {message.offer_action === 'accept' && <p>Stem betaling en ophalen samen af. Na de overdracht kiest de verkoper Verkoop afronden in dit gesprek.</p>}
+                {message.offer_status === 'pending' && !thread.blocked && canNegotiate && <div className="offer-actions">
                   {message.mine && <button className="secondary" disabled={sending} onClick={() => void sendOffer('withdraw', message.id)}>Intrekken</button>}
                   {!message.mine && thread.status === 'active' && <>
                     {canNegotiate && <button className="primary" disabled={sending} onClick={() => void sendOffer('accept', message.id)}>Accepteren</button>}
@@ -188,6 +211,28 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       </div>
       <div className="chat-footer">
       {sendError && <p className="error" role="alert">{sendError}</p>}
+      {thread.deal==='confirmed' && <div className="deal-note">
+        <strong>✓ Deal door beiden bevestigd</strong>
+        {thread.rating && <small>Jouw beoordeling · {thread.rating}/5</small>}
+        {thread.received && !thread.blocked && <small>Ontvangen · {thread.received.stars}/5 {thread.received.comment}</small>}
+      </div>}
+      {id && thread.status!=='removed' && thread.deal==='pending' && <div className="deal-note">
+        {thread.buyer ? <>
+          <strong>Heb je het artikel ontvangen?</strong>
+          <small>Bevestig pas na controle en betaling. Dit rondt de deal definitief af.</small>
+          {!thread.blocked && <button className="primary" disabled={sending} onClick={()=>deal('confirm')}>Ontvangst bevestigen</button>}
+        </> : <strong>Wachten op bevestiging van de koper</strong>}
+        <button className="text-button" disabled={sending} onClick={()=>deal('cancel')}>{thread.buyer?'Verkoop ging niet door':'Aanvraag intrekken'}</button>
+      </div>}
+      {id && !thread.buyer && !thread.blocked && !thread.deal && (!thread.agreed || thread.own_offer) && thread.status!=='removed' &&
+        (confirming ? <div className="deal-note">
+          <strong>Verkocht aan {thread.partner || 'deze koper'}?</strong>
+          <small>Bevestig alleen na betaling en overdracht. De advertentie gaat uit de verkoop.</small>
+          <button className="primary" disabled={sending} onClick={()=>deal('request')}>Overdracht bevestigen</button>
+          <button className="text-button" disabled={sending} onClick={()=>setConfirming(false)}>Annuleren</button>
+        </div> : <button className="secondary" onClick={()=>setConfirming(true)}>Verkoop afronden</button>)}
+      {id && <details className="chat-safety"><summary>Veiligheid en melden</summary>
+      <UserReport thread={id}/>
       {id && (!thread.blocked || thread.blocked_by_me) && <button type="button" className="text-button" disabled={sending} onClick={async () => {
         const blocked = !thread.blocked_by_me;
         if (blocked && !window.confirm('Deze gebruiker blokkeren? Jullie kunnen elkaar dan geen berichten of biedingen sturen.')) return;
@@ -204,6 +249,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           setSending(false);
         }
       }}>{thread.blocked_by_me ? 'Deblokkeer gebruiker' : 'Blokkeer gebruiker'}</button>}
+      </details>}
       {thread.blocked && <p role="status">Berichten en biedingen zijn geblokkeerd.</p>}
       {!thread.blocked && canStartOffer && !offerDraft && <button className="secondary" disabled={sending} onClick={() => setOfferDraft({})}>Doe een bod</button>}
       {!thread.blocked && offerDraft && canSubmitOffer && <form className="offer-form" onSubmit={event => {
@@ -219,14 +265,15 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           <button className="secondary" type="button" disabled={sending} onClick={() => { setOfferDraft(null); setAmount(''); }}>Annuleren</button>
         </div>
       </form>}
-      {thread.can_rate && id && <form className="offer-form" onSubmit={async event => {
+      {thread.deal==='confirmed' && !thread.rating && !thread.blocked && id && <details><summary>{thread.buyer?'Beoordeel de verkoper':'Beoordeel de koper'}</summary><form className="offer-form" onSubmit={async event => {
         event.preventDefault();
         setSending(true);
         setSendError('');
         try {
-          const result = await call<{ stars: number }>('chat', post({ action: 'rate', stars: Number(stars) }), { id });
+          const result = await call<{ stars: number }>('chat', post({ action: 'rate', stars: Number(stars), comment:new FormData(event.currentTarget).get('comment') }), { id });
           setThread(current => current && { ...current, rating: result.stars });
           setStars('');
+          say('Bedankt voor je beoordeling!');
           setRefresh(value => value + 1);
         } catch (error) {
           say('Dat is niet gelukt. Controleer de melding in je gesprek.', 'oops');
@@ -235,14 +282,15 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           setSending(false);
         }
       }}>
-        <label>{thread.rating ? `Jouw beoordeling: ${thread.rating} / 5` : 'Beoordeel de verkoper'}
+        <label>Hoe ging de deal?
           <select value={stars} onChange={event => setStars(event.target.value)} required disabled={sending}>
             <option value="">Kies het aantal sterren</option>
             {[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{value} {value === 1 ? 'ster' : 'sterren'}</option>)}
           </select>
         </label>
+        <label>Toelichting voor de ander (optioneel)<textarea name="comment" maxLength={300} rows={2}/></label>
         <button className="secondary" disabled={sending || !stars}>Beoordeling opslaan</button>
-      </form>}
+      </form></details>}
       {thread.status === 'removed' && <p>Deze advertentie is verwijderd.</p>}
       {!thread.blocked && thread.status !== 'removed' && !(offerDraft && canSubmitOffer) &&
         <form className="chat-composer" onSubmit={send}>

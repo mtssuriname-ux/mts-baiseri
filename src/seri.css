@@ -28,3 +28,6 @@
 @keyframes seri-hop { 15% { transform:scaleY(.82); } 50% { transform:translateY(-26px) rotate(-16deg); } 80% { transform:rotate(9deg); } }
 @keyframes seri-shake { 20%,60% { transform:translateX(-5px); } 40%,80% { transform:translateX(5px); } }
 @keyframes seri-ring { 25% { transform:rotate(14deg); } 75% { transform:rotate(-14deg); } }
+.chat > .seri { position:absolute; top:80px; bottom:auto; max-width:calc(100% - 24px); }
+.chat > .seri .seri-msg { pointer-events:none; }
+.chat > .seri .seri-burst { bottom:-120px; }

@@ -50,7 +50,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Verkopen · Publiceer je advertentie <!-- publish -->
 1. Kies de conditie, het district en de betaalmethode.
 2. Controleer de foto en de prijs. Log in als daarom wordt gevraagd.
-3. Tik op Plaats advertentie. Na de bevestiging vind je het artikel bij Profiel onder Mijn advertenties.
+3. Tik op Plaats advertentie. Gebruik per artikel een eigen foto en titel. Plaats maximaal tien advertenties in tien minuten. Na de bevestiging vind je het artikel bij Profiel onder Mijn advertenties.
 
 ## Mijn advertenties <!-- mine -->
 1. Open het artikel dat je wilt beheren.
@@ -62,7 +62,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Je advertentie beheren <!-- manage -->
 1. Kies Advertentie bewerken om gegevens te wijzigen.
 2. Tik op Pauzeren om de advertentie tijdelijk uit de verkoop te halen. Met Opnieuw activeren maak je haar weer actief.
-3. Is de verkoop echt afgerond? Kies Markeer als verkocht als die knop beschikbaar is.
+3. Markeer als verkocht haalt je artikel uit het aanbod. Alleen als je de verkoop samen afrondt in Gesprekken telt die mee voor je badge.
 4. Via de prullenbak kun je de advertentie verwijderen. Je krijgt eerst een bevestigingsvraag.
 
 ## Advertentie bewerken <!-- edit -->
@@ -82,8 +82,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Gesprek · Berichten en afspraken <!-- chat -->
 1. Typ je vraag en tik op de verzendknop. Houd afspraken over de prijs in het gesprek.
 2. Reageer op een open bod met de beschikbare knoppen. Spreek na acceptatie af waar en hoe jullie betalen en ophalen.
-3. Zie je een beoordeling? Kies sterren en tik op Beoordeling opslaan.
-4. Bij ongewenst contact kun je de gebruiker blokkeren. Jullie kunnen elkaar dan geen berichten of biedingen sturen.
+3. Na de overdracht kiest de verkoper Verkoop afronden. De koper bevestigt de ontvangst in hetzelfde gesprek.
+4. Kies Veiligheid en melden voor Meld gebruiker of Blokkeer gebruiker. Jullie kunnen elkaar dan geen berichten of biedingen sturen.
 
 ## Bieden en tegenbieden <!-- offer -->
 1. Vul het bedrag in SRD in dat je wilt voorstellen.
@@ -147,7 +147,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Kies Melding afhandelen als de advertentie zichtbaar mag blijven.
 3. Kies Advertentie verbergen als de advertentie uit het aanbod moet verdwijnen.
 4. Bij Open staan ook aanvragen voor meer plaatsen. Controleer de verkoper en kies Afwijzen of 50 plaatsen toevoegen.
-5. Automatische controle wijst op verdachte tekst. Lees de advertentie en de reden. Handel de melding af als de tekst onschuldig is.
+5. Bij een gebruikersmelding controleer je de reden en kies je Gebruikersmelding afhandelen. Dit blokkeert het account niet.
+6. Automatische controle wijst op verdachte tekst. Lees de advertentie en de reden. Handel de melding af als de tekst onschuldig is.
 
 ## Wachtwoord vergeten <!-- recovery -->
 1. Vul het e-mailadres van je account in en kies Stuur herstelcode.
@@ -158,3 +159,19 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Rond afspraken af. Ook de andere deelnemer verliest jullie gesprek. Wil je alleen uitloggen? Kies Annuleren.
 2. Vul je huidige wachtwoord in en typ VERWIJDEREN. Een beheerder moet eerst de rol overdragen.
 3. Kies Definitief verwijderen. Je account en gekoppelde gegevens worden verwijderd en je keert terug naar Home. Foto's worden apart opgeruimd.
+
+## Verkoop afronden <!-- deal -->
+1. Verkoper? Open het gesprek met de juiste koper en kies Verkoop afronden. Controleer de naam. Kies Overdracht bevestigen pas na betaling en overdracht. Bij een geaccepteerd bod moet je dat gesprek gebruiken.
+2. Koper? Controleer het artikel en kies Ontvangst bevestigen na de overdracht. De verkoop telt nu mee voor de verkoper. BaiSeri controleert de betaling zelf niet.
+3. Gaat de deal niet door? Kies Verkoop ging niet door of Aanvraag intrekken. Het artikel blijft op verkocht totdat de verkoper het opnieuw activeert.
+4. Een bevestigde verkoop is definitief. Je kunt de advertentie verwijderen, maar niet opnieuw activeren.
+
+## Elkaar beoordelen <!-- review -->
+1. Open na de bevestiging Beoordeel de koper of Beoordeel de verkoper in het gesprek.
+2. Kies één tot vijf sterren. Een toelichting is optioneel en zichtbaar voor de ander. Deel geen privégegevens.
+3. Tik op Beoordeling opslaan. Je kunt maar één keer beoordelen. Verkoperssterren tellen mee op de verkoperskaart. De beoordeling als koper staat bij je naam in verkoopgesprekken met jou als koper.
+
+## Gebruiker melden <!-- user-report -->
+1. Kies Meld gebruiker bij een advertentie of via Veiligheid en melden in een gesprek. Kies de reden.
+2. Beschrijf wat er is gebeurd zonder privégegevens. Alleen de beheerder ziet je melding.
+3. Tik op Melding versturen. Om contact te stoppen kies je apart Blokkeer gebruiker in het gesprek.
