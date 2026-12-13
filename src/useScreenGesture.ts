@@ -6,16 +6,34 @@ export function useScreenGesture({ refresh, swipe }: {
 }) {
   const start = useRef<{ x: number; y: number; atTop: boolean } | null>(null);
   const ignoreClickUntil = useRef(0);
+  const surface = useRef<HTMLElement | null>(null);
+  const canSwipe = useRef(false);
+
+  function resetDrag() {
+    surface.current?.removeAttribute('data-dragging');
+    surface.current?.style.removeProperty('--listing-drag');
+    surface.current?.style.removeProperty('--listing-tilt');
+  }
   const cleanup = useRef<(() => void) | undefined>(undefined);
   const attach = useRef((element: HTMLElement | null) => {
     cleanup.current?.();
+    surface.current = element;
     if (!element) return;
     function handleMove(event: globalThis.TouchEvent) {
       const origin = start.current;
       const touch = event.touches[0];
-      if (!origin?.atTop || event.touches.length !== 1 || window.scrollY > 1) return;
+      if (!origin || event.touches.length !== 1) return;
+      const x = touch.clientX - origin.x;
       const y = touch.clientY - origin.y;
-      if (event.cancelable && y >= 8 && y > Math.abs(touch.clientX - origin.x) * 1.5) event.preventDefault();
+      if (canSwipe.current && Math.abs(x) >= 8 && Math.abs(x) > Math.abs(y) * 1.3) {
+        const offset = Math.max(-88, Math.min(88, x * .65));
+        element!.setAttribute('data-dragging', '');
+        element!.style.setProperty('--listing-drag', `${offset}px`);
+        element!.style.setProperty('--listing-tilt', `${offset / 14}deg`);
+      }
+      if (origin.atTop && window.scrollY <= 1 && event.cancelable && y >= 8 && y > Math.abs(x) * 1.5) {
+        event.preventDefault();
+      }
     }
     element.addEventListener('touchmove', handleMove, { passive: false });
     cleanup.current = () => element.removeEventListener('touchmove', handleMove);
@@ -26,14 +44,17 @@ export function useScreenGesture({ refresh, swipe }: {
     onTouchStart(event: TouchEvent<HTMLElement>) {
       const touch = event.touches[0];
       ignoreClickUntil.current = 0;
+      canSwipe.current = !!swipe;
+      resetDrag();
       start.current = event.touches.length === 1 &&
         !(event.target instanceof Element && event.target.closest('dialog, input, select, textarea'))
         ? { x: touch.clientX, y: touch.clientY, atTop: window.scrollY <= 1 } : null;
     },
-    onTouchCancel() { start.current = null; },
+    onTouchCancel() { start.current = null; resetDrag(); },
     onTouchEnd(event: TouchEvent<HTMLElement>) {
       const origin = start.current;
       start.current = null;
+      resetDrag();
       const touch = event.changedTouches[0];
       if (!origin || !touch || event.touches.length || event.changedTouches.length !== 1) return;
       const x = touch.clientX - origin.x;

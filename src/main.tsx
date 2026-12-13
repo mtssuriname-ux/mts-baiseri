@@ -587,7 +587,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   if (open) return <section className="screen-enter listing-detail" data-screen-refresh
     {...detailGesture}>
     <Breadcrumb trail={detailTrail} />
-    <div key={open.id} className="listing-slide" data-direction={direction}>
+    <div key={open.id} className="listing-slide" data-direction={direction}
+      onAnimationEnd={event => { if (event.animationName === 'listing-swipe') setDirection(undefined); }}>
     {refreshing && <p role="status">Advertentie vernieuwen…</p>}
     <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
       headingRef={detailHeading} mine={mine}>
