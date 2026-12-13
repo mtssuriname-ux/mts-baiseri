@@ -15,7 +15,7 @@ export function ListingReport({ listingId, userId, onSignIn }: {
     <Flag aria-hidden /> Meld advertentie
   </button>;
 
-  return <form className="offer-form" onSubmit={async event => {
+  return <form data-guide="report" className="offer-form" onSubmit={async event => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     setBusy(true);

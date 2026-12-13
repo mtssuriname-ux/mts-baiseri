@@ -1,0 +1,122 @@
+import { useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X, MousePointer2, BookOpen } from 'lucide-react';
+import source from '../SERI.md?raw';
+import { Mascot } from './Mascot';
+import './guide.css';
+
+const tips = [
+  'Ik ben Seri! Bekijk wat mensen zoeken. Misschien heb jij het al in huis.',
+  'Een foto bij daglicht laat de kleur van je spullen beter zien.',
+  'Zet de maten erbij. Zo weten kopers meteen of het past.',
+  'Goed bezig! Kijk eens welke spullen je al maanden niet gebruikt.',
+  'Nog niks gevonden? Bewaar je zoekvraag en ik laat je weten als er een match is.',
+];
+
+const topics = source.split(/^## /m).slice(1).map(block => {
+  const [heading, ...lines] = block.trim().split(/\r?\n/);
+  const [, title, id] = heading.match(/^(.+) <!-- ([\w-]+) -->$/)!;
+  return { id, title, steps: lines.map(line => line.replace(/^\d+\. /, '')) };
+});
+
+// Only point to visible controls. Never trigger a transaction or submit a form.
+const targets: Record<string, string[]> = {
+  home: ['.home-action.buy', '.home-action.sell', '.opportunities'],
+  search: ['.feed-search input', '.feed-filters summary'],
+  filters: ['.feed-filter-fields select', '.feed-filter-fields label:nth-child(2) select'],
+  listing: ['.listing-image', '.listing-favorite', '.listing-contact button'],
+  example: ['.listing-image'], photo: ['[aria-label="Inzoomen"]','[aria-label="Foto sluiten"]'],
+  sell: ['.photo-actions label', 'form .primary', 'form .centered'],
+  details: ['.seller-fields input', '.seller-fields select', '.price-input input'],
+  publish: ['.seller-extra select', '.price-input input', 'form .primary'],
+  manage: ['.listing-manage-row .primary', '.listing-actions > .secondary', '.listing-actions > .secondary + .secondary', '.listing-trash'],
+  edit: ['.photo-actions label', '.seller-extra select', 'form .primary'],
+  delete: ['.delete-dialog-actions .secondary', '.delete-confirm'],
+  login: ['input[name=email]', 'form .centered'], register: ['input[name=name]', 'form .primary', 'form .centered'],
+  profile: ['.profile-edit','.profile-links button'], 'profile-edit': ['form input','form select'],
+  mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
+  requests: ['.listing-list li .primary', '.listing-actions .secondary'],
+  chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)'],
+  matches: ['.match-notice, .alert-tabs + button'], opportunities: ['li h2','li .primary','li .text-button'],
+  push: ['.push-settings input', '.push-settings .primary', '.push-settings .secondary'],
+  report: ['.offer-form select','.offer-form textarea','.offer-form .primary'],
+  chat: ['.chat-composer textarea', '.offer-actions button'], offer: ['.offer-form input','.offer-form .primary'],
+  saved: ['.saved-entry button'], moderation: ['article', '.offer-actions .secondary', '.offer-actions .primary'],
+};
+
+function currentTopic() {
+  const markers = Array.from(document.querySelectorAll<HTMLElement>('main [data-guide], main details.feed-filters[open]'));
+  const active = markers.reverse().find(el => !el.closest('[hidden]') && el.getClientRects().length);
+  return active?.matches('details') ? 'filters' : active?.dataset.guide ?? 'home';
+}
+
+export function Guide({ screen, moderator = false }: { screen?: string; moderator?: boolean }) {
+  const heading = useId();
+  const [tip,setTip] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [start, setStart] = useState('');
+  const [topic, setTopic] = useState('');
+  const [query, setQuery] = useState('');
+  const entry = topics.find(item => item.id === topic);
+  const available = topics.filter(item => (item.id !== 'moderation' || moderator || start === 'moderation') &&
+    [item.title,...item.steps].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  function choose(id: string) {
+    setTopic(id);
+    setQuery('');
+    requestAnimationFrame(() => {
+      dialog.current?.scrollTo(0,0);
+      dialog.current?.querySelector<HTMLElement>(id ? 'h2' : 'input')?.focus();
+    });
+  }
+  function find(index: number) {
+    const selector = targets[topic]?.[index];
+    if (topic !== start || !selector) return;
+    const root = trigger.current?.closest('dialog') ?? document.querySelector('main');
+    return Array.from(root?.querySelectorAll<HTMLElement>(selector) ?? []).find(el =>
+      el.getClientRects().length && !el.closest('[hidden]') && !el.matches(':disabled'));
+  }
+  function point(el: HTMLElement) {
+    dialog.current?.close();
+    if (!el.isConnected) return;
+    el.scrollIntoView({block:'center', inline:'nearest'});
+    el.classList.add('seri-point');
+    window.setTimeout(() => el.classList.remove('seri-point'), 3500);
+  }
+  return <>
+    <button type="button" ref={trigger} className="seri-help" aria-label="Vraag Seri om hulp" aria-haspopup="dialog"
+      onClick={() => {
+        const id = screen ?? currentTopic();
+        setTip(i => (i+1)%tips.length);
+        setStart(id);
+        choose(id);
+        dialog.current?.showModal();
+      }}><Mascot mood="tip"/><span aria-hidden="true">?</span></button>
+    {createPortal(<dialog ref={dialog} className="seri-guide" aria-labelledby={heading}
+      onCancel={e => e.stopPropagation()}
+      onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      <div>
+        <header><Mascot mood="happy"/><strong>Seri helpt je</strong>
+          <button aria-label="Sluit uitleg" onClick={() => dialog.current?.close()}><X/></button>
+        </header>
+        <section>
+          <h2 tabIndex={-1} id={heading}>{entry?.title ?? 'Alle onderwerpen'}</h2>
+          {entry ? <ol>{entry.steps.map((step,i) => {
+            const el = find(i);
+            return <li key={step}>{step}{el && <button onClick={() => point(el)}><MousePointer2 size={16}/>Laat zien</button>}</li>;
+          })}</ol> : <>
+            <input type="search" aria-label="Zoek in de uitleg" placeholder="Bijvoorbeeld bieden" value={query} onChange={e => setQuery(e.target.value)}/>
+            {!available.length && <p>Geen uitleg gevonden. Probeer één woord, zoals bod.</p>}
+            {available.map(item => <button className="guide-row" key={item.id} onClick={() => choose(item.id)}>{item.title}</button>)}
+          </>}
+          {topic === 'home' && <p className="guide-tip">{tips[tip]}</p>}
+        </section>
+        <footer>
+          {topic !== start && <button onClick={() => choose(start)}>Dit scherm</button>}
+          {entry && <button onClick={() => choose('')}><BookOpen size={18}/>Alle onderwerpen</button>}
+          <button onClick={() => dialog.current?.close()}>Klaar</button>
+        </footer>
+      </div>
+    </dialog>, document.body)}
+  </>;
+}

@@ -1,3 +1,4 @@
+import { Guide } from './Guide';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus, X } from 'lucide-react';
 
@@ -43,6 +44,7 @@ export function ListingPhoto({ src, title, carousel, favorite }: {
     <dialog ref={dialog} className="listing-photo-dialog" aria-label={`Foto van ${title}`}
       onClose={() => opener.current?.focus()}>
       <div className="photo-viewer-controls">
+        <Guide screen="photo"/>
         <button type="button" aria-label="Uitzoomen" disabled={level === 0} onClick={() => setLevel(value => value - 1)}><Minus aria-hidden /></button>
         <span aria-live="polite">{Math.round(scale * 100)}%</span>
         <button type="button" aria-label="Inzoomen" disabled={level === levels.length - 1} onClick={() => setLevel(value => value + 1)}><Plus aria-hidden /></button>
