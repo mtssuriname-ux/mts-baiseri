@@ -46,7 +46,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
   }
 
   return <div className="request-offer">
-    <p>Bewaar je zoekvraag voor 30 dagen. Bekijk passende advertenties bij Meldingen.</p>
+    <p>Je zoekvraag is 30 dagen openbaar bij Verkoopkansen. Laat je naam, adres en contactgegevens weg. Bekijk matches bij Meldingen.</p>
     <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>
     <button className="secondary" disabled={busy} onClick={() => void save()}>{busy ? 'Opslaan…' : 'Laat het me weten'}</button>
     {error && <p className="error" role="alert">{error}</p>}

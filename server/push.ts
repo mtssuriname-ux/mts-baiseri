@@ -1,3 +1,4 @@
+import { cleanPhotos } from './accounts.js';
 import { timingSafeEqual } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
@@ -89,6 +90,8 @@ export async function pushCron(request: Request, sql: Sql) {
     return json({ message: 'Niet toegestaan.' }, 401);
   }
   if (request.method !== 'GET') return json({ message: 'Ongeldige aanvraag.' }, 405);
+  await sql`DELETE FROM public.account_throttle WHERE latest < now() - interval '1 day'`;
+  await cleanPhotos(sql).catch(() => console.error("Photo cleanup will retry"));
   for (let batch = 0; batch < 4; batch++) await drain(sql);
   await sql`DELETE FROM public.push_queue WHERE created_at < now() - interval '14 days'`;
   return json({ ok: true });

@@ -14,7 +14,7 @@ for (const block of read('SERI.md').split(/^## /m).slice(1)) {
   ids.add(id);
 }
 for (const id of [...pages.filter(p => p !== 'notifications'), ...tabs,
-  'login','register','filters','listing','example','manage','delete','seller','photo',
+  'login','register','recovery','close-account','filters','listing','example','manage','delete','seller','photo',
   'report','details','publish','edit','offer','chat']) {
   assert(ids.has(id), 'Missing Seri guide for ' + id);
 }

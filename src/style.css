@@ -949,3 +949,9 @@ textarea {
 .verify-contact { display:grid; gap:10px; min-width:0; margin:0; }
 .verify-contact + .verify-contact { border-top:1px solid #bfd6c9; padding-top:12px; }
 .verify-contact input { min-width:0; width:100%; }
+.account-info { margin-block:18px; border-block:1px solid var(--surface-border); }
+.account-info summary { cursor:pointer; padding:13px 0; color:var(--green); font-weight:700; }
+.account-info details+details { border-top:1px solid var(--surface-border); }
+.account-info p { font-size:.94rem; }
+button.account-remove { color:#922a26; display:block; }
+button.account-confirm { background:#922a26; border-color:#922a26; }

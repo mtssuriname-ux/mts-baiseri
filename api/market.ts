@@ -1,3 +1,4 @@
+import { accounts } from '../server/accounts.js';
 import { verification } from '../server/verification.js';
 import { capacity, full } from '../server/capacity.js';
 import { moderation } from '../server/moderation.js';
@@ -155,6 +156,7 @@ export default {
       const url = new URL(request.url);
       if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return fail('Ongeldige aanvraag.', 403);
       const action = url.searchParams.get('action');
+      if (action && ['forgot','reset-password','delete-account'].includes(action)) return await accounts(request,action,database());
       if (action === 'verification') return await verification(request, database());
       if (action === 'slots' || action === 'slot-requests') return await capacity(request, database(), action === 'slot-requests');
       if (action && ['session', 'register', 'login', 'logout'].includes(action)) return await auth(request, action);

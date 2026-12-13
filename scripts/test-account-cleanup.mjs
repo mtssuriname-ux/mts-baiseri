@@ -1,0 +1,30 @@
+import {PGlite} from '@electric-sql/pglite'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+const db=new PGlite()
+await db.exec('create schema neon_auth;create table neon_auth."user"(id uuid primary key,email text,"emailVerified" boolean,name text);create table neon_auth.session(owner uuid references neon_auth."user" on delete cascade);')
+for(const f of fs.readdirSync('migrations').sort()){
+ if(!f.endsWith('.sql'))continue
+ try{await db.exec('begin;'+fs.readFileSync('migrations/'+f,'utf8')+'\n;commit;')}catch(e){throw new Error(f+': '+e.message)}
+}
+const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222'
+await db.exec(`insert into neon_auth."user" values ('${a}','a@example.com',false,'A'),('${b}','b@example.com',false,'B');
+insert into neon_auth.session values ('${a}'),('${b}');
+insert into public.market_moderators values('${b}');
+insert into public.listings(id,owner_id,title,category,subcategory,price,negotiable,condition,district,payment,photo_path)
+select id,id::text,'Fiets','Wonen','',20,true,'Nieuw','Wanica','Contant','listings/'||id::text||'.webp' from neon_auth."user";
+insert into public.listing_conversations(listing_id,buyer_id,seller_id) values ('${a}','${b}','${a}'),('${b}','${a}','${b}');
+insert into public.listing_messages(id,conversation_id,sender_id,body) select gen_random_uuid(),id,buyer_id,'hello' from public.listing_conversations;
+insert into public.search_requests(owner_id,query) values ('${a}','Fiets'),('${b}','Fiets');
+insert into public.saved_sellers(user_id,seller_id,listing_id) values ('${b}','${a}','${a}');
+insert into public.listing_viewers values ('${a}','test');`)
+const val=async s=>Object.values((await db.query(s)).rows[0])[0]
+assert.equal(await val(`select erase_market_account('${b}','b@example.com')`),false)
+assert.equal(await val(`select erase_market_account('${a}','wrong@example.com')`),false)
+assert.equal(await val(`select erase_market_account('${a}','a@example.com')`),true)
+for(const table of ['listings','search_requests','neon_auth.session','neon_auth."user"','photo_cleanup'])assert.equal(await val('select count(*) from '+table),1)
+for(const table of ['listing_conversations','listing_messages','saved_sellers','listing_viewers'])assert.equal(await val('select count(*) from '+table),0)
+for(const q of ['x@example.com','+597 123-4567','1234567','ｗｗｗ.example.com','wa.me/123'])assert.equal(await val("select safe_market_query('"+q+"')"),false)
+assert.equal(await val("select safe_market_query('Toyota Tercel 1999')"),true)
+await db.close()
+console.log('isolated deletion and query tests passed')

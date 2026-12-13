@@ -11,7 +11,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld fiets. Tik op het vergrootglas.
 2. Open Meer filters en kies een categorie of collectie, bijvoorbeeld Onder SRD 500.
-3. Tik op een artikel voor de details. Zie je Laat het me weten? Daarmee bewaar je een zoekvraag na het inloggen.
+3. Tik op een artikel voor de details. Zie je Laat het me weten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Kies een categorie om alleen relevante artikelen te zien.
@@ -104,10 +104,11 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Vul je e-mailadres en wachtwoord in. Tik op Log in.
 2. Nieuw bij BaiSeri? Tik op Maak een account.
 3. Je kunt ook zonder account via Home advertenties bekijken.
+4. Geen toegang? Kies Wachtwoord vergeten? om een herstelcode per e-mail te ontvangen. Onder het formulier staan Privacy bij BaiSeri en Gebruiksvoorwaarden.
 
 ## Account aanmaken <!-- register -->
 1. Vul je echte naam en e-mailadres in. Gebruik geen cijfers, links of gebruikersnaam als naam. Kies een uniek wachtwoord van minstens acht tekens.
-2. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
+2. Lees de privacyinformatie en voorwaarden onderaan. Vink het vakje aan als je akkoord gaat. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
 3. Al geregistreerd? Kies Ik heb al een account.
 
 ## Profiel · Wat wil je beheren? <!-- profile -->
@@ -116,6 +117,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Beheer je zoekvragen via Mijn zoekvragen. Kies Pushmeldingen voor meldingen op dit apparaat.
 4. Kies Stuur code per e-mail bij Account bevestigen. Vul de code uit je eigen e-mail in en tik op Code bevestigen voor 50 extra plaatsen. Kijk ook bij spam. Je kunt na een minuut een nieuwe code aanvragen. Deel de code nooit.
 5. Zie je WhatsApp-nummer in Suriname? Vul je nummer met +597 in. Kies Stuur code via WhatsApp en daarna Code bevestigen. Eén nummer kan maar aan één account gekoppeld zijn.
+6. Onderaan vind je Privacy bij BaiSeri en Gebruiksvoorwaarden. Kies Account verwijderen als je definitief wilt stoppen.
 
 ## Profiel bewerken <!-- profile-edit -->
 1. Gebruik je eigen naam. Die wordt openbaar. Laat links en telefoonnummers weg.
@@ -146,3 +148,13 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Kies Advertentie verbergen als de advertentie uit het aanbod moet verdwijnen.
 4. Bij Open staan ook aanvragen voor meer plaatsen. Controleer de verkoper en kies Afwijzen of 50 plaatsen toevoegen.
 5. Automatische controle wijst op verdachte tekst. Lees de advertentie en de reden. Handel de melding af als de tekst onschuldig is.
+
+## Wachtwoord vergeten <!-- recovery -->
+1. Vul het e-mailadres van je account in en kies Stuur herstelcode.
+2. Gebruik de code uit je e-mail. Controleer ook je spammap. Deel de code nooit.
+3. Vul je nieuwe wachtwoord twee keer in en kies Wachtwoord wijzigen. Log daarna opnieuw in op je apparaten.
+
+## Account verwijderen <!-- close-account -->
+1. Rond afspraken af. Ook de andere deelnemer verliest jullie gesprek. Wil je alleen uitloggen? Kies Annuleren.
+2. Vul je huidige wachtwoord in en typ VERWIJDEREN. Een beheerder moet eerst de rol overdragen.
+3. Kies Definitief verwijderen. Je account en gekoppelde gegevens worden verwijderd en je keert terug naar Home. Foto's worden apart opgeruimd.
