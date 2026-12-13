@@ -100,10 +100,10 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
     </div>
     <div className="feed-post-body">
       <button type="button" ref={cardRef} className="feed-open" aria-label={`Bekijk ${item.title}`} onClick={() => open(item)}>
-        <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b>{grid && <small>{item.district} · {item.condition}</small>}{item.test && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
+        <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b>{grid && <small>{item.district} · {item.condition}</small>}{(item.demo || item.test) && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
         <ArrowUpRight aria-hidden />
       </button>
-      {!grid && !item.test && (!userId || state && !state.own) && <div className="feed-post-actions">
+      {!grid && !item.test && !item.demo && (!userId || state && !state.own) && <div className="feed-post-actions">
         <button type="button" className="secondary" onClick={() => open(item, 'message')}><MessageCircle aria-hidden /> Bericht</button>
         <button type="button" className="primary" onClick={() => open(item, 'offer')}><Tag aria-hidden /> Doe een bod</button>
       </div>}

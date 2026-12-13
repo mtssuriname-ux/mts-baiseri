@@ -855,11 +855,6 @@ textarea {
 .search-grid .feed-heart { bottom: .3rem; right: .3rem; }
 .search-grid .feed-open small { font-size: .77rem; color: #42574c; }
 .discovery-more { display: grid; justify-items: center; padding-top: .6rem; }
-.discovery-modes { margin-block: .35rem 1rem; }
-.discovery-modes button { flex: 1 1 auto; }
-.discovery-demo-note { color: #553900; background: #fff4d8; border-radius: 10px; padding: .55rem .75rem; }
-.discovery-demo-link { margin-top: .45rem; padding-inline: .25rem; }
-.discovery-demo-link svg { width: 20px; height: 20px; flex: none; }
 .fixture-label { width: fit-content; border-radius: 6px; padding: .05rem .35rem; background: #fff1c8; color: #553900; font-weight: 700; }
 @media (min-width: 560px) {
   .search-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

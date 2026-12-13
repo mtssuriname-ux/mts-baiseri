@@ -18,12 +18,17 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
   if (demo && (test || !['recent', 'deals'].includes(sort))) {
     return privateJson({ message: 'Dit filter is niet beschikbaar voor voorbeeldadvertenties.' }, 400);
   }
-  const isPrivate = test || action === 'discovery-test-access' || sort === 'personal';
+  const mine = action === 'mine-page';
+  if (demo && (test || mine || !['recent', 'deals'].includes(sort))) {
+    return privateJson({ message: 'Ongeldig filter.' }, 400);
+  }
+  const isPrivate = mine || test || action === 'discovery-test-access' || sort === 'personal';
   const user = isPrivate ? await currentUser(request) : null;
   if (isPrivate && !user) return privateJson({ message: 'Log in om deze advertenties te bekijken.' }, 401);
+  if (mine && (test || sort !== 'recent')) return privateJson({ message: 'Ongeldig filter.' }, 400);
   if (action === 'discovery-test-access') {
     const [row] = await sql`SELECT EXISTS (
-      SELECT 1 FROM public.discovery_test_listings WHERE owner_id = ${user!.id}
+      SELECT 1 FROM public.discovery_test_listings WHERE owner_id = ${user!.id} AND NOT public_demo
     ) AS available`;
     return privateJson(row);
   }
@@ -56,17 +61,17 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
   const source = test || demo ? sql`
     SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, description,
       'active' AS status, NULL AS seller_name, created_at, TRUE AS test, ${demo}::boolean AS demo, photo_key
-    FROM public.discovery_test_listings
-    WHERE ${demo ? sql`public_demo` : sql`owner_id = ${user!.id}`}
+    FROM public.discovery_test_listings fixture
+    WHERE ${demo ? sql`public_demo AND NOT EXISTS (SELECT 1 FROM public.listings WHERE id = fixture.id)` : sql`owner_id = ${user!.id} AND NOT public_demo`}
   ` : sql`
-    SELECT current_listings.*, l.created_at, FALSE AS test, FALSE AS demo, NULL AS photo_key
+    SELECT current_listings.*, l.created_at, FALSE AS test, NULL AS photo_key
     FROM public.listings l JOIN (${listingWithSeller(sql)}) current_listings USING (id)
-    WHERE l.status = 'active'
+    WHERE ${mine ? sql`l.owner_id = ${user!.id} AND l.status <> 'removed'` : sql`l.status = 'active'`}
   `;
   const ranking = sort === 'popular' ? sql`(
     SELECT count(*)::int FROM public.saved_listings s
     WHERE s.listing_id = l.id AND s.saved_at >= now() - interval '30 days'
-  )` : sql`0`;
+  )` : mine ? sql`0` : sql`CASE WHEN l.demo THEN 0 ELSE 1 END`;
   const interest = sort === 'personal' ? sql`AND EXISTS (
     SELECT 1 FROM public.saved_listings s JOIN public.listings saved ON saved.id = s.listing_id
     WHERE s.user_id = ${user!.id} AND saved.category = l.category AND saved.id <> l.id
