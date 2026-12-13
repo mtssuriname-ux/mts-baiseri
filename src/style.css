@@ -40,7 +40,7 @@ p { margin: 12px 0; }
 .opportunities { background: var(--yellow); color: #10251c; padding: 17px 18px; margin-top: 22px; border: 0; }
 .opportunities svg { color: var(--green); width: 38px; height: 38px; }
 .opportunities strong { font-size: 1.28rem; margin-bottom: 4px; }
-.opportunities span span { color: #10432f; text-decoration: underline; font-weight: 700; }
+.opportunities span span { color: #10432f; }
 .bottom { position: sticky; bottom: 0; z-index: 1; background: var(--nav-green); border-top: 1px solid #22664d; padding: 4px 2px max(4px, env(safe-area-inset-bottom)); }
 .bottom > div { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
 .bottom button { display: flex; flex-direction: column; align-items: center; justify-content: center; background: none; border: 0; border-bottom: 4px solid transparent; color: var(--cream); gap: 4px; padding: 5px 0; min-height: 65px; font-size: .8rem; overflow-wrap: anywhere; }
@@ -119,6 +119,7 @@ legend { font-weight: 700; }
 }
 .opportunities {
   background: linear-gradient(125deg, #ffda78, var(--yellow));
+  border-inline-start: 5px solid #a12839;
 }
 @media (hover: hover) {
   .home-action.sell:hover, .secondary:hover { background-color: #eaf5ec; }
@@ -777,7 +778,31 @@ textarea {
 .delete-confirm { background: #a12520; color: white; border: 2px solid #a12520; font-weight: 700; }
 
 .discovery-intro { margin: -10px 0 18px; color: #365344; }
-.discovery-home { display: grid; gap: 21px; margin-block: 26px 12px; min-width: 0; }
+.discovery-home { display: grid; gap: .8rem; margin-block: 26px 12px; min-width: 0; }
+.discovery-home > :is(.discovery-shelf, .discovery-categories) {
+  min-width: 0;
+  padding: .65rem clamp(.65rem, 3vw, 1rem) .75rem;
+  border-top: 2px solid #c9d8cb;
+  border-radius: 0 0 14px 14px;
+  background: #f5f8f2;
+}
+.discovery-home > :is(.discovery-shelf, .discovery-categories):nth-child(n+3) { background: #edf3eb; }
+.discovery-home > .discovery-shelf:nth-child(n+5) { background: #e4eee4; }
+.discovery-shelf .discovery-heading { margin-bottom: .35rem; }
+.discovery-shelf[data-shelf="deals"] h2 {
+  padding: .3rem .55rem;
+  border-radius: 8px;
+  background: #f8dee1;
+  color: #841d32;
+}
+.discovery-shelf[data-shelf="deals"] h2 svg { color: currentColor; }
+.opportunity-intro {
+  margin-block: .65rem 1rem;
+  padding: .65rem .85rem;
+  border-inline-start: 4px solid #a12839;
+  background: #fbeced;
+  border-radius: 0 8px 8px 0;
+}
 .discovery-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: .5rem; }
 .discovery-heading h2 { display: flex; align-items: center; gap: .45rem; font-size: clamp(1.18rem, 4vw, 1.48rem); }
 .discovery-heading h2 svg, .discovery-heading button svg { width: 1em; height: 1em; flex: none; color: var(--green); }

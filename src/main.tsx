@@ -828,7 +828,7 @@ function App() {
           <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
-          <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Mensen zoeken wat jij misschien hebt.</span></span></button>
+          <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verdien met Verkoopkansen</strong><span>Bekijk wat kopers zoeken. Vind het voor ze en verkoop het.</span></span></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} userId={user?.id}
