@@ -192,14 +192,14 @@ type SavedCollection = {
   sellers: (SellerSummary & { id: string })[];
 };
 
-function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, allowReport, children }: {
+function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, children }: {
   listing: Listing;
   userId?: string;
   onSignIn?: () => void;
   carousel?: Parameters<typeof ListingPhoto>[0]['carousel'];
   headingRef: Ref<HTMLHeadingElement>;
-  allowReport: boolean;
-  children: ReactNode;
+  mine: boolean;
+  children: (canContact: boolean) => ReactNode;
 }) {
   const { id, title, status } = listing;
   const [state, setState] = useState<SavedState>();
@@ -257,6 +257,9 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, allowRe
     }
   }
 
+  const canContact = !mine && status === 'active' && !listing.test && !listing.demo &&
+    (userId ? state?.own === false : !!onSignIn);
+
   const favorite = (!listing.test && status === 'active' && !state?.own && (userId ? !!state : !!onSignIn)) ? <button
     className="listing-favorite"
     type="button"
@@ -284,8 +287,8 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, allowRe
         </span>}
       </div>
     </div>
-    {children}
-    {status === 'active' && !listing.demo && !listing.test && allowReport && (userId || onSignIn) && !state?.own &&
+    {children(canContact)}
+    {canContact &&
       <ListingReport listingId={id} userId={userId} onSignIn={onSignIn} />}
     {status === 'active' && !listing.test && <SellerCard seller={seller ?? { seller_name: listing.seller_name ?? null }}
       actions={state && !state.own && <button type="button" className="secondary" disabled={busy} aria-pressed={state.seller}
@@ -544,8 +547,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   if (open) return <section className="screen-enter listing-detail">
     <Breadcrumb trail={detailTrail} />
     <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
-      headingRef={detailHeading} allowReport={!mine}>
-    {!mine && !open.test && !open.demo && <div className="listing-contact">
+      headingRef={detailHeading} mine={mine}>
+    {canContact => <>
+    {canContact && <div className="listing-contact">
       {[false, true].map(startOffer => {
         const Icon = startOffer ? Tag : MessageCircle;
         return <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
@@ -555,7 +559,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         }}><Icon aria-hidden /> {startOffer ? 'Doe een bod' : 'Stuur bericht'}</button>;
       })}
     </div>}
-    {!mine && !open.demo && chatListing?.id === open.id && userId &&
+    {canContact && chatListing?.id === open.id && userId &&
       <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer}
         sellerName={open.seller_name ?? undefined} onClose={() => setChatListing(undefined)} />}
     <section className="listing-facts">
@@ -571,6 +575,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>)}</dl>
     </section>
     {open.description && <section className="listing-copy"><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
+    </>}
     </ListingMedia>
     {notice && <p role="status">{notice}</p>}
     {mine && <ListingActions listing={open} onEdit={() => {
