@@ -1,42 +1,57 @@
 import { useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
 import { ArrowUpRight, Heart, MapPin, MessageCircle, Tag, UserRound } from 'lucide-react';
-import { call, endpoint, errorText, post } from './client';
+import { call, errorText, post } from './client';
+import { listingPhoto } from './Discovery';
 import type { Listing } from './catalog';
 
 type FeedState = { id: string; own: boolean; saved: boolean };
 export type FeedAction = 'message' | 'offer';
 
-export function SearchFeed({ items, userId, signIn, open, selected, selectedRef }: {
+export function SearchFeed({ items, userId, signIn, open, selected, selectedRef, grid }: {
   items: Listing[]; userId?: string; signIn?: () => void; open: (item: Listing, action?: FeedAction) => void;
-  selected: string | null; selectedRef: Ref<HTMLButtonElement>;
+  selected: string | null; selectedRef: Ref<HTMLButtonElement>; grid: boolean;
 }) {
-  const [states, setStates] = useState<FeedState[]>([]);
-  const ids = items.map(item => item.id).join(',');
+  const [states, setStates] = useState<Record<string, FeedState>>({});
+  const known = useRef(new Set<string>());
+  const ids = items.filter(item => !item.test).map(item => item.id).join(',');
 
   useEffect(() => {
-    if (!userId) return;
+    known.current.clear();
+    setStates({});
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !ids) return;
     const controller = new AbortController();
-    call<FeedState[]>('feed-state', { signal: controller.signal }, { ids })
-      .then(setStates).catch(() => {});
+    const unknown = ids.split(',').filter(id => !known.current.has(id));
+    for (let start = 0; start < unknown.length; start += 24) {
+      const batch = unknown.slice(start, start + 24);
+      call<FeedState[]>('feed-state', { signal: controller.signal }, { ids: batch.join(',') })
+        .then(results => {
+          if (controller.signal.aborted) return;
+          batch.forEach(id => known.current.add(id));
+          setStates(current => ({ ...current, ...Object.fromEntries(results.map(state => [state.id, state])) }));
+        }).catch(() => {});
+    }
     return () => controller.abort();
   }, [ids, userId]);
 
-  return <ul className="search-feed results-enter">{items.map(item => <li key={item.id}>
+  return <ul className={grid ? "search-feed search-grid results-enter" : "search-feed results-enter"}>{items.map(item => <li key={item.id}>
     <FeedPost key={userId ?? 'guest'} item={item} userId={userId} signIn={signIn} open={open}
-      state={states.find(state => state.id === item.id)} cardRef={selected === item.id ? selectedRef : undefined} />
+      grid={grid} state={states[item.id]} cardRef={selected === item.id ? selectedRef : undefined} />
   </li>)}</ul>;
 }
 
-function FeedPost({ item, userId, state, signIn, open, cardRef }: {
+function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
   item: Listing; userId?: string; state?: FeedState; signIn?: () => void;
-  open: (item: Listing, action?: FeedAction) => void; cardRef?: Ref<HTMLButtonElement>;
+  open: (item: Listing, action?: FeedAction) => void; cardRef?: Ref<HTMLButtonElement>; grid: boolean;
 }) {
   const tap = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [override, setOverride] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const saved = override ?? state?.saved ?? false;
-  const favoriteAvailable = !userId || !!(state && !state.own);
+  const favoriteAvailable = !item.test && (!userId || !!(state && !state.own));
 
   useEffect(() => () => { if (tap.current) clearTimeout(tap.current); }, []);
 
@@ -70,13 +85,13 @@ function FeedPost({ item, userId, state, signIn, open, cardRef }: {
   }
 
   return <article className="feed-post" aria-label={item.title}>
-    <div className="feed-post-meta">
+    {!grid && <div className="feed-post-meta">
       <div className="feed-seller"><UserRound aria-hidden /><strong>{item.seller_name || 'Verkoper'}</strong></div>
       <span><MapPin aria-hidden />{item.district}</span><span>{item.condition}</span>
-    </div>
+    </div>}
     <div className="feed-post-media">
       <button type="button" className="feed-photo" aria-label={`Open ${item.title}`} onClick={photoClick}>
-        <img src={endpoint('photo', { id: item.id })} alt={item.title} loading="lazy" draggable={false} />
+        <img src={listingPhoto(item)} alt={item.title} loading="lazy" decoding="async" draggable={false} />
       </button>
       {favoriteAvailable && <button className="listing-favorite feed-heart" type="button"
         aria-label={`Favoriet: ${item.title}`} aria-pressed={saved} disabled={busy} onClick={() => void favorite(!saved)}>
@@ -85,10 +100,10 @@ function FeedPost({ item, userId, state, signIn, open, cardRef }: {
     </div>
     <div className="feed-post-body">
       <button type="button" ref={cardRef} className="feed-open" aria-label={`Bekijk ${item.title}`} onClick={() => open(item)}>
-        <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b></span>
+        <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b>{grid && <small>{item.district} · {item.condition}</small>}{item.test && <small className="fixture-label">Testadvertentie</small>}</span>
         <ArrowUpRight aria-hidden />
       </button>
-      {(!userId || state && !state.own) && <div className="feed-post-actions">
+      {!grid && !item.test && (!userId || state && !state.own) && <div className="feed-post-actions">
         <button type="button" className="secondary" onClick={() => open(item, 'message')}><MessageCircle aria-hidden /> Bericht</button>
         <button type="button" className="primary" onClick={() => open(item, 'offer')}><Tag aria-hidden /> Doe een bod</button>
       </div>}

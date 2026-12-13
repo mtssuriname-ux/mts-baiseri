@@ -52,3 +52,13 @@ Apply migration 006 before deploying. The feed shows active buyer requests witho
 Apply migration 007 and configure PUSH_PUBLIC_KEY, PUSH_PRIVATE_KEY and CRON_SECRET as production variables before deploying. Keep the VAPID key pair stable across releases. Profile display name and district are private marketplace settings. The account email remains managed by Neon Auth.
 
 Phone delivery uses Web Push through the web app, with explicit consent and device-specific preferences. The UI offers buyer matches, seller opportunities by category, and a test notification. The service worker only handles push and click navigation. Immediate sends drain a bounded queue after marketplace actions. The daily Vercel cron retries queued work and prunes old records. The native Android package does not ship native push in this release.
+
+### Discovery · v0.8.0-beta.1
+
+Apply migration 010 before enabling the account-only test catalogue. Discovery ranks popular listings by favorites from the last 30 days and uses saved listing categories for recommendations. Fixtures live in `public.discovery_test_listings`. The API filters them by the signed-in account, and the public listing, chat, push and seller workflows continue to use the marketplace tables.
+
+Use `node scripts/discovery-fixtures.mjs seed <account-uuid>` with the environment-specific `DATABASE_URL` after verifying the account. **Ontdek → Testadvertenties bekijken** appears for an account with test rows. The `clear` operation removes only this seed batch for the specified account. The seed uses 16 generated sample photos shared across the 1,000 listings.
+
+The Android release uses `com.mtssuriname.baiseri`, version code 5, and the web package version as its Android version name. This starts a new install line because the earlier beta signing key is unavailable. Subsequent releases must keep the same app ID and certificate and increase the version code.
+
+Build the web assets, sync Capacitor, then run `./gradlew :app:assembleRelease -PbaiseriSignedRelease` in `android`. Supply the release PKCS#12 file and password as `BAISERI_ANDROID_KEYSTORE` and `BAISERI_ANDROID_STORE_PASSWORD`. Gradle checks the public SHA-256 signing fingerprint before using the keystore. Keep the keystore and passphrase in the owner's encrypted recovery backup and provision them as protected CI secrets when automating builds.

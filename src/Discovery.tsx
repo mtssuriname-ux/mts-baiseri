@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react';
+import { ArrowRight, CarFront, Clock3, Flame, Heart, House, MapPin, Package, Shirt, Smartphone, Sparkles, Wallet } from 'lucide-react';
+import { initialDiscovery, type DiscoveryFilters, type DiscoveryPage, type Listing } from './catalog';
+import { call, endpoint } from './client';
+
+export const categoryShortcuts = [
+  { category: 'Elektronica', label: 'Elektronica', Icon: Smartphone },
+  { category: 'Voertuigen en onderdelen', label: "Auto’s", Icon: CarFront },
+  { category: 'Wonen', label: 'Wonen', Icon: House },
+  { category: 'Kleding en mode', label: 'Kleding', Icon: Shirt },
+];
+
+export function listingPhoto(item: Listing) {
+  return item.test ? `/test-photos/${item.photo_key}.webp` : endpoint('photo', { id: item.id });
+}
+
+const historyKey = (userId?: string) => `baiseri-viewed-${userId ?? 'guest'}`;
+function viewed(userId?: string): Listing[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(historyKey(userId)) ?? '[]');
+    return Array.isArray(value) ? value.filter(item => item && typeof item.id === 'string' && !item.test).slice(0, 12) : [];
+  } catch { return []; }
+}
+
+export function rememberListing(item: Listing, userId?: string) {
+  if (item.test || item.status !== 'active') return;
+  try {
+    localStorage.setItem(historyKey(userId), JSON.stringify([item, ...viewed(userId).filter(previous => previous.id !== item.id)].slice(0, 12)));
+  } catch { /* Browsing works with storage disabled. */ }
+}
+
+export function DiscoveryHome({ district, userId, refresh, browse, open }: {
+  district?: string; userId?: string; refresh: number; browse: (filters: DiscoveryFilters) => void; open: (item: Listing) => void;
+}) {
+  const [sections, setSections] = useState<Record<string, Listing[]>>({});
+  const [pending, setPending] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  const groups = [
+    { key: 'popular', title: 'Populair op BaiSeri', Icon: Flame, filters: { ...initialDiscovery, sort: 'popular' } },
+    { key: 'recent', title: 'Nieuw binnen', Icon: Sparkles, filters: initialDiscovery },
+    { key: 'deals', title: 'Onder SRD 500', Icon: Wallet, filters: { ...initialDiscovery, sort: 'deals' } },
+    { key: 'district', title: 'In jouw district', Icon: MapPin, filters: { ...initialDiscovery, district: district ?? '' } },
+    { key: 'personal', title: 'Voor jou', Icon: Heart, filters: { ...initialDiscovery, sort: 'personal' } },
+    { key: 'history', title: 'Recent bekeken', Icon: Clock3, filters: null },
+  ] satisfies { key: string; title: string; Icon: typeof Flame; filters: DiscoveryFilters | null }[];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const load = (sort: string, district = '') =>
+      call<DiscoveryPage>('discovery', options, { sort, district, limit: '8' }).then(result => result.items);
+    const cached = viewed(userId);
+    const queries = {
+      popular: load('popular'), recent: load('recent'), deals: load('deals'),
+      district: district ? load('recent', district) : Promise.resolve([]),
+      personal: userId ? load('personal') : Promise.resolve([]),
+      history: cached.length
+        ? call<Listing[]>('discovery-history', options, { ids: cached.map(item => item.id).join(',') })
+          .catch(error => { if (!navigator.onLine) return cached; throw error; })
+        : Promise.resolve([]),
+    };
+    setPending(true);
+    setFailed(false);
+    void Promise.allSettled(Object.entries(queries).map(async ([key, items]) => [key, await items] as const))
+      .then(results => {
+        if (controller.signal.aborted) return;
+        setSections(Object.fromEntries(results.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])));
+        setFailed(results[1].status === 'rejected');
+        setPending(false);
+      });
+    return () => controller.abort();
+  }, [district, userId, retry, refresh]);
+
+  function shelf(group: typeof groups[number]) {
+    const items = sections[group.key];
+    const filters = group.filters;
+    if (!items?.length || group.key === 'personal' && !userId || group.key === 'district' && !district) return null;
+    return <section className="discovery-shelf" key={group.key} aria-labelledby={`shelf-${group.key}`}>
+      <div className="discovery-heading">
+        <h2 id={`shelf-${group.key}`}><group.Icon aria-hidden />{group.title}</h2>
+        {filters && <button type="button" className="text-button" onClick={() => browse(filters)}>Bekijk alles<span className="sr-only"> in {group.title}</span><ArrowRight aria-hidden /></button>}
+      </div>
+      <ul className="discovery-rail">
+        {items.map(item => <li key={item.id}>
+          <button type="button" className="discovery-card" onClick={() => open(item)}>
+            <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
+            <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b><small>{item.district}</small></span>
+          </button>
+        </li>)}
+      </ul>
+    </section>;
+  }
+
+  return <div className="discovery-home">
+    {shelf(groups[0])}
+    <section className="discovery-categories" aria-labelledby="category-heading">
+      <div className="discovery-heading"><h2 id="category-heading">Ontdek categorieën</h2></div>
+      <div>{categoryShortcuts.map(({ category, label, Icon }) =>
+        <button className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}><Icon aria-hidden />{label}</button>)}</div>
+    </section>
+    {groups.slice(1).map(shelf)}
+    {pending && !sections.recent && <div className="discovery-placeholder" aria-hidden="true">
+      <span className="skeleton-photo" /><span className="skeleton-photo" />
+    </div>}
+    {failed && <div className="empty"><p role="status">Advertenties laden is niet gelukt.</p><button className="secondary" onClick={() => setRetry(value => value + 1)}>Opnieuw laden</button></div>}
+    {!pending && !failed && !sections.recent?.length && <div className="empty"><p><Package aria-hidden /> Er zijn nog geen actieve advertenties.</p></div>}
+  </div>;
+}

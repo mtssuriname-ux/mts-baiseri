@@ -18,6 +18,8 @@ export const listingStatusLabels = { active: 'Actief', paused: 'Gepauzeerd', sol
 
 export type Listing = {
   id: string;
+  test?: boolean;
+  photo_key?: string;
   status: ListingStatus;
   title: string;
   seller_name?: string | null;
@@ -30,3 +32,9 @@ export type Listing = {
   payment: string;
   description: string;
 };
+
+export type DiscoverySort = 'recent' | 'popular' | 'deals' | 'personal';
+export type DiscoveryFilters = { q: string; district: string; category: string; sort: DiscoverySort };
+export const initialDiscovery: DiscoveryFilters = { q: '', district: '', category: '', sort: 'recent' };
+export type DiscoveryPage = { items: Listing[]; next: string | null };
+export const discoveryPageSize = 24;
