@@ -1,4 +1,5 @@
-import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { ListingReport } from './ListingReport';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Bell, Bookmark, CheckCircle2, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
@@ -179,11 +180,13 @@ type SavedCollection = {
   sellers: (SellerSummary & { id: string })[];
 };
 
-function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
+function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, allowReport, children }: {
   listing: Listing;
   userId?: string;
   onSignIn?: () => void;
   carousel?: Parameters<typeof ListingPhoto>[0]['carousel'];
+  headingRef: Ref<HTMLHeadingElement>;
+  allowReport: boolean;
   children: ReactNode;
 }) {
   const { id, title, status } = listing;
@@ -255,10 +258,23 @@ function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
 
   return <>
     <ListingPhoto src={listingPhoto(listing)} title={title} carousel={carousel} favorite={favorite} />
+    <div className="listing-summary">
+      {(listing.demo || listing.test) && <p className="fixture-label">{listing.demo ? 'Voorbeeldadvertentie · Niet te koop' : 'Testadvertentie · Alleen voor jouw account'}</p>}
+      <h1 tabIndex={-1} ref={headingRef}>{title}</h1>
+      <div className="listing-meta">
+        {listing.seller_name && <span>Aangeboden door {listing.seller_name}</span>}
+      </div>
+      <div className="listing-price-row">
+        <p className="listing-price"><span>SRD</span> {Number(listing.price).toLocaleString('nl-NL')}</p>
+        {listing.negotiable && !listing.demo && <span className="price-negotiable">Bespreekbaar</span>}
+        {!listing.demo && !listing.test && views !== undefined && <span className="listing-views">
+          <Eye aria-hidden /> {views.toLocaleString('nl-SR')} {views === 1 ? 'weergave' : 'weergaven'}
+        </span>}
+      </div>
+    </div>
     {children}
-    {!listing.demo && !listing.test && views !== undefined && <p className="listing-views">
-      <Eye aria-hidden /> {views.toLocaleString('nl-SR')} {views === 1 ? 'weergave' : 'weergaven'}
-    </p>}
+    {status === 'active' && !listing.demo && !listing.test && allowReport && (userId || onSignIn) && !state?.own &&
+      <ListingReport listingId={id} userId={userId} onSignIn={onSignIn} />}
     {status === 'active' && !listing.test && <SellerCard seller={seller ?? { seller_name: listing.seller_name ?? null }}
       actions={state && !state.own && <button type="button" className="secondary" disabled={busy} aria-pressed={state.seller}
         onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>} />}
@@ -515,16 +531,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   </>;
   if (open) return <section className="screen-enter listing-detail">
     <Breadcrumb trail={detailTrail} />
-    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}>
-    <div className="listing-summary">
-      {(open.demo || open.test) && <p className="fixture-label">{open.demo ? 'Voorbeeldadvertentie · Niet te koop' : 'Testadvertentie · Alleen voor jouw account'}</p>}
-      <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
-      {open.seller_name && <p className="listing-byline">Aangeboden door {open.seller_name}</p>}
-      <div className="listing-price-row">
-        <p className="listing-price"><span>SRD</span> {Number(open.price).toLocaleString('nl-NL')}</p>
-        {open.negotiable && !open.demo && <span className="price-negotiable">Bespreekbaar</span>}
-      </div>
-    </div>
+    <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
+      headingRef={detailHeading} allowReport={!mine}>
     {!mine && !open.test && !open.demo && <div className="listing-contact">
       {[false, true].map(startOffer => {
         const Icon = startOffer ? Tag : MessageCircle;

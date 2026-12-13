@@ -14,7 +14,7 @@ type Message = {
   offer_status: OfferStatus | null;
   offer_action: OfferAction | null;
 };
-type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; can_rate?: boolean; rating?: number | null; messages: Message[] };
+type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; blocked?: boolean; blocked_by_me?: boolean; can_rate?: boolean; rating?: number | null; messages: Message[] };
 type Conversation = { id: string; title: string; unread: boolean; unread_offer: boolean };
 const offerLabels: Record<OfferStatus, string> = {
   pending: 'Open', countered: 'Tegenbod gedaan', accepted: 'Geaccepteerd', declined: 'Geweigerd', withdrawn: 'Ingetrokken',
@@ -164,7 +164,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
                 <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>
                 {message.offer_status && <span className="chat-offer-status">{offerLabels[message.offer_status]}</span>}
                 {message.offer_action === 'accept' && <p>Stem betaling en ophalen samen af. De verkoper kan daarna de advertentie op verkocht zetten.</p>}
-                {message.offer_status === 'pending' && thread.status !== 'removed' && <div className="offer-actions">
+                {message.offer_status === 'pending' && !thread.blocked && thread.status !== 'removed' && <div className="offer-actions">
                   {message.mine && <button className="secondary" disabled={sending} onClick={() => void sendOffer('withdraw', message.id)}>Intrekken</button>}
                   {!message.mine && thread.status === 'active' && <>
                     {canNegotiate && <button className="primary" disabled={sending} onClick={() => void sendOffer('accept', message.id)}>Accepteren</button>}
@@ -182,8 +182,24 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       </div>
       <div className="chat-footer">
       {sendError && <p className="error" role="alert">{sendError}</p>}
-      {canStartOffer && !offerDraft && <button className="secondary" disabled={sending} onClick={() => setOfferDraft({})}>Doe een bod</button>}
-      {offerDraft && canSubmitOffer && <form className="offer-form" onSubmit={event => {
+      {id && (!thread.blocked || thread.blocked_by_me) && <button type="button" className="text-button" disabled={sending} onClick={async () => {
+        const blocked = !thread.blocked_by_me;
+        if (blocked && !window.confirm('Deze gebruiker blokkeren? Jullie kunnen elkaar dan geen berichten of biedingen sturen.')) return;
+        setSending(true);
+        setSendError('');
+        try {
+          await call('chat', post({ action: 'block', blocked }), { id });
+          setThread(current => current && { ...current, blocked: true, blocked_by_me: blocked });
+          setRefresh(value => value + 1);
+        } catch (error) {
+          setSendError(errorText(error));
+        } finally {
+          setSending(false);
+        }
+      }}>{thread.blocked_by_me ? 'Deblokkeer gebruiker' : 'Blokkeer gebruiker'}</button>}
+      {thread.blocked && <p role="status">Berichten en biedingen zijn geblokkeerd.</p>}
+      {!thread.blocked && canStartOffer && !offerDraft && <button className="secondary" disabled={sending} onClick={() => setOfferDraft({})}>Doe een bod</button>}
+      {!thread.blocked && offerDraft && canSubmitOffer && <form className="offer-form" onSubmit={event => {
         event.preventDefault();
         void sendOffer(counterTarget ? 'counter' : 'offer', counterTarget);
       }}>
@@ -220,7 +236,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
         <button className="secondary" disabled={sending || !stars}>Beoordeling opslaan</button>
       </form>}
       {thread.status === 'removed' && <p>Deze advertentie is verwijderd.</p>}
-      {thread.status !== 'removed' && !(offerDraft && canSubmitOffer) &&
+      {!thread.blocked && thread.status !== 'removed' && !(offerDraft && canSubmitOffer) &&
         <form className="chat-composer" onSubmit={send}>
           <textarea aria-label="Bericht" placeholder="Schrijf een bericht…" rows={2} value={body} maxLength={2000} readOnly={sending}
             onChange={event => setBody(event.target.value)} />
