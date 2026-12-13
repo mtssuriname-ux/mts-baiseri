@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+def buildBaiSeriBeta = providers.gradleProperty('baiseriBeta').isPresent()
+def betaCode = providers.gradleProperty('baiseriBetaVersionCode').orNull
+def betaCredentials = ['BAISERI_BETA_KEYSTORE', 'BAISERI_BETA_STORE_PASSWORD', 'BAISERI_BETA_KEY_ALIAS', 'BAISERI_BETA_KEY_PASSWORD']
+    .collectEntries { key -> [(key): providers.environmentVariable(key).orNull] }
+if (buildBaiSeriBeta && (betaCredentials.values().any { !it } || !file(betaCredentials.BAISERI_BETA_KEYSTORE).isFile())) {
+    throw new GradleException('Configure the existing BaiSeri beta signing key before building the beta APK.')
+}
+if (buildBaiSeriBeta && (!betaCode?.isInteger() || betaCode.toInteger() <= 4)) {
+    throw new GradleException('Set baiseriBetaVersionCode higher than the last distributed beta APK.')
+}
+def webVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+
 android {
     namespace = "com.mtssuriname.baiseri"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +19,8 @@ android {
         applicationId "com.mtssuriname.baiseri"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "0.2.0"
+        versionCode(buildBaiSeriBeta ? betaCode.toInteger() : 3)
+        versionName(buildBaiSeriBeta ? webVersion : "0.2.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,9 +28,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (buildBaiSeriBeta) {
+            baiseriBeta {
+                storeFile file(betaCredentials.BAISERI_BETA_KEYSTORE)
+                storePassword betaCredentials.BAISERI_BETA_STORE_PASSWORD
+                keyAlias betaCredentials.BAISERI_BETA_KEY_ALIAS
+                keyPassword betaCredentials.BAISERI_BETA_KEY_PASSWORD
+            }
+        }
+    }
     buildTypes {
         debug {
-            applicationIdSuffix '.debug'
+            applicationIdSuffix(buildBaiSeriBeta ? '.beta2' : '.debug')
+            if (buildBaiSeriBeta) signingConfig signingConfigs.baiseriBeta
         }
         release {
             minifyEnabled false

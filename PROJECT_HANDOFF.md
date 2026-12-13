@@ -52,3 +52,11 @@ Apply migration 006 before deploying. The feed shows active buyer requests witho
 Apply migration 007 and configure PUSH_PUBLIC_KEY, PUSH_PRIVATE_KEY and CRON_SECRET as production variables before deploying. Keep the VAPID key pair stable across releases. Profile display name and district are private marketplace settings. The account email remains managed by Neon Auth.
 
 Phone delivery uses Web Push through the web app, with explicit consent and device-specific preferences. The UI offers buyer matches, seller opportunities by category, and a test notification. The service worker only handles push and click navigation. Immediate sends drain a bounded queue after marketplace actions. The daily Vercel cron retries queued work and prunes old records. The native Android package does not ship native push in this release.
+
+### Discovery · v0.8.0-beta.1
+
+Apply migration 010 before enabling the account-only test catalogue. Discovery ranks popular listings by favorites from the last 30 days and uses saved listing categories for recommendations. Fixtures live in `public.discovery_test_listings`. The API filters them by the signed-in account, and the public listing, chat, push and seller workflows continue to use the marketplace tables.
+
+Use `node scripts/discovery-fixtures.mjs seed <account-uuid>` with the environment-specific `DATABASE_URL` after verifying the account. **Ontdek → Testadvertenties bekijken** appears for an account with test rows. The `clear` operation removes only this seed batch for the specified account. The seed uses 16 generated sample photos shared across the 1,000 listings.
+
+For the existing Android beta line, build the web assets, sync Capacitor, then build with `./gradlew :app:assembleDebug -PbaiseriBeta -PbaiseriBetaVersionCode=<next-version-code>`. Supply the original beta signing credentials from secure build secrets as `BAISERI_BETA_KEYSTORE`, `BAISERI_BETA_STORE_PASSWORD`, `BAISERI_BETA_KEY_ALIAS` and `BAISERI_BETA_KEY_PASSWORD`. Verify the resulting package ID, certificate and version code against the latest distributed APK before releasing.

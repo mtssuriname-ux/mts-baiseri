@@ -9,6 +9,7 @@ import { auth, currentUser } from '../server/auth.js';
 import { opportunities } from '../server/opportunities.js';
 import { notifications } from '../server/notifications.js';
 import { searchRequests } from '../server/search-requests.js';
+import { discovery } from '../server/discovery.js';
 import { saved } from '../server/saved.js';
 import { categories, conditions, districts, payments } from '../src/catalog.js';
 
@@ -168,6 +169,9 @@ export default {
       }
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
       const sql = database();
+      if (action === 'discovery' || action === 'discovery-test-access' || action === 'discovery-history') {
+        return await discovery(request, url, sql);
+      }
       if (action === 'photo') {
         const id = url.searchParams.get('id') ?? '';
         if (!uuid.test(id)) return fail('Foto niet gevonden.', 404);

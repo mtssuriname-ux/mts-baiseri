@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, CheckCircle2, ChevronRight, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
-import { categories, districts, listingStatusLabels, type Listing, type ListingStatus } from './catalog';
+import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
 import { call, endpoint, errorText, post } from './client';
 import { Options, Seller } from './Seller';
 import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
@@ -11,6 +11,7 @@ import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
 import { SellerCard, type SellerSummary } from './SellerCard';
 import { SearchFeed, type FeedAction } from './SearchFeed';
+import { categoryShortcuts, DiscoveryHome, listingPhoto, rememberListing } from './Discovery';
 import { ListingPhoto } from './ListingPhoto';
 import { Notifications } from './Notifications';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
@@ -191,7 +192,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
   const [sellerRefresh, setSellerRefresh] = useState(0);
 
   useEffect(() => {
-    if (status !== 'active') return;
+    if (status !== 'active' || listing.test) return;
     const controller = new AbortController();
     call<SellerSummary>('seller-card', { signal: controller.signal }, { id })
       .then(result => { if (!controller.signal.aborted) setSeller(result); })
@@ -203,7 +204,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!userId || status !== 'active') return;
+    if (!userId || status !== 'active' || listing.test) return;
     const controller = new AbortController();
     call<SavedState>('saved-state', { signal: controller.signal }, { id })
       .then(setState)
@@ -226,7 +227,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
     }
   }
 
-  const favorite = (status === 'active' && !state?.own && (userId ? !!state : !!onSignIn)) ? <button
+  const favorite = (!listing.test && status === 'active' && !state?.own && (userId ? !!state : !!onSignIn)) ? <button
     className="listing-favorite"
     type="button"
     aria-label={userId ? 'Favoriet' : 'Log in om als favoriet te bewaren'}
@@ -238,9 +239,9 @@ function ListingMedia({ listing, userId, onSignIn, carousel, children }: {
   </button> : null;
 
   return <>
-    <ListingPhoto src={endpoint('photo', { id })} title={title} carousel={carousel} favorite={favorite} />
+    <ListingPhoto src={listingPhoto(listing)} title={title} carousel={carousel} favorite={favorite} />
     {children}
-    {status === 'active' && <SellerCard seller={seller ?? { seller_name: listing.seller_name ?? null }}
+    {status === 'active' && !listing.test && <SellerCard seller={seller ?? { seller_name: listing.seller_name ?? null }}
       actions={state && !state.own && <button type="button" className="secondary" disabled={busy} aria-pressed={state.seller}
         onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>} />}
 
@@ -317,68 +318,148 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail }: {
+function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview }: {
   mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
+  filters?: DiscoveryFilters; preview?: Listing;
 }) {
-  const [query, setQuery] = useState('');
-  const [district, setDistrict] = useState('');
-  const [category, setCategory] = useState('');
-  const [params, setParams] = useState({ q: '', district: '', category: '' });
+  const browse = !mine && !savedSelection && !preview;
+  const [query, setQuery] = useState(filters.q);
+  const [params, setParams] = useState(filters);
   const [savedRequest, setSavedRequest] = useState<SearchRequest>();
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState('');
-  const [open, setOpen] = useState<Listing | null>(null);
+  const [open, setOpen] = useState<Listing | null>(preview ?? null);
   const [editing, setEditing] = useState(false);
   const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
   const [notice, setNotice] = useState('');
+  const [grid, setGrid] = useState(true);
+  const [test, setTest] = useState(false);
+  const [testOwner, setTestOwner] = useState<string>();
+  const [suggestions, setSuggestions] = useState<Listing[]>([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loadCursor, setLoadCursor] = useState<string | null>(null);
+  const [pageError, setPageError] = useState('');
+  const [revision, setRevision] = useState(0);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const selectedCard = useRef<HTMLButtonElement>(null);
   const returnCard = useRef<string | null>(null);
+  const returnScroll = useRef<number | null>(null);
+  const loadMore = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const testing = !!userId && testOwner === userId && test;
+
+  useLayoutEffect(() => {
+    if (open && !editing) detailHeading.current?.focus({ preventScroll: true });
+    else if (!open && returnScroll.current !== null) {
+      (selectedCard.current ?? listHeading.current)?.focus({ preventScroll: true });
+      window.scrollTo(0, returnScroll.current);
+      returnScroll.current = null;
+    }
+  }, [open, editing]);
 
   useEffect(() => {
-    if (open && !editing) detailHeading.current?.focus({ preventScroll: true });
-    else if (!open && returnCard.current) (selectedCard.current ?? listHeading.current)?.focus();
-  }, [open, editing]);
+    if (!browse || !userId) return;
+    const controller = new AbortController();
+    call<{ available: boolean }>('discovery-test-access', { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setTestOwner(result.available ? userId : undefined); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [browse, userId]);
 
   function openListing(item: Listing, action?: FeedAction) {
     setNotice('');
+    setSuggestOpen(false);
     setChatListing(action ? { id: item.id, startOffer: action === 'offer' } : undefined);
     if (action && !userId) onSignIn?.();
-    returnCard.current = item.id;
+    if (!open) {
+      returnCard.current = item.id;
+      returnScroll.current = window.scrollY;
+    }
+    if (!mine) rememberListing(item, userId);
     setOpen(item);
     window.scrollTo(0, 0);
   }
+
   useEffect(() => {
+    if (preview) return;
     const controller = new AbortController();
     const options = { signal: controller.signal };
     const source = savedSelection?.kind === 'listing'
-      ? call<Listing>('listing', options, { id: savedSelection.id }).then(item => [item])
-      : savedSelection
-        ? call<Listing[]>('saved-seller', options, { id: savedSelection.id })
-        : call<Listing[]>(mine ? 'mine' : 'browse', options, params);
+      ? call<Listing>('listing', options, { id: savedSelection.id }).then(item => ({ items: [item], next: null }))
+      : savedSelection || mine
+        ? call<Listing[]>(savedSelection ? 'saved-seller' : 'mine', options, savedSelection ? { id: savedSelection.id } : undefined)
+          .then(items => ({ items, next: null }))
+        : call<DiscoveryPage>('discovery', options, { ...params, ...(testing && { test: '1' }) });
+    setItems(null);
+    setCursor(null);
+    setLoadCursor(null);
     source.then(result => {
       if (controller.signal.aborted) return;
-      setItems(result);
-      if (savedSelection?.kind === 'listing') setOpen(result[0]);
+      setItems(result.items);
+      setCursor(result.next);
+      if (savedSelection?.kind === 'listing') setOpen(result.items[0]);
     }).catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [mine, params, savedSelection]);
+  }, [mine, params, savedSelection, preview, testing, revision]);
 
-  function search() {
+  useEffect(() => {
+    if (!loadCursor) return;
+    const controller = new AbortController();
+    call<DiscoveryPage>('discovery', { signal: controller.signal }, {
+      ...params, after: loadCursor, ...(testing && { test: '1' }),
+    }).then(result => {
+      if (controller.signal.aborted) return;
+      setItems(current => {
+        const known = new Set(current?.map(item => item.id));
+        return [...current ?? [], ...result.items.filter(item => !known.has(item.id))];
+      });
+      setCursor(result.next);
+      setLoadCursor(null);
+    }).catch(error => {
+      if (controller.signal.aborted) return;
+      setPageError(errorText(error));
+      setLoadCursor(null);
+    });
+    return () => controller.abort();
+  }, [loadCursor, params, testing]);
+
+  useEffect(() => {
+    if (!loadMore.current || !cursor || loadCursor || open || pageError || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setLoadCursor(cursor);
+    }, { rootMargin: '120px' });
+    observer.observe(loadMore.current);
+    return () => observer.disconnect();
+  }, [cursor, loadCursor, open, pageError]);
+
+  useEffect(() => {
+    const term = query.trim().replace(/\s+/g, ' ');
+    setSuggestions([]);
+    if (!browse || !suggestOpen || term.length < 2 || term === params.q) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      call<DiscoveryPage>('discovery', { signal: controller.signal }, { ...params, q: term, limit: '5', ...(testing && { test: '1' }) })
+        .then(result => { if (!controller.signal.aborted) setSuggestions(result.items); }).catch(() => {});
+    }, 230);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [browse, params, query, suggestOpen, testing]);
+
+  function search(next: DiscoveryFilters = { ...params, q: query.trim().replace(/\s+/g, ' ') }) {
     setError('');
+    setPageError('');
+    setLoadCursor(null);
+    setCursor(null);
     setItems(null);
+    setSuggestOpen(false);
     setSavedRequest(undefined);
-    setParams({ q: query.trim().replace(/\s+/g, ' '), district, category });
+    setParams({ ...next, q: next.q.trim().replace(/\s+/g, ' ') });
   }
 
   function broadenSearch() {
-    setError('');
-    setItems(null);
     setQuery(params.q);
-    setCategory(params.category);
-    setDistrict('');
-    setParams({ ...params, district: '' });
+    search({ ...params, district: '' });
   }
   const price = (value: string) => 'SRD ' + Number(value).toLocaleString('nl-NL');
   function changed(status: ListingStatus) {
@@ -406,9 +487,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     },
   } : undefined;
 
-  const detailTrail = savedSelection?.kind === 'listing' ? trail : [
+  const detailTrail = preview || savedSelection?.kind === 'listing' ? trail : [
     ...trail.slice(0, -1),
-    { label: trail[trail.length - 1].label, onClick: () => { setOpen(null); window.scrollTo(0, 0); } },
+    { label: trail[trail.length - 1].label, onClick: () => setOpen(null) },
     { label: 'Advertentie' },
   ];
 
@@ -429,13 +510,14 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <Breadcrumb trail={detailTrail} />
     <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}>
     <div className="listing-summary">
+      {open.test && <p className="fixture-label">Testadvertentie · Alleen voor jouw account</p>}
       <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
       <div className="listing-price-row">
         <p className="listing-price"><span>SRD</span> {Number(open.price).toLocaleString('nl-NL')}</p>
         {open.negotiable && <span className="price-negotiable">Bespreekbaar</span>}
       </div>
     </div>
-    {!mine && <div className="listing-contact">
+    {!mine && !open.test && <div className="listing-contact">
       {[false, true].map(startOffer => {
         const Icon = startOffer ? Tag : MessageCircle;
         return <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
@@ -468,26 +550,70 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       window.scrollTo(0, 0);
     }} onChange={changed} />}
   </section>;
-  return <section>
+  return <section onTouchStart={event => {
+    const touch = event.touches[0];
+    touchStart.current = browse && window.scrollY === 0 && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+  }} onTouchCancel={() => { touchStart.current = null; }} onTouchEnd={event => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const touch = event.changedTouches[0];
+    if (start && touch && window.scrollY === 0 && touch.clientY - start.y > 85 && Math.abs(touch.clientX - start.x) < 45) search(params);
+  }}>
     <Breadcrumb trail={trail} />
-    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Zoeken'}</h1>
+    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Ontdek'}</h1>
     {notice && <p role="status">{notice}</p>}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
-    {!mine && !savedSelection && <form className="feed-search" onSubmit={event => { event.preventDefault(); search(); }}>
-      <div className="feed-search-row">
-        <input type="search" aria-label="Wat zoek je?" value={query} maxLength={100} placeholder="Zoek bijvoorbeeld een fiets" onChange={event => setQuery(event.target.value)} />
-        <button className="primary" aria-label="Zoek advertenties"><Search aria-hidden /></button>
+    {browse && <form className="feed-search" onSubmit={event => { event.preventDefault(); search(); }}>
+      <div className="discovery-searchbox" onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setSuggestOpen(false);
+      }}>
+        <div className="feed-search-row">
+          <input type="search" aria-label="Wat zoek je vandaag?" value={query} maxLength={100} placeholder="Wat zoek je vandaag?"
+            onFocus={() => setSuggestOpen(true)} onKeyDown={event => { if (event.key === 'Escape') setSuggestOpen(false); }}
+            onChange={event => { setQuery(event.target.value); setSuggestOpen(true); if (!event.target.value && params.q) search({ ...params, q: '' }); }} />
+          <button className="primary" aria-label="Zoek advertenties"><Search aria-hidden /></button>
+        </div>
+        {suggestOpen && suggestions.length > 0 && <ul className="discovery-suggestions" aria-label="Zoeksuggesties">
+          {suggestions.map(item => <li key={item.id}>
+            <button type="button" onClick={() => openListing(item)}><Search aria-hidden />{item.title}</button>
+          </li>)}
+        </ul>}
       </div>
-      <details className="feed-filters">
-        <summary><SlidersHorizontal aria-hidden /> Filters{(params.category || params.district) && <span>{[params.category, params.district].filter(Boolean).join(' · ')}</span>}</summary>
+      <div className="discovery-chips" aria-label="Categorie">
+        {[{ category: '', label: 'Alles' }, ...categoryShortcuts].map(({ category, label }) => <button type="button"
+          key={label} aria-pressed={params.category === category} onClick={() => search({ ...params, q: query.trim(), category })}>{label}</button>)}
+      </div>
+      <div className="discovery-tools">
+        <select aria-label="District" value={params.district} onChange={event => search({ ...params, district: event.target.value })}>
+          <Options choices={districts} empty="Alle districten" />
+        </select>
+        <div className="discovery-views" role="group" aria-label="Weergave">
+          <button type="button" aria-label="Raster" aria-pressed={grid} onClick={() => setGrid(true)}><LayoutGrid aria-hidden /></button>
+          <button type="button" aria-label="Lijst" aria-pressed={!grid} onClick={() => setGrid(false)}><List aria-hidden /></button>
+        </div>
+      </div>
+      <details className="feed-filters" open={params.sort !== 'recent' || undefined}>
+        <summary><SlidersHorizontal aria-hidden /> Meer filters
+          {params.category && <span>{params.category}</span>}
+        </summary>
         <div className="feed-filter-fields">
-          <label>Categorie<select value={category} onChange={event => setCategory(event.target.value)}><Options choices={Object.keys(categories)} empty="Alle categorieën" /></select></label>
-          <label>District<select value={district} onChange={event => setDistrict(event.target.value)}><Options choices={districts} empty="Alle districten" /></select></label>
-          <button type="submit" className="secondary">Filters toepassen</button>
+          <label>Categorie<select value={params.category} onChange={event => search({ ...params, category: event.target.value })}><Options choices={Object.keys(categories)} empty="Alle categorieën" /></select></label>
+          <label>Collectie<select value={params.sort} onChange={event => search({ ...params, sort: event.target.value as DiscoverySort })}>
+            <option value="recent">Nieuw binnen</option>
+            <option value="popular">Populair op BaiSeri</option>
+            <option value="deals">Onder SRD 500</option>
+            {userId && <option value="personal">Voor jou</option>}
+          </select></label>
         </div>
       </details>
+      {userId && testOwner === userId && <label className="discovery-test-switch">
+        <input type="checkbox" checked={testing} onChange={event => {
+          setTest(event.target.checked);
+          search({ ...initialDiscovery, q: query.trim() });
+        }} /> Testadvertenties bekijken
+      </label>}
     </form>}
-    {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => search()}>Probeer opnieuw</button></> :
+    {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => { search(params); setRevision(value => value + 1); }}>Probeer opnieuw</button></> :
       items === null ? <div>
         <p role="status">Advertenties laden…</p>
         <div className="listing-list" aria-hidden="true">
@@ -498,11 +624,19 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div> :
       !items.length ? <div className="empty">
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
-        {openRequests && params.q && (!savedRequest || savedRequest.district !== params.district) &&
+        {openRequests && !testing && params.q && (!savedRequest || savedRequest.district !== params.district) &&
           <RequestOffer key={JSON.stringify(params)} scope={params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
         {params.district && <button className="text-button" onClick={broadenSearch}>Zoek in alle districten</button>}
       </div> : !mine && !savedSelection
-      ? <SearchFeed items={items} userId={userId} signIn={onSignIn} open={openListing} selected={returnCard.current} selectedRef={selectedCard} />
+      ? <>
+        <SearchFeed items={items} userId={userId} signIn={onSignIn} open={openListing} selected={returnCard.current} selectedRef={selectedCard} grid={grid} />
+        <div className="discovery-more" ref={loadMore}>
+          {pageError && <p className="error" role="alert">{pageError}</p>}
+          {cursor && <button type="button" className="secondary" disabled={!!loadCursor} onClick={() => { setPageError(''); setLoadCursor(cursor); }}>
+            {loadCursor ? 'Advertenties laden…' : 'Meer advertenties'}
+          </button>}
+        </div>
+      </>
       : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={endpoint('photo', { id: item.id })} alt="" loading="lazy" />
@@ -521,6 +655,11 @@ const alertTabs = [
 function App() {
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const [searchFilters, setSearchFilters] = useState(initialDiscovery);
+  const [homeListing, setHomeListing] = useState<Listing>();
+  const [homeRefresh, setHomeRefresh] = useState(0);
+  const [homeVisit, setHomeVisit] = useState(0);
+  const homeScroll = useRef(0);
   const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
@@ -566,6 +705,9 @@ function App() {
 
   function go(next: Page) {
     setPage(next);
+    setHomeListing(undefined);
+    if (next === 'home') setHomeVisit(value => value + 1);
+    if (next === 'search') setSearchFilters(initialDiscovery);
     setConversation(undefined);
     setSelectedOpportunity(undefined);
     setMatchListing(undefined);
@@ -573,6 +715,24 @@ function App() {
     setPublished(false);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => main.current?.focus());
+  }
+
+  function browse(filters: DiscoveryFilters) {
+    go('search');
+    setSearchFilters(filters);
+  }
+
+  function showHomeListing(item: Listing) {
+    rememberListing(item, user?.id);
+    homeScroll.current = window.scrollY;
+    setHomeListing(item);
+    window.scrollTo(0, 0);
+  }
+
+  function closeHomeListing() {
+    setHomeListing(undefined);
+    setHomeRefresh(value => value + 1);
+    requestAnimationFrame(() => window.scrollTo(0, homeScroll.current));
   }
 
   function openAlerts(showOpportunities: boolean) {
@@ -620,14 +780,33 @@ function App() {
     <main ref={main} id="inhoud" tabIndex={-1}>
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       <div className="screen-enter" key={page}>
-        {page === 'home' && <section>
-          <h1>Wat wil je doen?</h1>
+        {page === 'home' && <>
+          <section hidden={!!homeListing || authDialog} key={homeVisit} onTouchStart={event => {
+            const touch = event.touches[0];
+            event.currentTarget.dataset.touch = window.scrollY === 0 && event.touches.length === 1 ? `${touch.clientX},${touch.clientY}` : '';
+          }} onTouchEnd={event => {
+            const start = event.currentTarget.dataset.touch;
+            delete event.currentTarget.dataset.touch;
+            const touch = event.changedTouches[0];
+            if (!start || !touch || window.scrollY !== 0) return;
+            const [x, y] = start.split(',').map(Number);
+            if (touch.clientY - y > 90 && Math.abs(touch.clientX - x) < 45) setHomeRefresh(value => value + 1);
+          }}>
+          <h1>{user && !(profile?.name ?? user.name).includes('@') ? `Hoi, ${(profile?.name ?? user.name).trim().split(/\s+/)[0]}! 👋` : 'Welkom op BaiSeri'}</h1>
+          <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
-          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie</small></span></button>
-          <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Bekijk zoekvragen</span></span></button>
-        </section>}
+          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
+          <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Mensen zoeken wat jij misschien hebt.</span></span></button>
+          <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
+          </section>
+          {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} userId={user?.id}
+            trail={[{ label: 'Home', onClick: closeHomeListing }, { label: 'Advertentie' }]}
+            onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>}
+          {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: homeListing ? 'Advertentie' : 'Home' }])} />
+            <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+        </>}
         {page === 'search' && <>
-          <div hidden={authDialog}><Listings userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
+          <div hidden={authDialog}><Listings key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account
             onUser={next => { setUser(next); setAuthDialog(false); }} /></>}

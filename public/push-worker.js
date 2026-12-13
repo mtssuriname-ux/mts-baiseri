@@ -71,7 +71,8 @@ if (shell) {
     }
     if (url.pathname !== '/api/market') return;
     const action = url.searchParams.get('action');
-    if (!['browse', 'listing', 'photo'].includes(action)) return;
+    if (!['browse', 'discovery', 'listing', 'photo'].includes(action)) return;
+    if (action === 'discovery' && (url.searchParams.get('test') === '1' || url.searchParams.get('sort') === 'personal')) return;
     event.respondWith(publicListing(request, action === 'photo'));
   });
 }
