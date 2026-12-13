@@ -1,3 +1,4 @@
+import { SellerSlots } from './Slots';
 import { Guide } from './Guide';
 import { Seri, say } from './Seri';
 import { useScreenGesture } from './useScreenGesture';
@@ -110,7 +111,7 @@ function Account({ onUser }: { onUser: (user: User) => void }) {
   return <section>
     <h1 data-guide={register ? 'register' : 'login'}>{register ? 'Maak een account' : 'Inloggen'}</h1>
     <form onSubmit={submit}>
-      {register && <label>Naam<input name="name" autoComplete="name" required maxLength={80} /></label>}
+      {register && <label>Je echte naam<input name="name" autoComplete="name" required minLength={2} maxLength={60} /></label>}
       <label>E-mailadres<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
       <label>Wachtwoord<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
       {message && <p role="status">{message}</p>}
@@ -631,6 +632,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   return <section data-guide={savedSelection?.kind === 'seller' ? 'seller' : undefined} data-screen-refresh {...listGesture}>
     <Breadcrumb trail={trail} />
     <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Ontdek'}</h1>
+    {mine && userId && <SellerSlots key={userId} />}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {browse && <form className="feed-search" onSubmit={event => { event.preventDefault(); search(); }}>
       <div className="discovery-searchbox" onBlur={event => {

@@ -56,6 +56,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Open het artikel dat je wilt beheren.
 2. Kies op de detailpagina of je de advertentie wilt bewerken, pauzeren of als verkocht markeren.
 3. Wil je iets nieuws plaatsen? Ga naar Home en kies Ik wil verkopen.
+4. De teller toont hoeveel van je 100 actieve plaatsen in gebruik zijn. Gepauzeerde, verkochte, verwijderde en voorbeeldadvertenties tellen niet mee. Een bevestigd e-mailadres geeft 50 extra plaatsen.
+5. Limiet bereikt? Pauzeer een artikel of tik op Vraag 50 extra plaatsen aan. Controleer hier later de beslissing van de beheerder.
 
 ## Je advertentie beheren <!-- manage -->
 1. Kies Advertentie bewerken om gegevens te wijzigen.
@@ -104,7 +106,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Je kunt ook zonder account via Home advertenties bekijken.
 
 ## Account aanmaken <!-- register -->
-1. Vul je naam en e-mailadres in. Kies een uniek wachtwoord van minstens acht tekens.
+1. Vul je echte naam en e-mailadres in. Gebruik geen cijfers, links of gebruikersnaam als naam. Kies een uniek wachtwoord van minstens acht tekens.
 2. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
 3. Al geregistreerd? Kies Ik heb al een account.
 
@@ -114,7 +116,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Beheer je zoekvragen via Mijn zoekvragen. Kies Pushmeldingen voor meldingen op dit apparaat.
 
 ## Profiel bewerken <!-- profile-edit -->
-1. Vul de naam in die andere gebruikers mogen zien.
+1. Gebruik je eigen naam. Die wordt openbaar. Laat links en telefoonnummers weg.
 2. Kies eventueel je district en tik op Profiel opslaan.
 
 ## Favorieten <!-- saved -->
@@ -140,3 +142,4 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Bekijk als moderator de advertentie, reden en toelichting.
 2. Kies Melding afhandelen als de advertentie zichtbaar mag blijven.
 3. Kies Advertentie verbergen als de advertentie uit het aanbod moet verdwijnen.
+4. Bij Open staan ook aanvragen voor meer plaatsen. Controleer de verkoper en kies Afwijzen of 50 plaatsen toevoegen.

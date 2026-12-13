@@ -1,3 +1,4 @@
+import { personName, nameError } from './names.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { districts } from '../src/catalog.js';
 import { currentUser } from './auth.js';
@@ -13,13 +14,20 @@ export async function profile(request: Request, sql: NeonQueryFunction<false, fa
     return json(row ?? null);
   }
   const body = await request.json().catch(() => null);
-  const name = typeof body?.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
+  const name = personName(body?.name);
+  if (!name) {
+    // Existing staff and legacy users may still edit their district.
+    const [old] = await sql`SELECT coalesce(p.name,u.name) AS name FROM neon_auth."user" u
+      LEFT JOIN public.market_profiles p ON p.owner_id=u.id::text WHERE u.id::text=${user.id}`;
+    if (!old || !body?.name || old.name !== body.name) return json({message:nameError},400);
+  }
+  const displayName = name || body.name;
   const district = body?.district;
-  if (name.length < 2 || name.length > 60 || (district !== '' && !districts.includes(district))) {
+  if (displayName.length < 2 || displayName.length > 60 || (district !== '' && !districts.includes(district))) {
     return json({ message: 'Vul een naam van 2 tot 60 tekens en een geldig district in.' }, 400);
   }
   const [row] = await sql`
-    INSERT INTO public.market_profiles (owner_id, name, district) VALUES (${user.id}, ${name}, ${district})
+    INSERT INTO public.market_profiles (owner_id, name, district) VALUES (${user.id}, ${displayName}, ${district})
     ON CONFLICT (owner_id) DO UPDATE SET name = EXCLUDED.name, district = EXCLUDED.district, updated_at = now()
     RETURNING name, district
   `;
