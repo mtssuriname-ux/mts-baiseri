@@ -1,3 +1,4 @@
+import { moderation } from '../server/moderation.js';
 import { recordListingView } from '../server/engagement.js';
 import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/listing-names.js';
 import { chat } from '../server/chat.js';
@@ -174,6 +175,7 @@ export default {
         `;
         return target ? json({ ok: true }) : fail('Advertentie niet beschikbaar.', 404);
       }
+      if (action === 'moderation') return await moderation(request, url, database());
       if (action === 'chat') return await chat(request, url, database());
       if (action === 'profile') return await profile(request, database());
       if (action === 'push') return await pushSettings(request, database());
