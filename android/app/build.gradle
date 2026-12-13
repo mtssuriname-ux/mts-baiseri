@@ -1,16 +1,24 @@
 apply plugin: 'com.android.application'
 
-def buildBaiSeriBeta = providers.gradleProperty('baiseriBeta').isPresent()
-def betaCode = providers.gradleProperty('baiseriBetaVersionCode').orNull
-def betaCredentials = ['BAISERI_BETA_KEYSTORE', 'BAISERI_BETA_STORE_PASSWORD', 'BAISERI_BETA_KEY_ALIAS', 'BAISERI_BETA_KEY_PASSWORD']
-    .collectEntries { key -> [(key): providers.environmentVariable(key).orNull] }
-if (buildBaiSeriBeta && (betaCredentials.values().any { !it } || !file(betaCredentials.BAISERI_BETA_KEYSTORE).isFile())) {
-    throw new GradleException('Configure the existing BaiSeri beta signing key before building the beta APK.')
-}
-if (buildBaiSeriBeta && (!betaCode?.isInteger() || betaCode.toInteger() <= 4)) {
-    throw new GradleException('Set baiseriBetaVersionCode higher than the last distributed beta APK.')
-}
+def signBaiSeri = providers.gradleProperty('baiseriSignedRelease').isPresent()
+def signingPath = providers.environmentVariable('BAISERI_ANDROID_KEYSTORE').orNull
+def signingPassword = providers.environmentVariable('BAISERI_ANDROID_STORE_PASSWORD').orNull
 def webVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+def signingAlias = 'baiseri'
+def signingFingerprint = '8bd8e58c50ad68506b49651fabbdb486506e30e5ec0e0af786bf9d1edffae369'
+if (signBaiSeri) {
+    if (!signingPath || !signingPassword || !file(signingPath).isFile()) {
+        throw new GradleException('Supply the BaiSeri release keystore and password through the build environment.')
+    }
+    def keyStore = java.security.KeyStore.getInstance('PKCS12')
+    file(signingPath).withInputStream { stream -> keyStore.load(stream, signingPassword.toCharArray()) }
+    def certificate = keyStore.getCertificate(signingAlias)
+    def actualFingerprint = certificate == null ? null : java.security.MessageDigest.getInstance('SHA-256')
+        .digest(certificate.encoded).encodeHex().toString()
+    if (actualFingerprint != signingFingerprint || !keyStore.isKeyEntry(signingAlias)) {
+        throw new GradleException('The keystore does not match the BaiSeri release signing certificate.')
+    }
+}
 
 android {
     namespace = "com.mtssuriname.baiseri"
@@ -19,8 +27,8 @@ android {
         applicationId "com.mtssuriname.baiseri"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode(buildBaiSeriBeta ? betaCode.toInteger() : 3)
-        versionName(buildBaiSeriBeta ? webVersion : "0.2.0")
+        versionCode 5
+        versionName webVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -29,21 +37,22 @@ android {
         }
     }
     signingConfigs {
-        if (buildBaiSeriBeta) {
-            baiseriBeta {
-                storeFile file(betaCredentials.BAISERI_BETA_KEYSTORE)
-                storePassword betaCredentials.BAISERI_BETA_STORE_PASSWORD
-                keyAlias betaCredentials.BAISERI_BETA_KEY_ALIAS
-                keyPassword betaCredentials.BAISERI_BETA_KEY_PASSWORD
+        if (signBaiSeri) {
+            baiseriRelease {
+                storeFile file(signingPath)
+                storeType 'PKCS12'
+                storePassword signingPassword
+                keyAlias signingAlias
+                keyPassword signingPassword
             }
         }
     }
     buildTypes {
         debug {
-            applicationIdSuffix(buildBaiSeriBeta ? '.beta2' : '.debug')
-            if (buildBaiSeriBeta) signingConfig signingConfigs.baiseriBeta
+            applicationIdSuffix '.debug'
         }
         release {
+            if (signBaiSeri) signingConfig signingConfigs.baiseriRelease
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
