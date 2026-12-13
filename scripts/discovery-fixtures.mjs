@@ -59,9 +59,11 @@ export function fixtureRows(ownerId, now = Date.now()) {
   );
 }
 
+const fixtureColumns = 'batch, id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, description, photo_key, created_at';
+
 export const insertFixtures = `
-  INSERT INTO public.discovery_test_listings
-  SELECT * FROM jsonb_populate_recordset(NULL::public.discovery_test_listings, $1::jsonb)
+  INSERT INTO public.discovery_test_listings (${fixtureColumns})
+  SELECT ${fixtureColumns} FROM jsonb_populate_recordset(NULL::public.discovery_test_listings, $1::jsonb)
   ON CONFLICT (id) DO NOTHING
   RETURNING id
 `;

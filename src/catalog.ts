@@ -19,6 +19,7 @@ export const listingStatusLabels = { active: 'Actief', paused: 'Gepauzeerd', sol
 export type Listing = {
   id: string;
   test?: boolean;
+  demo?: boolean;
   photo_key?: string;
   status: ListingStatus;
   title: string;

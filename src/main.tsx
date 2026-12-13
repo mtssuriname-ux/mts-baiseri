@@ -318,9 +318,9 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview }: {
+function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, startDemo = false }: {
   mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
-  filters?: DiscoveryFilters; preview?: Listing;
+  filters?: DiscoveryFilters; preview?: Listing; startDemo?: boolean;
 }) {
   const browse = !mine && !savedSelection && !preview;
   const [query, setQuery] = useState(filters.q);
@@ -333,7 +333,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
   const [notice, setNotice] = useState('');
   const [grid, setGrid] = useState(true);
-  const [test, setTest] = useState(false);
+  const [mode, setMode] = useState<'market' | 'demo' | 'test'>(startDemo ? 'demo' : 'market');
   const [testOwner, setTestOwner] = useState<string>();
   const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -348,7 +348,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const returnScroll = useRef<number | null>(null);
   const loadMore = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const testing = !!userId && testOwner === userId && test;
+  const testing = !!userId && testOwner === userId && mode === 'test';
+  const demo = mode === 'demo';
 
   useLayoutEffect(() => {
     if (open && !editing) detailHeading.current?.focus({ preventScroll: true });
@@ -391,7 +392,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       : savedSelection || mine
         ? call<Listing[]>(savedSelection ? 'saved-seller' : 'mine', options, savedSelection ? { id: savedSelection.id } : undefined)
           .then(items => ({ items, next: null }))
-        : call<DiscoveryPage>('discovery', options, { ...params, ...(testing && { test: '1' }) });
+        : call<DiscoveryPage>('discovery', options, { ...params, ...(demo ? { demo: '1' } : testing ? { test: '1' } : {}) });
     setItems(null);
     setCursor(null);
     setLoadCursor(null);
@@ -402,13 +403,13 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       if (savedSelection?.kind === 'listing') setOpen(result.items[0]);
     }).catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [mine, params, savedSelection, preview, testing, revision]);
+  }, [mine, params, savedSelection, preview, testing, demo, revision]);
 
   useEffect(() => {
     if (!loadCursor) return;
     const controller = new AbortController();
     call<DiscoveryPage>('discovery', { signal: controller.signal }, {
-      ...params, after: loadCursor, ...(testing && { test: '1' }),
+      ...params, after: loadCursor, ...(demo ? { demo: '1' } : testing ? { test: '1' } : {}),
     }).then(result => {
       if (controller.signal.aborted) return;
       setItems(current => {
@@ -423,7 +424,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       setLoadCursor(null);
     });
     return () => controller.abort();
-  }, [loadCursor, params, testing]);
+  }, [loadCursor, params, testing, demo]);
 
   useEffect(() => {
     if (!loadMore.current || !cursor || loadCursor || open || pageError || !('IntersectionObserver' in window)) return;
@@ -440,11 +441,11 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     if (!browse || !suggestOpen || term.length < 2 || term === params.q) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      call<DiscoveryPage>('discovery', { signal: controller.signal }, { ...params, q: term, limit: '5', ...(testing && { test: '1' }) })
+      call<DiscoveryPage>('discovery', { signal: controller.signal }, { ...params, q: term, limit: '5', ...(demo ? { demo: '1' } : testing ? { test: '1' } : {}) })
         .then(result => { if (!controller.signal.aborted) setSuggestions(result.items); }).catch(() => {});
     }, 230);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [browse, params, query, suggestOpen, testing]);
+  }, [browse, params, query, suggestOpen, testing, demo]);
 
   function search(next: DiscoveryFilters = { ...params, q: query.trim().replace(/\s+/g, ' ') }) {
     setError('');
@@ -455,6 +456,12 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     setSuggestOpen(false);
     setSavedRequest(undefined);
     setParams({ ...next, q: next.q.trim().replace(/\s+/g, ' ') });
+  }
+
+  function chooseMode(next: typeof mode) {
+    setMode(next);
+    setQuery('');
+    search(initialDiscovery);
   }
 
   function broadenSearch() {
@@ -510,7 +517,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <Breadcrumb trail={detailTrail} />
     <ListingMedia key={open.id + (userId ?? 'guest')} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}>
     <div className="listing-summary">
-      {open.test && <p className="fixture-label">Testadvertentie · Alleen voor jouw account</p>}
+      {open.test && <p className="fixture-label">{open.demo ? 'Voorbeeldadvertentie · Niet te koop' : 'Testadvertentie · Alleen voor jouw account'}</p>}
       <h1 tabIndex={-1} ref={detailHeading}>{open.title}</h1>
       <div className="listing-price-row">
         <p className="listing-price"><span>SRD</span> {Number(open.price).toLocaleString('nl-NL')}</p>
@@ -560,9 +567,15 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     if (start && touch && window.scrollY === 0 && touch.clientY - start.y > 85 && Math.abs(touch.clientX - start.x) < 45) search(params);
   }}>
     <Breadcrumb trail={trail} />
-    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : 'Ontdek'}</h1>
+    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' : savedSelection ? 'Advertenties van deze verkoper' : demo ? 'Voorbeeldadvertenties' : 'Ontdek'}</h1>
     {notice && <p role="status">{notice}</p>}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
+    {browse && <div className="segments discovery-modes" role="group" aria-label="Advertenties bekijken">
+      <button type="button" aria-pressed={!demo && !testing} onClick={() => chooseMode('market')}>Marktplaats</button>
+      <button type="button" aria-pressed={demo} onClick={() => chooseMode('demo')}>Voorbeelden</button>
+      {userId && testOwner === userId && <button type="button" aria-pressed={testing} onClick={() => chooseMode('test')}>Mijn testadvertenties</button>}
+    </div>}
+    {demo && <p className="discovery-demo-note">Voorbeeldadvertenties om BaiSeri te verkennen. Deze artikelen zijn niet te koop.</p>}
     {browse && <form className="feed-search" onSubmit={event => { event.preventDefault(); search(); }}>
       <div className="discovery-searchbox" onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) setSuggestOpen(false);
@@ -600,18 +613,12 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           <label>Categorie<select value={params.category} onChange={event => search({ ...params, category: event.target.value })}><Options choices={Object.keys(categories)} empty="Alle categorieën" /></select></label>
           <label>Collectie<select value={params.sort} onChange={event => search({ ...params, sort: event.target.value as DiscoverySort })}>
             <option value="recent">Nieuw binnen</option>
-            <option value="popular">Populair op BaiSeri</option>
+            {!demo && <option value="popular">Populair op BaiSeri</option>}
             <option value="deals">Onder SRD 500</option>
-            {userId && <option value="personal">Voor jou</option>}
+            {userId && !demo && <option value="personal">Voor jou</option>}
           </select></label>
         </div>
       </details>
-      {userId && testOwner === userId && <label className="discovery-test-switch">
-        <input type="checkbox" checked={testing} onChange={event => {
-          setTest(event.target.checked);
-          search({ ...initialDiscovery, q: query.trim() });
-        }} /> Testadvertenties bekijken
-      </label>}
     </form>}
     {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => { search(params); setRevision(value => value + 1); }}>Probeer opnieuw</button></> :
       items === null ? <div>
@@ -624,7 +631,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div> :
       !items.length ? <div className="empty">
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
-        {openRequests && !testing && params.q && (!savedRequest || savedRequest.district !== params.district) &&
+        {openRequests && !testing && !demo && params.q && (!savedRequest || savedRequest.district !== params.district) &&
           <RequestOffer key={JSON.stringify(params)} scope={params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
         {params.district && <button className="text-button" onClick={broadenSearch}>Zoek in alle districten</button>}
       </div> : !mine && !savedSelection
@@ -656,11 +663,12 @@ function App() {
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
   const [searchFilters, setSearchFilters] = useState(initialDiscovery);
+  const [searchDemo, setSearchDemo] = useState(pushView === 'voorbeelden');
   const [homeListing, setHomeListing] = useState<Listing>();
   const [homeRefresh, setHomeRefresh] = useState(0);
   const [homeVisit, setHomeVisit] = useState(0);
   const homeScroll = useRef(0);
-  const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : 'home');
+  const [page, setPage] = useState<Page>(() => pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -707,7 +715,15 @@ function App() {
     setPage(next);
     setHomeListing(undefined);
     if (next === 'home') setHomeVisit(value => value + 1);
-    if (next === 'search') setSearchFilters(initialDiscovery);
+    if (next === 'search') {
+      setSearchFilters(initialDiscovery);
+      setSearchDemo(false);
+    }
+    if (new URLSearchParams(window.location.search).get('view') === 'voorbeelden') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('view');
+      window.history.replaceState(null, '', url);
+    }
     setConversation(undefined);
     setSelectedOpportunity(undefined);
     setMatchListing(undefined);
@@ -797,6 +813,10 @@ function App() {
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
           <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verkoopkansen</strong><span>Mensen zoeken wat jij misschien hebt.</span></span></button>
+          <button className="text-button discovery-demo-link" type="button" onClick={() => {
+            go('search');
+            setSearchDemo(true);
+          }}>Bekijk voorbeeldadvertenties<ChevronRight aria-hidden /></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} userId={user?.id}
@@ -806,7 +826,7 @@ function App() {
             <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'search' && <>
-          <div hidden={authDialog}><Listings key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
+          <div hidden={authDialog}><Listings key={JSON.stringify([searchFilters, searchDemo])} filters={searchFilters} startDemo={searchDemo} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account
             onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
