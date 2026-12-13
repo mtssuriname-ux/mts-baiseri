@@ -1,3 +1,4 @@
+import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -21,7 +22,7 @@ import { registerWebWorker, useOffline } from './offline';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push' | 'moderation';
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
@@ -49,6 +50,13 @@ const profileLinks = [
 ] as const;
 
 function Profile({ name, district, navigate, onLogout }: { name: string; district?: string; navigate: (page: Page) => void; onLogout: () => void }) {
+  const [moderator, setModerator] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    call<{ allowed: boolean }>('moderation', { signal: controller.signal }, { access: '1' })
+      .then(result => { if (!controller.signal.aborted) setModerator(result.allowed); }).catch(() => {});
+    return () => controller.abort();
+  }, []);
   return <section className="profile">
     <h1>Profiel</h1>
     <div className="profile-account">
@@ -60,7 +68,11 @@ function Profile({ name, district, navigate, onLogout }: { name: string; distric
       <button type="button" onClick={() => navigate(page)}>
         <Icon aria-hidden /><span>{label}</span><ChevronRight aria-hidden />
       </button>
-    </li>)}</ul>
+    </li>)}{moderator && <li>
+      <button type="button" onClick={() => navigate('moderation')}>
+        <ShieldCheck aria-hidden /><span>Moderatie</span><ChevronRight aria-hidden />
+      </button>
+    </li>}</ul>
     <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> Uitloggen</button>
   </section>;
 }
@@ -768,7 +780,7 @@ function App() {
     }
   }
 
-  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' ? 'profile' : page === 'sell' ? 'home' : page;
+  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' ? 'profile' : page === 'sell' ? 'home' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
@@ -871,8 +883,12 @@ function App() {
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
           <PushSettings />
         </>}
+        {page === 'moderation' && user && <>
+          <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
+          <Moderation />
+        </>}
         {page === 'profile' && <><Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile key={user.id} name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
