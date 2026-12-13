@@ -11,6 +11,7 @@ import com.getcapacitor.BridgeWebViewClient;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
+        registerPlugin(PhoneAlerts.class);
         super.onCreate(state);
         getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override

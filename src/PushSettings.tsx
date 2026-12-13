@@ -1,3 +1,4 @@
+import { phone, android } from './PhoneAlerts';
 import { say } from './Seri';
 import { useEffect, useState } from 'react';
 import { registerWebWorker } from './offline';
@@ -5,7 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { categories } from './catalog';
 import { call, errorText, post } from './client';
 
-type Preferences = { buyerMatches: boolean; sellerOpportunities: boolean; categories: string[] };
+type Preferences = { chatAlerts:boolean; buyerMatches: boolean; sellerOpportunities: boolean; categories: string[] };
 type DeviceState = ({ enabled: true } & Preferences) | { enabled: false };
 const supported = () => !Capacitor.isNativePlatform() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const categorized = Object.keys(categories);
@@ -16,6 +17,7 @@ function publicKeyBytes(key: string) {
 }
 
 export async function disableCurrentPush() {
+  if (android) return phone.disable().catch(()=>{});
   if (!supported()) return;
   const registration = await navigator.serviceWorker.getRegistration('/');
   const subscription = await registration?.pushManager.getSubscription();
@@ -29,7 +31,7 @@ export function PushSettings() {
   const [publicKey, setPublicKey] = useState<string>();
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() => supported() ? Notification.permission : 'unsupported');
   const [enabled, setEnabled] = useState(false);
-  const [prefs, setPrefs] = useState<Preferences>({ buyerMatches: true, sellerOpportunities: false, categories: [] });
+  const [prefs, setPrefs] = useState<Preferences>({ chatAlerts:true, buyerMatches: true, sellerOpportunities: false, categories: [] });
   const [all, setAll] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -50,7 +52,7 @@ export function PushSettings() {
       setPublicKey(settings.publicKey);
       if (state?.enabled) {
         setEnabled(true);
-        setPrefs({ buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities, categories: state.categories });
+        setPrefs({ chatAlerts:state.chatAlerts??false, buyerMatches: state.buyerMatches, sellerOpportunities: state.sellerOpportunities, categories: state.categories });
         setAll(state.categories.length === 0);
       }
     }
@@ -69,7 +71,7 @@ export function PushSettings() {
         say('Pushmeldingen staan uit op dit apparaat.');
         return;
       }
-      if (operation === 'enable' && !prefs.buyerMatches && !prefs.sellerOpportunities) {
+      if (operation === 'enable' && !prefs.chatAlerts && !prefs.buyerMatches && !prefs.sellerOpportunities) {
         throw new Error('Kies ten minste één soort melding.');
       }
       if (operation === 'enable' && prefs.sellerOpportunities && !all && !prefs.categories.length) {
@@ -91,7 +93,7 @@ export function PushSettings() {
       }
       await call('push', post({
         operation, endpoint: subscription.endpoint, keys: subscription.toJSON().keys,
-        buyerMatches: prefs.buyerMatches, sellerOpportunities: prefs.sellerOpportunities, categoryKeys: all ? [] : prefs.categories,
+        chatAlerts:prefs.chatAlerts, buyerMatches: prefs.buyerMatches, sellerOpportunities: prefs.sellerOpportunities, categoryKeys: all ? [] : prefs.categories,
       }));
       setEnabled(true);
       say('Pushinstellingen opgeslagen voor dit apparaat.');
@@ -111,6 +113,7 @@ export function PushSettings() {
         {permission === 'denied' && <p>De browser blokkeert meldingen. Pas dit aan in de instellingen van je browser.</p>}
         <fieldset disabled={busy || !registration}>
           <legend>Waarover wil je meldingen?</legend>
+          <label className="checkbox"><input type="checkbox" checked={prefs.chatAlerts} onChange={e => setPrefs({...prefs,chatAlerts:e.target.checked})}/> Berichten, biedingen, deals en beoordelingen</label>
           <label className="checkbox"><input type="checkbox" checked={prefs.buyerMatches} onChange={e => setPrefs({ ...prefs, buyerMatches: e.target.checked })} /> Passende advertenties</label>
           <label className="checkbox"><input type="checkbox" checked={prefs.sellerOpportunities} onChange={e => setPrefs({ ...prefs, sellerOpportunities: e.target.checked })} /> Nieuwe verkoopkansen</label>
           {prefs.sellerOpportunities && <>

@@ -65,6 +65,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
         const unread = next.messages.filter(message => !message.mine && !message.read_at);
         if (next.id && unread.length && document.visibilityState === 'visible') {
           await call('chat', { ...post({ action: 'read', ids: unread.map(message => message.id) }), signal: controller.signal }, { id: next.id });
+          window.dispatchEvent(new Event('baiseri-refresh'));
         }
       } catch (error) {
         if (!controller.signal.aborted) setError(errorText(error));

@@ -21,7 +21,12 @@ export function Opportunities({ signedIn, signIn, respond }: {
     setResult(undefined);
     setError('');
     call<Result>('opportunities', { signal: controller.signal }, { category, view: skipped ? 'skipped' : 'active' })
-      .then(data => { if (!controller.signal.aborted) setResult(data); })
+      .then(data => { if (controller.signal.aborted) return;
+        setResult(data);
+        if (signedIn && !skipped && data.entries.length) {
+          void call('alerts',post({seen:data.entries.map(item=>item.id)}))
+            .then(()=>window.dispatchEvent(new Event('baiseri-refresh'))).catch(()=>{});
+        } })
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
   }, [category, skipped, revision, signedIn]);

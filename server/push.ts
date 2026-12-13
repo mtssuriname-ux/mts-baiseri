@@ -1,3 +1,4 @@
+import { labels } from './alerts.js';
 import { cleanPhotos } from './accounts.js';
 import { timingSafeEqual } from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
@@ -25,13 +26,12 @@ function config() {
   return publicKey && privateKey ? { publicKey, privateKey, subject: 'https://mts-baiseri.vercel.app' } : null;
 }
 
-function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string) {
+function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string) {
   const details = config();
   if (!details) throw Error('Push configuration missing');
-  const body = kind === 'match' ? 'Er is een passende advertentie voor je zoekvraag.' :
-    kind === 'opportunity' ? 'Er staat een nieuwe zoekvraag bij Verkoopkansen.' : 'Pushmeldingen werken op dit apparaat.';
+  const body = labels[kind] ?? labels.message;
   return webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify({
-    body, tag, target: kind === 'opportunity' ? 'opportunities' : 'notifications',
+    body, tag, thread, target: thread ? 'chats' : kind === 'opportunity' ? 'opportunities' : 'notifications',
   }), { vapidDetails: details, TTL: 3600, timeout: 4500 });
 }
 
@@ -49,21 +49,27 @@ async function drain(sql: Sql) {
   `;
   await Promise.allSettled(jobs.map(async job => {
     const [device] = await sql`
-      SELECT d.p256dh, d.auth_key FROM public.push_devices d
+      SELECT d.p256dh, d.auth_key, coalesce(m.alert_type,m.offer_action,'message') AS event_type,m.conversation_id
+      FROM public.push_devices d
+      LEFT JOIN public.listing_messages m ON m.id=${job.source_id} AND ${job.kind}='chat'
+      LEFT JOIN public.listing_conversations c ON c.id=m.conversation_id
       WHERE d.endpoint = ${job.endpoint} AND d.owner_id = ${job.owner_id} AND (
+        (${job.kind}='chat' AND d.chat_alerts AND m.read_at IS NULL AND d.owner_id IN(c.buyer_id,c.seller_id)
+          AND m.sender_id<>d.owner_id AND NOT public.market_chat_blocked(c.buyer_id,c.seller_id)) OR
         (${job.kind} = 'match' AND d.buyer_matches AND EXISTS (
           SELECT 1 FROM public.search_match_notifications n JOIN public.search_requests r ON r.id = n.request_id
           JOIN public.listings l ON l.id = n.listing_id
           WHERE n.id = ${job.source_id} AND n.read_at IS NULL AND r.owner_id = d.owner_id AND public.matches_search_request(r,l)
         )) OR (${job.kind} = 'opportunity' AND d.seller_opportunities AND EXISTS (
           SELECT 1 FROM public.search_requests r WHERE r.id = ${job.source_id} AND r.closed_as IS NULL AND r.expires_at > now()
+          AND public.safe_market_query(r.query) AND NOT public.market_chat_blocked(r.owner_id,d.owner_id)
           AND r.owner_id <> d.owner_id AND (cardinality(d.categories) = 0 OR r.category = ANY(d.categories))
           AND NOT EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.seller_id = d.owner_id AND s.request_id = r.id)
         )))
     `;
     if (device && validEndpoint(job.endpoint)) {
       try {
-        await send(job.endpoint, device.p256dh, device.auth_key, job.kind, job.id);
+        await send(job.endpoint, device.p256dh, device.auth_key, job.kind === 'chat' ? device.event_type : job.kind, job.id, device.conversation_id);
       } catch (error) {
         if (error instanceof webpush.WebPushError && [404, 410].includes(error.statusCode)) {
           await sql`DELETE FROM public.push_devices WHERE endpoint = ${job.endpoint} AND owner_id = ${job.owner_id}`;
@@ -112,10 +118,10 @@ export async function pushSettings(request: Request, sql: Sql) {
     return json({ enabled: false });
   }
   if (body.operation === 'status' || body.operation === 'test') {
-    const [device] = await sql`SELECT p256dh, auth_key, buyer_matches, seller_opportunities, categories
+    const [device] = await sql`SELECT p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories
       FROM public.push_devices WHERE endpoint = ${endpoint} AND owner_id = ${user.id}`;
     if (body.operation === 'status') return json(device ? {
-      enabled: true, buyerMatches: device.buyer_matches, sellerOpportunities: device.seller_opportunities, categories: device.categories,
+      enabled: true, chatAlerts: device.chat_alerts, buyerMatches: device.buyer_matches, sellerOpportunities: device.seller_opportunities, categories: device.categories,
     } : { enabled: false });
     if (!device || !details) return json({ message: 'Schakel pushmeldingen eerst in.' }, 409);
     const [allowed] = await sql`
@@ -137,19 +143,19 @@ export async function pushSettings(request: Request, sql: Sql) {
     }
   }
 
-  const { keys, buyerMatches, sellerOpportunities, categoryKeys } = body;
+  const { keys, chatAlerts=false, buyerMatches, sellerOpportunities, categoryKeys } = body;
   if (body.operation !== 'enable' || !details || typeof buyerMatches !== 'boolean' || typeof sellerOpportunities !== 'boolean' ||
-      (!buyerMatches && !sellerOpportunities) || !Array.isArray(categoryKeys) || categoryKeys.length > Object.keys(categories).length ||
+      typeof chatAlerts !== 'boolean' || (!chatAlerts && !buyerMatches && !sellerOpportunities) || !Array.isArray(categoryKeys) || categoryKeys.length > Object.keys(categories).length ||
       categoryKeys.some(key => typeof key !== 'string' || !Object.hasOwn(categories, key)) ||
       typeof keys?.p256dh !== 'string' || !/^B[A-Za-z0-9_-]{86}$/.test(keys.p256dh) ||
       typeof keys?.auth !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(keys.auth)) {
     return json({ message: 'Controleer je meldingsvoorkeuren en probeer opnieuw.' }, 400);
   }
   await sql`
-    INSERT INTO public.push_devices (endpoint, owner_id, p256dh, auth_key, buyer_matches, seller_opportunities, categories)
-    VALUES (${endpoint}, ${user.id}, ${keys.p256dh}, ${keys.auth}, ${buyerMatches}, ${sellerOpportunities}, ${[...new Set(categoryKeys)]}::text[])
+    INSERT INTO public.push_devices (endpoint, owner_id, p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories)
+    VALUES (${endpoint}, ${user.id}, ${keys.p256dh}, ${keys.auth}, ${chatAlerts}, ${buyerMatches}, ${sellerOpportunities}, ${[...new Set(categoryKeys)]}::text[])
     ON CONFLICT (endpoint) DO UPDATE SET owner_id = EXCLUDED.owner_id, p256dh = EXCLUDED.p256dh, auth_key = EXCLUDED.auth_key,
-      buyer_matches = EXCLUDED.buyer_matches, seller_opportunities = EXCLUDED.seller_opportunities, categories = EXCLUDED.categories,
+      chat_alerts = EXCLUDED.chat_alerts, buyer_matches = EXCLUDED.buyer_matches, seller_opportunities = EXCLUDED.seller_opportunities, categories = EXCLUDED.categories,
       updated_at = now()
   `;
   return json({ enabled: true });
