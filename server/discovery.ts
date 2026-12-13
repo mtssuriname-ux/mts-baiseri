@@ -14,6 +14,10 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
   const action = params.get('action');
   const sort = params.get('sort') || 'recent';
   const test = params.get('test') === '1';
+  const demo = params.get('demo') === '1';
+  if (demo && (test || !['recent', 'deals'].includes(sort))) {
+    return privateJson({ message: 'Dit filter is niet beschikbaar voor voorbeeldadvertenties.' }, 400);
+  }
   const isPrivate = test || action === 'discovery-test-access' || sort === 'personal';
   const user = isPrivate ? await currentUser(request) : null;
   if (isPrivate && !user) return privateJson({ message: 'Log in om deze advertenties te bekijken.' }, 401);
@@ -49,12 +53,13 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
     return privateJson({ message: 'Ongeldige paginacursor.' }, 400);
   }
 
-  const source = test ? sql`
+  const source = test || demo ? sql`
     SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, description,
-      'active' AS status, NULL AS seller_name, created_at, TRUE AS test, photo_key
-    FROM public.discovery_test_listings WHERE owner_id = ${user!.id}
+      'active' AS status, NULL AS seller_name, created_at, TRUE AS test, ${demo}::boolean AS demo, photo_key
+    FROM public.discovery_test_listings
+    WHERE ${demo ? sql`public_demo` : sql`owner_id = ${user!.id}`}
   ` : sql`
-    SELECT current_listings.*, l.created_at, FALSE AS test, NULL AS photo_key
+    SELECT current_listings.*, l.created_at, FALSE AS test, FALSE AS demo, NULL AS photo_key
     FROM public.listings l JOIN (${listingWithSeller(sql)}) current_listings USING (id)
     WHERE l.status = 'active'
   `;
