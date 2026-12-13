@@ -1,3 +1,4 @@
+import { say } from './Seri';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 
@@ -35,7 +36,9 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
       onSaved(await call<SearchRequest>('search-requests', post({
         operation: 'create', query: scope.q, district: scope.district, category: scope.category,
       })));
+      say("Zoekvraag bewaard! Ik laat je weten als er een match is.");
     } catch (error) {
+      say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
       setError(errorText(error));
     } finally {
       setBusy(false);
@@ -65,7 +68,6 @@ export function RequestConfirmation({ request, openRequests }: {
 export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
   const [requests, setRequests] = useState<SearchRequest[]>();
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -80,12 +82,12 @@ export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
   async function update(id: string, operation: 'extend' | 'fulfilled' | 'cancelled') {
     setBusy(true);
     setError('');
-    setNotice('');
     try {
       const changed = await call<SearchRequest>('search-requests', post({ id, operation }));
       setRequests(current => current?.map(entry => entry.id === id ? changed : entry));
-      setNotice(operation === 'extend' ? 'Zoekvraag verlengd.' : 'Zoekvraag afgesloten.');
+      say(operation === 'extend' ? 'Zoekvraag verlengd.' : 'Zoekvraag afgesloten.');
     } catch (error) {
+      say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
       setError(errorText(error));
     } finally {
       setBusy(false);
@@ -96,7 +98,6 @@ export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
     <h1>Mijn zoekvragen</h1>
     <p>Passende advertenties verschijnen bij Meldingen → Voor jou.</p>
     {error && <p className="error" role="alert">{error}</p>}
-    {notice && <p className="success" role="status">{notice}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
     {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
     {requests?.length === 0 && <><p>Je hebt nog geen zoekvragen.</p><button className="secondary" onClick={onSearch}>Zoek advertenties</button></>}

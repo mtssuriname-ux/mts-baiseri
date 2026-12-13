@@ -1,3 +1,4 @@
+import { say } from './Seri';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 
@@ -20,7 +21,6 @@ export function Moderation() {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,12 +36,12 @@ export function Moderation() {
     if (decision === 'hidden' && !window.confirm(`Advertentie ‘${report.title}’ verwijderen uit de marktplaats?`)) return;
     setBusy(true);
     setError('');
-    setNotice('');
     try {
       await call('moderation', post({ listingId: report.listing_id, reporterId: report.reporter_id, decision }));
-      setNotice(decision === 'hidden' ? 'Advertentie verborgen.' : 'Melding afgehandeld.');
+      say(decision === 'hidden' ? 'Advertentie verborgen.' : 'Melding afgehandeld.');
       setRevision(value => value + 1);
     } catch (error) {
+      say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
       setError(errorText(error));
     } finally {
       setBusy(false);
@@ -54,7 +54,6 @@ export function Moderation() {
       <button type="button" disabled={busy} aria-pressed={!reviewed} onClick={() => setReviewed(false)}>Open</button>
       <button type="button" disabled={busy} aria-pressed={reviewed} onClick={() => setReviewed(true)}>Afgehandeld</button>
     </div>
-    {notice && <p role="status">{notice}</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {!reports && !error && <p role="status">Meldingen laden…</p>}
     {reports?.length === 0 && <p>Geen {reviewed ? 'afgehandelde' : 'open'} meldingen.</p>}

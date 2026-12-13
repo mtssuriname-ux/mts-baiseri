@@ -1,3 +1,4 @@
+import { say } from './Seri';
 import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import { call, errorText, post } from './client';
@@ -22,7 +23,9 @@ export function ListingReport({ listingId, userId, onSignIn }: {
     try {
       await call('report-listing', post({ id: listingId, reason: fields.get('reason'), details: fields.get('details') }));
       setSent(true);
+      say('Bedankt! Je melding is ontvangen.');
     } catch (error) {
+      say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
       setError(errorText(error));
     } finally {
       setBusy(false);

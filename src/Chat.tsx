@@ -1,3 +1,4 @@
+import { say } from './Seri';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, MessageCircle, Send, Tag, X } from 'lucide-react';
 import { call, errorText, post } from './client';
@@ -94,6 +95,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       retry.current = null;
       setRefresh(value => value + 1);
     } catch (error) {
+      say('Dat is niet gelukt. Controleer de melding in je gesprek.', 'oops');
       setSendError(errorText(error));
     } finally {
       setSending(false);
@@ -115,7 +117,10 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       setOfferDraft(null);
       setAmount('');
       offerRetry.current = null;
+      say(operation === 'accept' ? 'Bod geaccepteerd! Spreek nu af hoe jullie betalen en ophalen.' :
+        operation === 'offer' ? 'Je bod is verstuurd. Succes!' : operation === 'counter' ? 'Tegenbod verstuurd.' : 'Bod bijgewerkt.');
     } catch (error) {
+      say('Dat is niet gelukt. Controleer de melding in je gesprek.', 'oops');
       setSendError(errorText(error));
     } finally {
       setRefresh(value => value + 1);
@@ -192,6 +197,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           setThread(current => current && { ...current, blocked: true, blocked_by_me: blocked });
           setRefresh(value => value + 1);
         } catch (error) {
+          say('Dat is niet gelukt. Controleer de melding in je gesprek.', 'oops');
           setSendError(errorText(error));
         } finally {
           setSending(false);
@@ -222,6 +228,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           setStars('');
           setRefresh(value => value + 1);
         } catch (error) {
+          say('Dat is niet gelukt. Controleer de melding in je gesprek.', 'oops');
           setSendError(errorText(error));
         } finally {
           setSending(false);
