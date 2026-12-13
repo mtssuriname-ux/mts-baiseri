@@ -114,6 +114,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Kies Profiel bewerken om je naam of district aan te passen.
 2. Open Mijn advertenties voor je aanbod of Favorieten voor bewaarde artikelen en verkopers.
 3. Beheer je zoekvragen via Mijn zoekvragen. Kies Pushmeldingen voor meldingen op dit apparaat.
+4. Kies Stuur code per e-mail bij Account bevestigen. Vul de code uit je eigen e-mail in en tik op Code bevestigen voor 50 extra plaatsen. Kijk ook bij spam. Je kunt na een minuut een nieuwe code aanvragen. Deel de code nooit.
+5. Zie je WhatsApp-nummer in Suriname? Vul je nummer met +597 in. Kies Stuur code via WhatsApp en daarna Code bevestigen. Eén nummer kan maar aan één account gekoppeld zijn.
 
 ## Profiel bewerken <!-- profile-edit -->
 1. Gebruik je eigen naam. Die wordt openbaar. Laat links en telefoonnummers weg.
@@ -143,3 +145,4 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Kies Melding afhandelen als de advertentie zichtbaar mag blijven.
 3. Kies Advertentie verbergen als de advertentie uit het aanbod moet verdwijnen.
 4. Bij Open staan ook aanvragen voor meer plaatsen. Controleer de verkoper en kies Afwijzen of 50 plaatsen toevoegen.
+5. Automatische controle wijst op verdachte tekst. Lees de advertentie en de reden. Handel de melding af als de tekst onschuldig is.

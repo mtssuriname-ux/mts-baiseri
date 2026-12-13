@@ -7,6 +7,7 @@ type Report = {
   listing_id: string;
   reporter_id: string;
   title: string;
+  description: string;
   status: string;
   reason: keyof typeof reasons;
   details: string;
@@ -62,6 +63,7 @@ export function Moderation() {
     <ul className="listing-list">{reports?.map(report => <li key={report.listing_id + report.reporter_id}>
       <article className="offer-form">
         <strong>{report.title}</strong>
+        {report.description && <p className="listing-description">{report.description}</p>}
         <span>{reasons[report.reason]} · {new Date(report.created_at).toLocaleDateString('nl-SR')}</span>
         {report.details && <p className="listing-description">{report.details}</p>}
         {report.decision ? <small>

@@ -1,3 +1,4 @@
+import { Verification } from './Verification';
 import { SellerSlots } from './Slots';
 import { Guide } from './Guide';
 import { Seri, say } from './Seri';
@@ -53,7 +54,7 @@ const profileLinks = [
   { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
 
-function Profile({ name, district, navigate, onLogout }: { name: string; district?: string; navigate: (page: Page) => void; onLogout: () => void }) {
+function Profile({ name, email, district, navigate, onLogout }: { name: string; email:string; district?: string; navigate: (page: Page) => void; onLogout: () => void }) {
   const [moderator, setModerator] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -68,6 +69,7 @@ function Profile({ name, district, navigate, onLogout }: { name: string; distric
       <div><strong>{name}</strong>{district && <div>{district}</div>}</div>
     </div>
     <button className="text-button profile-edit" onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
+    <Verification email={email}/>
     <ul className="profile-links">{profileLinks.map(({ page, label, Icon }) => <li key={page}>
       <button type="button" onClick={() => navigate(page)}>
         <Icon aria-hidden /><span>{label}</span><ChevronRight aria-hidden />
@@ -97,7 +99,7 @@ function Account({ onUser }: { onUser: (user: User) => void }) {
       if (register) await call('register', post({ ...details, name: String(form.get('name')).trim() }));
       else await call('login', post(details));
       const { user } = await call<{ user: User | null }>('session');
-      if (user) onUser(user);
+      if (user) { onUser(user); if (register) setTimeout(() => say("Welkom! Bevestig je e-mailadres via Profiel voor 50 extra plaatsen."), 250); }
       else if (register) {
         setRegister(false);
         setMessage('Account aangemaakt. Controleer zo nodig je e-mail en log daarna in.');
@@ -922,7 +924,7 @@ function App() {
           <Moderation />
         </>}
         {page === 'profile' && <><Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile key={user.id} name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile key={user.id} email={user.email} name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
