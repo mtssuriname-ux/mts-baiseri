@@ -1005,3 +1005,29 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .chat-menu-panel > small { font-size:.8rem; }
 .chat-menu-panel .chat-safety { border-top:1px solid var(--surface-border); padding-top:.5rem; display:grid; }
 .chat-composer .attach-listing[aria-expanded=true] { background:#e5f3e9; }
+
+.inbox-tools { display:grid; gap:.65rem; }
+.inbox-search { display:flex; align-items:center; gap:.55rem; padding:0 .75rem; border:1px solid #c5d5cb; border-radius:12px; background:#fff; color:var(--green); }
+.inbox-search:focus-within { outline:2px solid #2165a7; outline-offset:2px; }
+.inbox-search svg { flex:none; }
+.inbox-search input { width:100%; min-width:0; outline:none; border:0; background:transparent; color:#10251c; }
+.inbox-filters { display:flex; gap:.4rem; }
+.inbox-filters button { min-height:44px; padding:.2rem .85rem; border:1px solid #c7d8ce; border-radius:20px; background:#fff; color:var(--nav-green); font-size:.86rem; }
+.inbox-filters button[aria-pressed=true] { font-weight:700; background:#e3f1e8; border-color:#a4c5b2; }
+.inbox-list { gap:.5rem; }
+.inbox .inbox-row {
+  display:grid; grid-template-columns:42px minmax(0,1fr) auto; gap:.65rem;
+  align-items:start; text-align:left; width:100%; padding:.7rem;
+  border:1px solid #d6e0d9; border-radius:13px; background:#fff; color:#10251c;
+}
+.inbox .inbox-row[data-unread=true] { background:#eaf5ee; border-color:#9fc5ae; box-shadow:inset 3px 0 var(--green); }
+.inbox-row:hover { border-color:var(--green); }
+.inbox-avatar { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:#e1efe6; color:var(--nav-green); font-size:.83rem; font-weight:700; }
+.inbox-content, .inbox-meta { display:grid; gap:.16rem; min-width:0; }
+.inbox-content strong, .inbox-subject, .inbox-preview { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.inbox-subject { font-size:.82rem; color:var(--nav-green); }
+.inbox-preview { font-size:.85rem; color:#3d594b; }
+.inbox-row[data-unread=true] .inbox-preview { color:#183e2b; font-weight:700; }
+.inbox-meta { justify-items:end; gap:.35rem; color:#416453; font-size:.75rem; white-space:nowrap; }
+.inbox-unread { min-width:22px; padding:1px 5px; text-align:center; color:#fff; background:var(--green); font-weight:700; border-radius:20px; }
+.inbox-offer { display:inline-flex; align-items:center; gap:.25rem; color:#543900; font-size:.75rem; }

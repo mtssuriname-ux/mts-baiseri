@@ -77,9 +77,10 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Tik alleen op Verwijderen als het artikel uit Mijn advertenties en de zoekresultaten mag verdwijnen.
 
 ## Berichten · Gesprekken <!-- chats -->
-1. Tik onderaan op Berichten. Je komt meteen bij Gesprekken. Het getal bij het gespreksicoon telt ongelezen gesprekken. Tik op een gesprek om het te lezen.
+1. Tik onderaan op Berichten. Je komt meteen bij Gesprekken. Het getal bij het gespreksicoon telt ongelezen gesprekken. Een groen gemarkeerd gesprek heeft een badge met het aantal ongelezen berichten. Tik op het gesprek om het te lezen.
 2. Nog geen gesprekken? Open een advertentie en tik op Stuur bericht.
 3. Kies Passende advertenties voor zoekresultaten of Verkoopkansen om te ontdekken wat anderen zoeken.
+4. Gebruik Zoek in je berichten om te zoeken op gesprekspartner, advertentietitel of berichttekst. Kies Ongelezen om alleen nieuwe berichten te zien.
 
 ## Gesprek · Berichten en afspraken <!-- chat -->
 1. Typ je vraag en tik op de verzendknop. Houd afspraken over de prijs in het gesprek.
