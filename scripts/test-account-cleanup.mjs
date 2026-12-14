@@ -23,7 +23,11 @@ await db.exec(`insert into public.push_devices(endpoint,owner_id,p256dh,auth_key
 insert into public.listing_messages(id,conversation_id,sender_id,body) select gen_random_uuid(),id,buyer_id,'another' from public.listing_conversations where seller_id='${a}';`)
 assert.equal(await val("select count(*) from public.push_queue where kind='chat'"),1)
 const query=fs.readFileSync('server/alerts.ts','utf8').split('const rows=await sql`')[1].split('`')[0].replaceAll('${user.id}',"'"+a+"'")
-const events=(await db.query(query)).rows
+const events=(await db.query(query.replaceAll('${preview}','true'))).rows
+assert.equal(events.find(row=>row.tab==='chats').subject,'Fiets')
+assert(events.find(row=>row.tab==='chats').excerpt)
+const generic=(await db.query(query.replaceAll('${preview}','false'))).rows
+assert(generic.every(row=>row.subject===null && row.excerpt===null && row.sender_name===null))
 assert.equal(events.find(row=>row.tab==='chats').total,1)
 console.log(events.map(row=>row.tab))
 const delivery=fs.readFileSync('server/push.ts','utf8').split('const [device] = await sql`')[1].split('`')[0].replace(/\$\{job\.(\w+)\}/g,(_,key)=>'(select '+key+' from public.push_queue limit 1)')
