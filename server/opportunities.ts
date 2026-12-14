@@ -1,5 +1,6 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { categories } from '../src/catalog.js';
+import { personName } from './names.js';
 import { currentUser } from './auth.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -7,7 +8,8 @@ const json = (data: unknown, status = 200) => Response.json(data, { status, head
 
 export async function opportunities(request: Request, url: URL, sql: NeonQueryFunction<false, false>) {
   const user = await currentUser(request);
-  const active = sql`public.safe_market_query(r.query) AND r.closed_as IS NULL AND r.expires_at > now() AND r.owner_id IS DISTINCT FROM ${user?.id ?? null}::text`;
+  const active = sql`public.safe_market_query(r.query) AND r.closed_as IS NULL AND r.expires_at > now() AND r.owner_id IS DISTINCT FROM ${user?.id ?? null}::text
+    AND NOT public.market_chat_blocked(r.owner_id, ${user?.id ?? null}::text)`;
 
   if (request.method === 'GET') {
     const category = url.searchParams.get('category') ?? '';
@@ -15,8 +17,11 @@ export async function opportunities(request: Request, url: URL, sql: NeonQueryFu
     if (category && !Object.hasOwn(categories, category)) return json({ message: 'Kies een geldige categorie.' }, 400);
     const [entries, count] = await Promise.all([
       sql`
-        SELECT r.id, r.query, r.category, r.district
+        SELECT r.id, r.query, r.category, r.district,
+          CASE WHEN r.show_first_name AND ${!!user} THEN coalesce(NULLIF(trim(p.name),''),u.name) END AS display_name
         FROM public.search_requests r
+        LEFT JOIN public.market_profiles p ON r.show_first_name AND p.owner_id=r.owner_id
+        LEFT JOIN neon_auth."user" u ON r.show_first_name AND u.id::text=r.owner_id
         WHERE ${active} AND (${category} = '' OR r.category = ${category})
           AND EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.request_id = r.id AND s.seller_id = ${user?.id ?? null}) = ${skipped}
         ORDER BY r.created_at DESC, r.id DESC LIMIT 50
@@ -27,7 +32,9 @@ export async function opportunities(request: Request, url: URL, sql: NeonQueryFu
         WHERE s.seller_id = ${user?.id ?? null} AND ${active}
       `,
     ]);
-    return json({ entries, skippedCount: count[0].total });
+    return json({ entries: entries.map(({display_name,...entry})=>({
+      ...entry, firstName: personName(display_name).split(' ')[0] || null
+    })), skippedCount: count[0].total });
   }
 
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
