@@ -85,9 +85,9 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Typ je vraag en tik op de verzendknop. Houd afspraken over de prijs in het gesprek.
 2. Reageer op een open bod met de beschikbare knoppen. Spreek na acceptatie af waar en hoe jullie betalen en ophalen.
 3. Na de overdracht kiest de verkoper Verkoop afronden. De koper bevestigt de ontvangst in hetzelfde gesprek.
-4. Kies Veiligheid en melden voor Meld gebruiker of Blokkeer gebruiker. Jullie kunnen elkaar dan geen berichten of biedingen sturen.
-5. Kies Advertentie bijvoegen en selecteer iets uit je actieve aanbod. Je kunt de kaart met of zonder bericht versturen. Tik op Bekijk advertentie om een gedeelde advertentie te openen.
-6. Open Chatinstellingen om Enter verstuurt bericht aan of uit te zetten. Met Shift + Enter maak je een nieuwe regel.
+4. Tik bovenaan op de drie puntjes voor Meld gebruiker of Blokkeer gebruiker. Jullie kunnen elkaar dan geen berichten of biedingen sturen.
+5. Tik naast het tekstveld op de paperclip en selecteer iets uit je actieve aanbod. Je kunt de kaart met of zonder bericht versturen. Tik op Bekijk advertentie om een gedeelde advertentie te openen.
+6. Tik bovenaan op de drie puntjes om Enter verstuurt bericht aan of uit te zetten. Met Shift + Enter maak je een nieuwe regel.
 
 ## Bieden en tegenbieden <!-- offer -->
 1. Vul het bedrag in SRD in dat je wilt voorstellen.
