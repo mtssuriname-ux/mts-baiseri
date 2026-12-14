@@ -74,8 +74,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Controleer de naam van het artikel. Kies Annuleren als je twijfelt.
 2. Tik alleen op Verwijderen als het artikel uit Mijn advertenties en de zoekresultaten mag verdwijnen.
 
-## Meldingen · Gesprekken <!-- chats -->
-1. Het getal bij de bel telt ongelezen gesprekken, matches en nieuwe verkoopkansen. Tik op een gesprek om het te lezen.
+## Berichten · Gesprekken <!-- chats -->
+1. Tik onderaan op Berichten. Je komt meteen bij Gesprekken. Het getal bij het gespreksicoon telt ongelezen gesprekken. Tik op een gesprek om het te lezen.
 2. Nog geen gesprekken? Open een advertentie en tik op Stuur bericht.
 3. Kies Passende advertenties voor zoekresultaten of Verkoopkansen om te ontdekken wat anderen zoeken.
 
@@ -90,12 +90,12 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Controleer het bedrag en tik op Verstuur bod of Verstuur tegenbod. Met Annuleren sluit je het formulier.
 3. Wacht op de reactie in Gesprekken. Een geaccepteerd bod betekent nog niet dat er is betaald.
 
-## Meldingen · Passende advertenties <!-- matches -->
+## Berichten · Passende advertenties <!-- matches -->
 1. Log in en tik op een match om de advertentie te openen.
 2. Controleer of prijs en district bij je passen. Neem daarna contact op met de verkoper.
 3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
 
-## Meldingen · Verdien met Verkoopkansen <!-- opportunities -->
+## Berichten · Verdien met Verkoopkansen <!-- opportunities -->
 1. Log in om de voornaam te zien als de koper die deelt. Anders staat er ‘Een koper zoekt’. Controleer de categorie en het district.
 2. Kun jij dat leveren? Tik op Plaats passend aanbod. Controleer de ingevulde gegevens en voeg je eigen foto en prijs toe.
 3. Kies Deze keer niet om een vraag over te slaan. Een zoekvraag is nog geen verkoop.

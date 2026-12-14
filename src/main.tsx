@@ -34,7 +34,7 @@ type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
-  { page: 'notifications', label: 'Meldingen', Icon: Bell },
+  { page: 'notifications', label: 'Berichten', Icon: MessageCircle },
   { page: 'profile', label: 'Profiel', Icon: UserRound },
 ] as const;
 
@@ -776,7 +776,6 @@ function App() {
   useEffect(()=>{
     if(android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
   },[user?.id]);
-  const total=Object.values(counts).reduce((a,b)=>a+b,0);
   const badge=(n:number)=>user&&n>0?<b className="alert-count" aria-label={n+' ongelezen'}>{n>99?'99+':n}</b>:null;
   const validThread=(value?:string|null)=>value&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)?value:undefined;
   const [conversation, setConversation] = useState<string|undefined>(()=>pushView==='chats'?validThread(new URLSearchParams(location.search).get('thread')):undefined);
@@ -866,8 +865,8 @@ function App() {
     requestAnimationFrame(() => window.scrollTo(0, homeScroll.current));
   }
 
-  function openAlerts(showOpportunities: boolean) {
-    if (showOpportunities) setAlertTab('opportunities');
+  function openAlerts(tab: typeof alertTabs[number]['id'] = 'chats') {
+    setAlertTab(tab);
     go('notifications');
   }
 
@@ -890,10 +889,10 @@ function App() {
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
   const sellTrail = [
     homeCrumb,
-    ...(selectedOpportunity ? [{ label: 'Verkoopkansen', onClick: () => openAlerts(true) }] : []),
+    ...(selectedOpportunity ? [{ label: 'Verkoopkansen', onClick: () => openAlerts('opportunities') }] : []),
     { label: 'Artikel verkopen' },
   ];
-  const alertsTrail = [homeCrumb, { label: 'Meldingen' }];
+  const alertsTrail = [homeCrumb, { label: 'Berichten' }];
   const authTrail = (parent: Crumb[]) => [
     ...parent.slice(0, -1),
     { label: parent[parent.length - 1].label, onClick: () => { setAuthDialog(false); window.scrollTo(0, 0); } },
@@ -918,7 +917,7 @@ function App() {
           <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
-          <button className="opportunities" onClick={() => openAlerts(true)}><Tags aria-hidden /><span><strong>Verdien met Verkoopkansen</strong><span>Bekijk wat kopers zoeken. Vind het voor ze en verkoop het.</span></span></button>
+          <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><span><strong>Verdien met Verkoopkansen</strong><span>Bekijk wat kopers zoeken. Vind het voor ze en verkoop het.</span></span></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
@@ -936,21 +935,21 @@ function App() {
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onSearch={() => go('search')} /></>}
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
         {page === 'mine' && <><Listings mine userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts(true) : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
-          { label: 'Meldingen', onClick: () => { setMatchListing(undefined); window.scrollTo(0, 0); } },
+          { label: 'Passende advertenties', onClick: () => { setMatchListing(undefined); window.scrollTo(0, 0); } },
           { label: 'Advertentie' },
         ]} />}
         {page === 'notifications' && conversation && user &&
           <Chat key={conversation + user.id} conversationId={conversation} onClose={() => setConversation(undefined)} />}
         {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
-          <h1>Meldingen</h1>
-          <div className="alert-tabs" aria-label="Meldingen bekijken">
+          <h1>Berichten</h1>
+          <div className="alert-tabs" aria-label="Rubrieken bij Berichten">
             {alertTabs.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={alertTab === id}
-              onClick={() => setAlertTab(id)}><Icon aria-hidden />{badge(counts[id])}{label}</button>)}
+              onClick={() => setAlertTab(id)}><span className="inbox-tab-icon"><Icon aria-hidden />{badge(counts[id])}</span><span>{label}</span></button>)}
           </div>
           {alertTab === 'opportunities' && <>
             {user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
@@ -990,9 +989,9 @@ function App() {
     </main>
     {user && <SeriIntro key={user.id} owner={user.id}/>}
     <Seri onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
-      open={tab => { setAlertTab(tab); openAlerts(false); }} />
-    <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
-      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(total)}</span><span>{label}</span>
+      open={openAlerts} />
+    <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
+      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>
     </button>)}</div><Guide moderator={page === 'moderation'} /></nav>
   </>;
 }

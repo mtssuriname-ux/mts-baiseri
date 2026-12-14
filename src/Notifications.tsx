@@ -45,7 +45,7 @@ export function Notifications({ userId, signIn, openListing }: {
   return <div>
     {error && <p className="error" role="alert">{error}</p>}
     {!notices && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
-    {!notices && !error && <p role="status">Meldingen laden…</p>}
+    {!notices && !error && <p role="status">Passende advertenties laden…</p>}
     {notices?.length === 0 && <p className="empty">Je hebt nog geen passende advertenties.</p>}
     {!!notices?.length && <ul className="listing-list">{notices.map(notice => <li key={notice.id}>
       <button className="match-notice" disabled={busy} onClick={() => void open(notice)}>

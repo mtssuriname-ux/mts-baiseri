@@ -48,7 +48,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
   }
 
   return <div className="request-offer">
-    <p>Je zoekvraag is 30 dagen openbaar bij Verkoopkansen. Laat je naam, adres en contactgegevens weg. Bekijk matches bij Meldingen.</p>
+    <p>Je zoekvraag is 30 dagen openbaar bij Verkoopkansen. Laat je naam, adres en contactgegevens weg. Bekijk matches bij Berichten.</p>
     <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>
     <label className="checkbox"><input type="checkbox" checked={showFirstName} disabled={busy}
       onChange={e=>setShowFirstName(e.target.checked)}/> Toon mijn voornaam aan ingelogde gebruikers</label>
@@ -102,7 +102,7 @@ export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
 
   return <section>
     <h1>Mijn zoekvragen</h1>
-    <p>Passende advertenties verschijnen bij Meldingen → Passende advertenties.</p>
+    <p>Passende advertenties verschijnen bij Berichten → Passende advertenties.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
     {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
