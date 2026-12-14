@@ -10,12 +10,17 @@ import com.getcapacitor.annotation.*;
     @Permission(alias="alerts",strings={"android.permission.POST_NOTIFICATIONS"})
 })
 public class PhoneAlerts extends Plugin {
+    @PluginMethod public void reconnect(PluginCall call){
+        if(AlertJob.prefs(getContext()).getString("owner","").equals(call.getString("owner")))MarketMessaging.connect(getContext());
+        call.resolve();
+    }
     @PluginMethod public void settings(PluginCall call) {
         SharedPreferences prefs=AlertJob.prefs(getContext());
         JSObject result=new JSObject();
         boolean same=prefs.getString("owner","").equals(call.getString("owner"));
         for(String tab:AlertJob.TABS) result.put(tab,same && prefs.getBoolean(tab,false));
         result.put("enabled",same && AlertJob.allowed(getContext()));
+        result.put("ready",same && prefs.getBoolean("ready",false));
         call.resolve(result);
     }
     @PluginMethod public void enable(PluginCall call) {
@@ -37,9 +42,10 @@ public class PhoneAlerts extends Plugin {
         if(scheduler.schedule(job)!=JobScheduler.RESULT_SUCCESS){
             AlertJob.stop(context);call.reject("Achtergrondcontrole niet beschikbaar.");return;
         }
+        MarketMessaging.connect(context);
         call.resolve();
     }
-    @PluginMethod public void disable(PluginCall call){AlertJob.stop(getContext());call.resolve();}
+    @PluginMethod public void disable(PluginCall call){MarketMessaging.disconnect(getContext());call.resolve();}
     @PluginMethod public void test(PluginCall call){
         if(!AlertJob.allowed(getContext())){call.reject("Meldingen zijn geblokkeerd.");return;}
         AlertJob.show(getContext(),"chats","","BaiSeri-testmelding",980);

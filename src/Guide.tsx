@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, MousePointer2, BookOpen } from 'lucide-react';
 import source from '../SERI.md?raw';
@@ -35,7 +35,7 @@ const targets: Record<string, string[]> = {
   recovery: ['input[type=email]', 'input[name=otp]', 'input[name=password]'],
   'close-account': ['[data-guide=close-account] h2', 'input[name=password]'],
   login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=name]', 'form .primary', 'form .centered'],
-  profile: ['.profile-edit','.profile-links button'], 'profile-edit': ['form input','form select'],
+  profile: ['.profile-edit','.profile-links button',"","","","",".meet-again"], 'profile-edit': ['form input','form select'],
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
   requests: ['.listing-list li .primary', '.listing-actions .secondary'],
   chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)'],
@@ -123,4 +123,44 @@ export function Guide({ screen, moderator = false }: { screen?: string; moderato
       </div>
     </dialog>, document.body)}
   </>;
+}
+
+export function SeriIntro({owner}:{owner:string}) {
+  const modal=useRef<HTMLDialogElement>(null);
+  const key='seri-intro-v1:'+owner;
+  useEffect(()=>{
+    const el=modal.current!;
+    const show=()=>{
+      if(el.open)return;
+      const icon=document.querySelector('.bottom .seri-help')?.getBoundingClientRect();
+      if(icon){
+        el.style.setProperty('--seri-right',Math.max(5,innerWidth-icon.right)+'px');
+        el.style.setProperty('--seri-bottom',Math.max(5,innerHeight-icon.bottom)+'px');
+      }
+      el.showModal();
+    };
+    window.addEventListener('meet-seri',show);
+    const timer=setTimeout(()=>{
+      try { if(localStorage.getItem(key))return; } catch { return; }
+      if(!document.querySelector('dialog[open]'))show();
+    },400);
+    return ()=>{clearTimeout(timer);window.removeEventListener('meet-seri',show)};
+  },[key]);
+  function finish(guide:boolean){
+    try { localStorage.setItem(key,'1'); } catch { /* Private browsing */ }
+    modal.current?.close();
+    const button=document.querySelector<HTMLButtonElement>('.bottom .seri-help');
+    if(guide)button?.click();
+    else button?.focus({preventScroll:true});
+  }
+  return createPortal(<dialog className="meet-seri" ref={modal} aria-labelledby="meet-title"
+    onCancel={event=>{event.preventDefault();finish(false)}}>
+    <div className="meet-card">
+      <h2 id="meet-title">Hoi, ik ben Seri! 👋</h2>
+      <p>Even vastgelopen? Tik rechtsonder op mij. Ik laat je stap voor stap zien wat je op dit scherm kunt doen.</p>
+      <div><button className="primary" onClick={()=>finish(true)}>Laat me zien</button>
+      <button className="text-button" onClick={()=>finish(false)}>Begrepen!</button></div>
+    </div>
+    <button className="meet-icon" aria-label="Vraag Seri om hulp" onClick={()=>finish(true)}><Mascot mood="happy"/></button>
+  </dialog>,document.body);
 }

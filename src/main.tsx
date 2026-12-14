@@ -2,7 +2,7 @@ import { UserReport } from './UserReport';
 import { CloseAccount, Policies, Recovery } from './AccountTools';
 import { Verification } from './Verification';
 import { SellerSlots } from './Slots';
-import { Guide } from './Guide';
+import { Guide, SeriIntro } from './Guide';
 import { phone,android,AndroidAlerts } from './PhoneAlerts';
 import { Seri, say } from './Seri';
 import { useScreenGesture } from './useScreenGesture';
@@ -71,7 +71,8 @@ function Profile({ id, name, email, district, navigate, onLogout }: { id:string;
       <span className="profile-avatar"><UserRound aria-hidden /></span>
       <div><strong>{name}</strong>{district && <div>{district}</div>}</div>
     </div>
-    <button className="text-button profile-edit" onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
+    <button className="text-button meet-again" onClick={()=>window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
+    <button className="text-button profile-edit"  onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
     <Verification email={email}/>
     <ul className="profile-links">{profileLinks.map(({ page, label, Icon }) => <li key={page}>
       <button type="button" onClick={() => navigate(page)}>
@@ -749,6 +750,9 @@ function App() {
   const [authDialog, setAuthDialog] = useState(false);
   const [counts,setCounts]=useState<Record<string,number>>({});
   useEffect(()=>setCounts({}),[user?.id]);
+  useEffect(()=>{
+    if(android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
+  },[user?.id]);
   const total=Object.values(counts).reduce((a,b)=>a+b,0);
   const badge=(n:number)=>user&&n>0?<b className="alert-count" aria-label={n+' ongelezen'}>{n>99?'99+':n}</b>:null;
   const validThread=(value?:string|null)=>value&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)?value:undefined;
@@ -961,6 +965,7 @@ function App() {
         </>}
       </div>
     </main>
+    {user && <SeriIntro key={user.id} owner={user.id}/>}
     <Seri onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={tab => { setAlertTab(tab); openAlerts(false); }} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts(false) : go(page)}>
