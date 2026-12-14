@@ -16,24 +16,42 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
   const listingId = url.searchParams.get('listingId');
 
   if (request.method === 'GET' && id === null && listingId === null) {
+    const term = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+    const unreadOnly = url.searchParams.get('unread') === '1';
     return json(await sql`
-      SELECT c.id, l.title, latest.created_at,
-        EXISTS (
-          SELECT 1 FROM public.listing_messages m
-          WHERE m.conversation_id = c.id AND m.sender_id <> ${user.id} AND m.read_at IS NULL
-        ) AS unread,
-        EXISTS (
-          SELECT 1 FROM public.listing_messages m
-          WHERE m.conversation_id = c.id AND m.sender_id <> ${user.id}
-            AND m.read_at IS NULL AND m.offer_action IS NOT NULL
-        ) AS unread_offer
+      SELECT c.id, l.title, latest.created_at, partner.name AS partner,
+        left(latest.body, 180) AS preview, latest.sender_id = ${user.id} AS latest_mine,
+        left(found.body, 180) AS search_preview, found.sender_id = ${user.id} AS search_mine,
+        unread.count AS unread_count, unread.count > 0 AS unread, unread.offer AS unread_offer
       FROM public.listing_conversations c
       JOIN public.listings l ON l.id = c.listing_id
+      LEFT JOIN neon_auth."user" u ON u.id::text = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id ELSE c.buyer_id END
+      LEFT JOIN public.market_profiles p ON p.owner_id = u.id::text
+      CROSS JOIN LATERAL (
+        SELECT coalesce(
+          CASE WHEN strpos(p.name,'@')=0 THEN nullif(btrim(p.name),'') END,
+          CASE WHEN strpos(u.name,'@')=0 THEN nullif(btrim(u.name),'') END
+        ) AS name
+      ) partner
       JOIN LATERAL (
-        SELECT created_at FROM public.listing_messages
+        SELECT id, created_at, body, sender_id FROM public.listing_messages
         WHERE conversation_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1
       ) latest ON true
+      CROSS JOIN LATERAL (
+        SELECT count(*)::int AS count, coalesce(bool_or(m.offer_action IS NOT NULL), false) AS offer
+        FROM public.listing_messages m
+        WHERE m.conversation_id = c.id AND m.sender_id <> ${user.id} AND m.read_at IS NULL
+      ) unread
+      LEFT JOIN LATERAL (
+        SELECT m.id, m.body, m.sender_id FROM public.listing_messages m
+        WHERE ${term} <> '' AND m.conversation_id = c.id AND strpos(lower(m.body), lower(${term})) > 0
+        ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+      ) found ON true
       WHERE ${user.id} IN (c.buyer_id, c.seller_id)
+        AND (NOT ${unreadOnly} OR unread.count > 0)
+        AND (${term} = '' OR found.id IS NOT NULL
+          OR strpos(lower(l.title), lower(${term})) > 0
+          OR strpos(lower(coalesce(partner.name,'')), lower(${term})) > 0)
       ORDER BY latest.created_at DESC, c.id DESC LIMIT 100
     `);
   }

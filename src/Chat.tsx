@@ -2,7 +2,7 @@ import { UserReport } from './UserReport';
 import { Guide } from './Guide';
 import { say } from './Seri';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { CheckCircle2, EllipsisVertical, MessageCircle, Paperclip, Send, Tag, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, EllipsisVertical, MessageCircle, Paperclip, Search, Send, Tag, X } from 'lucide-react';
 import { call, errorText, post } from './client';
 import type { Listing } from './catalog';
 import { listingLink } from './listingLink';
@@ -22,7 +22,19 @@ type Message = {
   attachment?: Pick<Listing, 'id' | 'title' | 'price'> | null;
 };
 type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; blocked?: boolean; blocked_by_me?: boolean; deal?: 'pending'|'confirmed'|'other'; own_offer?:boolean; partner?:string; partner_rating?:number; received?:{stars:number;comment:string}; rating?: number | null; messages: Message[] };
-type Conversation = { id: string; title: string; unread: boolean; unread_offer: boolean };
+type Conversation = {
+  id: string;
+  title: string;
+  partner?: string | null;
+  preview?: string | null;
+  latest_mine?: boolean;
+  search_preview?: string | null;
+  search_mine?: boolean | null;
+  created_at?: string;
+  unread_count?: number;
+  unread: boolean;
+  unread_offer: boolean;
+};
 const offerLabels: Record<OfferStatus, string> = {
   pending: 'Open', countered: 'Tegenbod gedaan', accepted: 'Geaccepteerd', declined: 'Geweigerd', withdrawn: 'Ingetrokken',
 };
@@ -371,38 +383,82 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
   </dialog>;
 }
 
+const inboxTime = new Intl.DateTimeFormat('nl-SR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Paramaribo' });
+const inboxDate = new Intl.DateTimeFormat('nl-SR', { day: 'numeric', month: 'short', timeZone: 'America/Paramaribo' });
+const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Paramaribo' });
+
+function ConversationRow({ thread, open }: { thread: Conversation; open: (id: string) => void }) {
+  const date = thread.created_at ? new Date(thread.created_at) : undefined;
+  const count = thread.unread_count ?? (thread.unread ? 1 : 0);
+  const preview = thread.search_preview || thread.preview;
+  const mine = thread.search_preview ? thread.search_mine : thread.latest_mine;
+  const initials = thread.partner?.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase();
+  return <li>
+    <button type="button" className="inbox-row chat-notice" data-unread={count > 0} onClick={() => open(thread.id)}>
+      <span className="inbox-avatar" aria-hidden>{initials || <MessageCircle size={20} />}</span>
+      <span className="inbox-content">
+        <strong>{thread.partner || thread.title}</strong>
+        {thread.partner && <span className="inbox-subject">{thread.title}</span>}
+        {preview && <span className="inbox-preview">{mine && 'Jij: '}{preview}</span>}
+        {thread.unread_offer && <span className="inbox-offer"><Tag size={13} aria-hidden /> Bodupdate</span>}
+      </span>
+      <span className="inbox-meta">
+        {date && <time dateTime={thread.created_at}>{(localDay.format(date) === localDay.format(new Date()) ? inboxTime : inboxDate).format(date)}</time>}
+        {count > 0 ? <span className="inbox-unread" aria-label={count + ' ongelezen berichten'}>{count > 99 ? '99+' : count}</span>
+          : <ChevronRight size={17} aria-hidden />}
+      </span>
+    </button>
+  </li>;
+}
+
 export function ChatInbox({ open }: { open: (id: string) => void }) {
   const [threads, setThreads] = useState<Conversation[]>();
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const term = query.trim();
 
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let busy = false;
     async function load() {
+      if (controller.signal.aborted || busy) return;
+      clearTimeout(timer);
+      busy = true;
       try {
-        const result = await call<Conversation[]>('chat', { signal: controller.signal });
+        const result = await call<Conversation[]>('chat', { signal: controller.signal }, { q: term, unread: unreadOnly ? '1' : '0' });
         if (!controller.signal.aborted) { setThreads(result); setError(''); }
       } catch (error) {
         if (!controller.signal.aborted) setError(errorText(error));
       } finally {
+        busy = false;
         if (!controller.signal.aborted) timer = setTimeout(load, 10000);
       }
     }
-    void load();
-    return () => { controller.abort(); clearTimeout(timer); };
-  }, []);
+    setThreads(undefined);
+    setError('');
+    timer = setTimeout(load, term ? 250 : 0);
+    window.addEventListener('baiseri-refresh', load);
+    return () => { controller.abort(); clearTimeout(timer); window.removeEventListener('baiseri-refresh', load); };
+  }, [term, unreadOnly, attempt]);
 
-  return <section aria-label="Gesprekken">
-    {error && <p className="error" role="alert">{error}</p>}
-    {!threads && !error && <p role="status">Berichten laden…</p>}
-    {threads?.length === 0 && <p>Je hebt nog geen gesprekken.</p>}
-    {!!threads?.length && <ul className="listing-list">{threads.map(thread => <li key={thread.id}>
-      <button className={thread.unread_offer ? "match-notice offer-notice" : "match-notice chat-notice"} onClick={() => open(thread.id)}>
-        <span className="notice-icon">{thread.unread_offer ? <Tag aria-hidden /> : <MessageCircle aria-hidden />}</span>
-        <span><strong>{thread.title}</strong>{(thread.unread_offer || thread.unread) && <span className="notice-label">{thread.unread_offer ? 'Update over bod' : 'Nieuw bericht'}</span>}
-          {thread.unread && <span className="unread">Ongelezen</span>}
-        </span>
-      </button>
-    </li>)}</ul>}
+  return <section className="inbox" aria-label="Gesprekken">
+    <div className="inbox-tools">
+      <div className="inbox-search">
+        <Search size={19} aria-hidden />
+        <input type="search" aria-label="Zoek in je berichten" placeholder="Zoek in je berichten" value={query}
+          maxLength={100} onChange={event => setQuery(event.target.value)} />
+      </div>
+      <div className="inbox-filters" role="group" aria-label="Filter gesprekken">
+        <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>Alle</button>
+        <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Ongelezen</button>
+      </div>
+    </div>
+    {error && <p className="error" role="alert">{error} <button type="button" className="text-button" onClick={() => setAttempt(attempt + 1)}>Probeer opnieuw</button></p>}
+    {!threads && !error && <p role="status">{term ? 'Zoeken…' : 'Berichten laden…'}</p>}
+    {threads?.length === 0 && <p className="empty" role="status">{term ? 'Geen gesprekken gevonden. Probeer een andere zoekterm of kies Alle.' : unreadOnly ? 'Je hebt geen ongelezen gesprekken.' : 'Je hebt nog geen gesprekken.'}</p>}
+    {!!threads?.length && <ul className="listing-list inbox-list">{threads.map(thread => <ConversationRow key={thread.id} thread={thread} open={open} />)}</ul>}
   </section>;
 }
