@@ -903,24 +903,23 @@ textarea {
 
 :root:has([data-screen-refresh]:not([hidden])) { overscroll-behavior-y: contain; }
 .listing-detail { touch-action: pan-y pinch-zoom; overflow-x: clip; }
-.listing-slide .listing-hero {
-  transform: translateX(var(--listing-drag, 0px)) rotate(var(--listing-tilt, 0deg));
-  transform-origin: center 78%;
+.listing-slide {
+  transform: rotate(var(--listing-tilt, 0deg));
+  transform-origin: center var(--listing-pivot, 75dvh);
   transition: transform 340ms cubic-bezier(.2, 1.45, .45, 1);
 }
-.listing-detail[data-dragging] .listing-hero { transition: none; }
-.listing-slide[data-direction="1"] { --listing-entry: 84px; --listing-angle: 7deg; --listing-rebound: -1.5deg; }
-.listing-slide[data-direction="-1"] { --listing-entry: -84px; --listing-angle: -7deg; --listing-rebound: 1.5deg; }
-.listing-slide[data-direction] .listing-hero { animation: listing-swipe 430ms cubic-bezier(.22, .68, .3, 1) backwards; }
-.listing-detail[data-dragging] .listing-hero { animation: none; }
+.listing-detail[data-dragging] .listing-slide { transition: none; }
+.listing-slide[data-direction="1"] { --listing-angle: -34deg; --listing-rebound: 2deg; }
+.listing-slide[data-direction="-1"] { --listing-angle: 34deg; --listing-rebound: -2deg; }
+.listing-slide[data-direction] { animation: listing-swipe 430ms cubic-bezier(.22, .68, .3, 1) backwards; }
+.listing-detail[data-dragging] .listing-slide { animation: none; }
 @keyframes listing-swipe {
-  0% { opacity: .55; transform: translateX(var(--listing-entry)) rotate(var(--listing-angle)); }
-  72% { opacity: 1; transform: translateX(0) rotate(var(--listing-rebound)); }
-  100% { opacity: 1; transform: translateX(0) rotate(0); }
+  0% { opacity: .15; transform: rotate(var(--listing-angle)); }
+  72% { opacity: 1; transform: rotate(var(--listing-rebound)); }
+  100% { opacity: 1; transform: rotate(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .listing-slide .listing-hero,
-  .listing-slide[data-direction] .listing-hero { animation: none; transition: none; transform: none; }
+  .listing-slide, .listing-slide[data-direction] { animation: none; transition: none; transform: none; }
 }
 
 @media (max-width: 430px) {

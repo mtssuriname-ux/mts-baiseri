@@ -1,5 +1,12 @@
 import { useRef, type MouseEvent, type TouchEvent } from 'react';
 
+export function setCarouselPivot(slide: HTMLElement) {
+  const bar = document.querySelector('.bottom');
+  const bottom = Math.min(window.innerHeight, bar?.getBoundingClientRect().top ?? window.innerHeight);
+  const top = slide.getBoundingClientRect().top;
+  slide.style.setProperty('--listing-pivot', `${bottom - top}px`);
+}
+
 export function useScreenGesture({ refresh, swipe }: {
   refresh?: () => void;
   swipe?: (direction: -1 | 1) => void;
@@ -11,7 +18,6 @@ export function useScreenGesture({ refresh, swipe }: {
 
   function resetDrag() {
     surface.current?.removeAttribute('data-dragging');
-    surface.current?.style.removeProperty('--listing-drag');
     surface.current?.style.removeProperty('--listing-tilt');
   }
   const cleanup = useRef<(() => void) | undefined>(undefined);
@@ -26,10 +32,11 @@ export function useScreenGesture({ refresh, swipe }: {
       const x = touch.clientX - origin.x;
       const y = touch.clientY - origin.y;
       if (canSwipe.current && Math.abs(x) >= 8 && Math.abs(x) > Math.abs(y) * 1.3) {
-        const offset = Math.max(-88, Math.min(88, x * .65));
+        const slide = element!.querySelector<HTMLElement>('.listing-slide');
+        if (slide && !element!.hasAttribute('data-dragging')) setCarouselPivot(slide);
+        const angle = Math.max(-16, Math.min(16, x / 10));
         element!.setAttribute('data-dragging', '');
-        element!.style.setProperty('--listing-drag', `${offset}px`);
-        element!.style.setProperty('--listing-tilt', `${offset / 14}deg`);
+        element!.style.setProperty('--listing-tilt', `${-angle}deg`);
       }
       if (origin.atTop && window.scrollY <= 1 && event.cancelable && y >= 8 && y > Math.abs(x) * 1.5) {
         event.preventDefault();

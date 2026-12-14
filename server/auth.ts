@@ -35,7 +35,11 @@ export async function auth(request: Request, action: string) {
     outgoing.append('set-cookie', value.replace(/;\s*Domain=[^;]*/gi, '').replace(/;\s*Path=[^;]*/gi, '') + '; Path=/');
   }
   if (!upstream.ok) {
-    const message = upstream.status === 429 ? 'Probeer het over een paar minuten opnieuw.' :
+    const error = action === 'register' && upstream.status === 422
+      ? await upstream.json().catch(() => null) : null;
+    const message = error?.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' || error?.code === 'USER_ALREADY_EXISTS'
+      ? 'Er bestaat al een account met dit e-mailadres. Kies Ik heb al een account om in te loggen.'
+      : upstream.status === 429 ? 'Probeer het over een paar minuten opnieuw.' :
       action === 'login' ? 'Inloggen is niet gelukt. Controleer je e-mailadres en wachtwoord.' :
       'Deze actie is niet gelukt. Controleer je gegevens en probeer opnieuw.';
     return Response.json({ message }, { status: upstream.status, headers: outgoing });
