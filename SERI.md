@@ -19,7 +19,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Kies Alle categorieën en Nieuw binnen om weer breder te zoeken.
 
 ## Advertentie · Kopen of bewaren <!-- listing -->
-1. Bekijk de foto, prijs, conditie en het district. Veeg naar links of rechts als er meer advertenties in de reeks staan.
+1. Bekijk de foto, prijs, conditie en het district. Veeg naar links of rechts om de hele advertentie naar de volgende of vorige te draaien. Je kunt ook de pijlen gebruiken.
 2. Tik op het hartje om een artikel te bewaren. Log in als daarom wordt gevraagd.
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
@@ -109,7 +109,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Account aanmaken <!-- register -->
 1. Vul je echte naam en e-mailadres in. Gebruik geen cijfers, links of gebruikersnaam als naam. Kies een uniek wachtwoord van minstens acht tekens.
 2. Lees de privacyinformatie en voorwaarden onderaan. Vink het vakje aan als je akkoord gaat. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
-3. Al geregistreerd? Kies Ik heb al een account.
+3. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account. Gebruik Wachtwoord vergeten als je je wachtwoord kwijt bent.
 
 ## Profiel · Wat wil je beheren? <!-- profile -->
 1. Kies Profiel bewerken om je naam of district aan te passen.

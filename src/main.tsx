@@ -5,7 +5,7 @@ import { SellerSlots } from './Slots';
 import { Guide, SeriIntro } from './Guide';
 import { phone,android,AndroidAlerts } from './PhoneAlerts';
 import { Seri, say } from './Seri';
-import { useScreenGesture } from './useScreenGesture';
+import { setCarouselPivot, useScreenGesture } from './useScreenGesture';
 import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
@@ -410,6 +410,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [pageError, setPageError] = useState('');
   const [revision, setRevision] = useState(0);
   const listHeading = useRef<HTMLHeadingElement>(null);
+  const carouselSlide = useRef<HTMLDivElement>(null);
+  const carouselExit = useRef<Animation | undefined>(undefined);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const selectedCard = useRef<HTMLButtonElement>(null);
   const returnCard = useRef<string | null>(null);
@@ -423,7 +425,10 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   useEffect(() => () => detailRequest.current?.abort(), []);
 
   useLayoutEffect(() => {
-    if (open && !editing) detailHeading.current?.focus({ preventScroll: true });
+    if (open && !editing) {
+      if (carouselSlide.current) setCarouselPivot(carouselSlide.current);
+      detailHeading.current?.focus({ preventScroll: true });
+    }
     else if (!open && returnScroll.current !== null) {
       (selectedCard.current ?? listHeading.current)?.focus({ preventScroll: true });
       window.scrollTo(0, returnScroll.current);
@@ -552,7 +557,25 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     total: collection.length,
     move(nextDirection: -1 | 1) {
       const next = collection[carouselIndex + nextDirection];
-      if (next) openListing(next, undefined, nextDirection);
+      if (!next || carouselExit.current) return;
+      const slide = carouselSlide.current;
+      if (!slide || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        openListing(next, undefined, nextDirection);
+        return;
+      }
+      setCarouselPivot(slide);
+      const currentTransform = getComputedStyle(slide).transform;
+      const exit = slide.animate([
+        { transform: currentTransform, opacity: 1 },
+        { transform: `rotate(${nextDirection * 34}deg)`, opacity: .15 },
+      ], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+      carouselExit.current = exit;
+      void exit.finished.then(() => {
+        if (slide.isConnected) openListing(next, undefined, nextDirection);
+      }).catch(() => {}).finally(() => {
+        carouselExit.current = undefined;
+        exit.cancel();
+      });
     },
   } : undefined;
 
@@ -605,9 +628,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   </>;
   if (open) return <section data-guide={mine ? 'manage' : open.demo || open.test ? 'example' : 'listing'} className="screen-enter listing-detail" data-screen-refresh
     {...detailGesture}>
-    <Breadcrumb trail={detailTrail} />
-    <div key={open.id} className="listing-slide" data-direction={direction}
+    <div ref={carouselSlide} key={open.id} className="listing-slide" data-direction={direction}
       onAnimationEnd={event => { if (event.animationName === 'listing-swipe') setDirection(undefined); }}>
+    <Breadcrumb trail={detailTrail} />
     {refreshing && <p role="status">Advertentie vernieuwen…</p>}
     <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
       headingRef={detailHeading} mine={mine}>
