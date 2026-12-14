@@ -32,3 +32,24 @@ body:has(.seri-guide[open]) { overflow:hidden; }
   .seri-guide[open] { animation:seri-in .22s ease-out; }
   .seri-guide[open] .seri-face { animation:seri-nod .6s; }
 }
+
+dialog.meet-seri {
+  position:fixed; inset:auto var(--seri-right,10px) var(--seri-bottom,10px) auto;
+  width:min(22rem,calc(100vw - 22px)); max-width:95vw; max-height:94dvh;
+  padding:5px; margin:0; border:none; background:transparent; color:#113426;
+}
+.meet-seri::backdrop { background:rgb(3 34 24 / .64); }
+.meet-card { position:relative; padding:1.1rem; background:#fffef9; border-radius:22px; }
+.meet-card::after { content:""; position:absolute; bottom:-9px; right:16px; transform:rotate(45deg); width:20px; height:20px; background:inherit; }
+.meet-card h2 { font-size:1.38rem; margin:0; }
+.meet-card p { line-height:1.45; margin:.55rem 0 1rem; }
+.meet-card div { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+.meet-card button { flex:1 0 auto; width:auto; min-height:44px; padding:.5rem; }
+.meet-seri .meet-icon { display:block; margin:21px 0 0 auto; width:56px; height:56px; padding:3px; border-radius:50%; border:0; background:#ffda72; box-shadow:0 0 0 4px #fff; }
+.meet-icon svg { width:100%; height:100%; }
+@media(prefers-reduced-motion:no-preference) {
+  .meet-seri[open] .meet-icon { animation:seriHello .8s 2 ease-in-out; }
+  @keyframes seriHello { 25% {transform:translateY(-5px) rotate(-13deg)} 70% { transform:rotate(12deg) } }
+}
+body:has(.meet-seri[open]) .bottom .seri-help { visibility:hidden; }
+body:has(.meet-seri[open]) { overflow:hidden; }

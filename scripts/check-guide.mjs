@@ -19,3 +19,4 @@ for (const id of [...pages.filter(p => p !== 'notifications'), ...tabs,
   assert(ids.has(id), 'Missing Seri guide for ' + id);
 }
 console.log(ids.size + ' Seri topics verified');
+assert(app.includes('<SeriIntro') && read('SERI.md').includes('Maak kennis met Seri'));

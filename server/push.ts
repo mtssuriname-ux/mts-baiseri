@@ -1,3 +1,4 @@
+import { wakeAndroid } from './firebase.js';
 import { labels } from './alerts.js';
 import { cleanPhotos } from './accounts.js';
 import { timingSafeEqual } from 'node:crypto';
@@ -67,7 +68,16 @@ async function drain(sql: Sql) {
           AND NOT EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.seller_id = d.owner_id AND s.request_id = r.id)
         )))
     `;
-    if (device && validEndpoint(job.endpoint)) {
+    if (device && job.endpoint.startsWith('fcm:')) {
+      if (process.env.FCM_SERVICE_ACCOUNT_JSON) {
+        try {
+          if (!await wakeAndroid(job.endpoint.slice(4))) {
+            await sql`DELETE FROM public.push_devices WHERE endpoint=${job.endpoint} AND owner_id=${job.owner_id}`;
+            return;
+          }
+        } catch { console.error('Android delivery will retry'); return; }
+      }
+    } else if (device && validEndpoint(job.endpoint)) {
       try {
         await send(job.endpoint, device.p256dh, device.auth_key, job.kind === 'chat' ? device.event_type : job.kind, job.id, device.conversation_id);
       } catch (error) {
@@ -110,6 +120,21 @@ export async function pushSettings(request: Request, sql: Sql) {
   if (request.method === 'GET') return json({ publicKey: details?.publicKey ?? null });
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const body = await request.json().catch(() => null);
+  if (body?.operation==='android') {
+    const {token,chats,matches,opportunities,owner}=body;
+    if (owner!==user.id || typeof token!=='string' || !/^[A-Za-z0-9_:-]{60,1024}$/.test(token)
+        || ![chats,matches,opportunities].every(v=>typeof v==='boolean')) return json({},400);
+    const address='fcm:'+token;
+    if (!chats&&!matches&&!opportunities) {
+      await sql`DELETE FROM public.push_devices WHERE endpoint=${address} AND owner_id=${user.id}`;
+      return json({enabled:false});
+    }
+    await sql`INSERT INTO public.push_devices(endpoint,owner_id,p256dh,auth_key,chat_alerts,buyer_matches,seller_opportunities)
+      VALUES(${address},${user.id},'','',${chats},${matches},${opportunities})
+      ON CONFLICT(endpoint) DO UPDATE SET owner_id=EXCLUDED.owner_id,chat_alerts=EXCLUDED.chat_alerts,
+      buyer_matches=EXCLUDED.buyer_matches,seller_opportunities=EXCLUDED.seller_opportunities,updated_at=now()`;
+    return json({enabled:!!process.env.FCM_SERVICE_ACCOUNT_JSON});
+  }
   const endpoint = body?.endpoint;
   if (!validEndpoint(endpoint)) return json({ message: 'Dit apparaat heeft geen ondersteunde pushverbinding.' }, 400);
 

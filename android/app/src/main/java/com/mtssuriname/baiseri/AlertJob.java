@@ -41,16 +41,16 @@ public class AlertJob extends JobService {
     @Override public boolean onStartJob(JobParameters params){
         stopped=false;
         new Thread(()->{
-            try { check(); } catch(Exception ignored) { /* Retry on the next scheduled run. */ }
+            try { check(this); } catch(Exception ignored) { /* Retry on the next scheduled run. */ }
             finally { if(!stopped)jobFinished(params,false); }
         }).start();
         return true;
     }
     @Override public boolean onStopJob(JobParameters params){stopped=true;return false;}
-    private void check() throws Exception {
-        SharedPreferences p=prefs(this);
+    static synchronized void check(Context context) throws Exception {
+        SharedPreferences p=prefs(context);
         String owner=p.getString("owner","");
-        if(owner.isEmpty()||!allowed(this)) return;
+        if(owner.isEmpty()||!allowed(context)) return;
         String cookie=CookieManager.getInstance().getCookie(URL_API);
         if(cookie==null)return;
         HttpURLConnection con=(HttpURLConnection)new URL(URL_API).openConnection();
@@ -69,9 +69,9 @@ public class AlertJob extends JobService {
             for(int i=0;i<items.length();i++){
                 JSONObject item=items.getJSONObject(i);
                 String tab=item.getString("tab"),id=item.getString("id");
-                if(stopped||!owner.equals(p.getString("owner","")))return;
+                if((context instanceof AlertJob && ((AlertJob)context).stopped)||!owner.equals(p.getString("owner","")))return;
                 if(!p.getBoolean(tab,false)||id.equals(p.getString("last:"+tab,"")))continue;
-                show(this,tab,item.optString("thread",""),item.getString("text"),tab.hashCode());
+                show(context,tab,item.optString("thread",""),item.getString("text"),tab.hashCode());
                 p.edit().putString("last:"+tab,id).apply();
             }
         } finally {con.disconnect();}

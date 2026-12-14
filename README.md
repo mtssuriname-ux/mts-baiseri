@@ -48,3 +48,13 @@ Duplicate detection compares the normalized title and digest of the processed ph
 ### Alerts (0.9.1-beta.1)
 
 Apply migration 021 before switching clients. Web push for conversations is opt-in per device. Android uses the signed-in WebView session and JobScheduler with a 15-minute interval. The OS can defer checks. A local test notification checks permission and display only. To test background delivery, enable conversations, leave the app normally and send a message from a second account. Keep the conversation unread. Tap the notification to open the conversation and check the badge clears. Sign out and verify that alerts stop.
+
+### Firebase Cloud Messaging and Seri (0.9.2-beta.1)
+
+For the signed Android release, put the Firebase Android app configuration for com.mtssuriname.baiseri in android/app/google-services.json locally before copying web assets and running assembleRelease. This file is ignored by Git. For a debug build use a separate configuration matching the .debug application ID or omit the file to use periodic checks.
+
+The server expects FCM_SERVICE_ACCOUNT_JSON in Vercel Production only. Use a dedicated service account in mekemoni-c82ad with permission to send FCM messages. Never put this credential in the Android app, client variables, Git or logs. Redeploy after configuration. Web push uses the existing VAPID keys. Native registration uses the existing push_devices table with an fcm: endpoint. No migration after 021 is required.
+
+Firebase sends only a refresh signal. Android checks the signed-in session, owner and unread items before showing a local notification. Android background checks remain active as a fallback. Stuur testmelding tests local display only. Verify remote delivery using a second account and check the message opens the right conversation, then confirm no duplicate appears after the scheduled check. Verify disabling notifications and switching accounts. Run node scripts/test-firebase.mjs on Node 24 to test signed token exchange and responses with simulated requests.
+
+Seri introduces herself once per account per browser or installation. Go to Profiel and choose Maak kennis met Seri to replay.
