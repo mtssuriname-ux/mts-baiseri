@@ -22,6 +22,7 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>)
     return json({ok:true});
   }
   if(request.method!=='GET')return json({},405);
+  const preview = new URL(request.url).searchParams.get("preview") === "1";
   const rows=await sql`
     WITH incoming AS (
       SELECT DISTINCT ON (c.id) 'chats' AS tab,m.id,m.created_at,coalesce(m.alert_type,m.offer_action,'message') AS kind,c.id AS thread
@@ -41,8 +42,25 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>)
         AND NOT EXISTS(SELECT FROM public.opportunity_skips s WHERE s.seller_id=${user.id} AND s.request_id=r.id)
         AND NOT EXISTS(SELECT FROM public.seen_opportunities v WHERE v.viewer=${user.id} AND v.request_id=r.id)
         AND NOT public.market_chat_blocked(r.owner_id,${user.id})
+    ), latest AS (
+      SELECT DISTINCT ON(tab) tab,id,kind,thread,created_at,count(*) OVER(PARTITION BY tab)::int AS total
+        FROM events ORDER BY tab,created_at DESC,id DESC
     )
-    SELECT DISTINCT ON(tab) tab,id,kind,thread,created_at,count(*) OVER(PARTITION BY tab)::int AS total
-      FROM events ORDER BY tab,created_at DESC,id DESC`;
-  return json({owner:user.id,items:rows.map(row=>({...row,text:labels[row.kind]}))});
+    SELECT a.*,
+      CASE WHEN strpos(coalesce(p.name,u.name),'@')=0 THEN coalesce(p.name,u.name) END AS sender_name,
+      coalesce(l.title,matched.title,opportunity.query) AS subject,
+      CASE WHEN a.kind='message' THEN left(m.body,180) END AS excerpt
+    FROM latest a
+    LEFT JOIN public.listing_messages m ON ${preview} AND a.tab='chats' AND m.id=a.id
+    LEFT JOIN public.market_profiles p ON p.owner_id=m.sender_id
+    LEFT JOIN neon_auth."user" u ON u.id::text=m.sender_id
+    LEFT JOIN public.listing_conversations c ON c.id=a.thread AND ${preview}
+    LEFT JOIN public.listings l ON l.id=c.listing_id
+    LEFT JOIN public.search_match_notifications n ON ${preview} AND a.tab='matches' AND n.id=a.id
+    LEFT JOIN public.listings matched ON matched.id=n.listing_id
+    LEFT JOIN public.search_requests opportunity ON ${preview} AND a.tab='opportunities' AND opportunity.id=a.id`;
+  return json({owner:user.id,items:rows.map(({sender_name,subject,excerpt,...row})=>({
+    ...row,text:labels[row.kind],
+    ...(preview ? {sender:sender_name,subject,excerpt} : {})
+  }))});
 }

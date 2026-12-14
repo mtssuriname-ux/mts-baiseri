@@ -142,7 +142,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Pushmeldingen op dit apparaat <!-- push -->
 1. Kies berichten en biedingen, passende advertenties of verkoopkansen. Bij berichten horen ook deals en beoordelingen.
 2. Schakel de meldingen in en geef toestemming als je apparaat daarom vraagt.
-3. Tik op Stuur testmelding. De test controleert alleen de weergave op je telefoon. Android controleert ook periodiek op gemiste meldingen. Tik op een melding om de juiste rubriek te openen.
+3. Tik op Stuur testmelding. De test controleert alleen de weergave op je telefoon. Android controleert ook periodiek op gemiste meldingen. Tik op een melding om de juiste rubriek te openen. Bij Android-meldingen kun je de afzender, advertentie en een kort berichtfragment zien. Op het vergrendelscherm blijft de melding algemeen.
 
 ## Moderatie · Meldingen beoordelen <!-- moderation -->
 1. Bekijk als moderator de advertentie, reden en toelichting.
