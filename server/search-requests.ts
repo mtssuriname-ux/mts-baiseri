@@ -9,7 +9,7 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
   if (request.method !== 'GET' && request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const user = await currentUser(request);
   if (!user) return json({ message: 'Log in om je zoekvragen te beheren.' }, 401);
-  const columns = sql`id, query, district, category, expires_at,
+  const columns = sql`id, query, district, category, expires_at, show_first_name,
     COALESCE(closed_as, CASE WHEN expires_at <= now() THEN 'expired' ELSE 'active' END) AS status`;
 
   if (request.method === 'GET') {
@@ -31,8 +31,8 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
     const [check] = await sql`SELECT public.safe_market_query(${query}) AS safe`;
     if (!check.safe) return json({ message: "Laat contactgegevens, links en lange nummers weg. Je zoekvraag is openbaar." }, 400);
     const [saved] = await sql`
-      INSERT INTO public.search_requests (owner_id, query, district, category)
-      VALUES (${user.id}, ${query}, ${district}, ${category})
+      INSERT INTO public.search_requests (owner_id, query, district, category, show_first_name)
+      VALUES (${user.id}, ${query}, ${district}, ${category}, ${body.showFirstName === true})
       ON CONFLICT (owner_id, query_key) WHERE closed_as IS NULL
       DO UPDATE SET query = search_requests.query
       RETURNING ${columns}
@@ -41,6 +41,13 @@ export async function searchRequests(request: Request, sql: NeonQueryFunction<fa
   }
 
   const { id, operation } = body ?? {};
+  if (operation === 'visibility' && typeof id === 'string' && uuid.test(id) && typeof body.showFirstName === 'boolean') {
+    const [changed] = await sql`
+      UPDATE public.search_requests SET show_first_name = ${body.showFirstName}
+      WHERE id = ${id} AND owner_id = ${user.id} AND merged_into IS NULL AND closed_as IS NULL
+      RETURNING ${columns}`;
+    return changed ? json(changed) : json({message:'Deze zoekvraag is niet meer beschikbaar.'},404);
+  }
   if (typeof id !== 'string' || !uuid.test(id) || !['extend', 'fulfilled', 'cancelled'].includes(operation)) {
     return json({ message: 'Ongeldige zoekvraag of actie.' }, 400);
   }

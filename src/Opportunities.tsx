@@ -3,7 +3,7 @@ import { categories } from './catalog';
 import { call, errorText, post } from './client';
 import { Options } from './Seller';
 
-export type Opportunity = { id: string; query: string; category: string; district: string };
+export type Opportunity = { firstName?: string | null; id: string; query: string; category: string; district: string };
 type Result = { entries: Opportunity[]; skippedCount: number };
 
 export function Opportunities({ signedIn, signIn, respond }: {
@@ -63,6 +63,7 @@ export function Opportunities({ signedIn, signIn, respond }: {
     {!result && !error && <p role="status">Verkoopkansen laden…</p>}
     {result?.entries.length === 0 && <p className="empty">{skipped ? 'Je hebt geen zoekvragen overgeslagen.' : 'Geen beschikbare zoekvragen.'}</p>}
     {!!result?.entries.length && <ul className="listing-list">{result.entries.map(item => <li className="opportunity-card" key={item.id}>
+      <p className="request-by">{signedIn && item.firstName ? item.firstName : 'Een koper'} zoekt</p>
       <h2>{item.query}</h2>
       <p>{item.category || 'Alle categorieën'} · {item.district || 'Alle districten'}</p>
       {!skipped && <button className="primary" disabled={busy} onClick={() => respond(item)}>Plaats passend aanbod</button>}

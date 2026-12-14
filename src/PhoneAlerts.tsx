@@ -46,7 +46,7 @@ export function AndroidAlerts({owner}:{owner:string}){
     }catch(e){setMessage(errorText(e))}finally{setBusy(false)}
   }
   return <section data-guide="push"><h1>Meldingen op je telefoon</h1>
-    <p>{enabled ? ready ? 'Firebase is ingesteld. Android controleert ook periodiek op gemiste meldingen.' : 'Android controleert ongeveer elke 15 minuten. Bij batterijbesparing kan dit langer duren.' : 'Kies welke meldingen je op deze telefoon wilt ontvangen.'}</p>
+    <p>{enabled ? ready ? 'Pushmeldingen zijn ingesteld. Android controleert ook periodiek op gemiste meldingen.' : 'Android controleert ongeveer elke 15 minuten. Bij batterijbesparing kan dit langer duren.' : 'Kies welke meldingen je op deze telefoon wilt ontvangen.'}</p>
     <div className="push-settings">
       {(Object.keys(names) as Tab[]).map(tab=><label key={tab} className="checkbox"><input type="checkbox" disabled={busy} checked={choices[tab]} onChange={e=>setChoices({...choices,[tab]:e.target.checked})}/>{names[tab]}</label>)}
       <button className="primary" disabled={busy||!Object.values(choices).some(Boolean)} onClick={()=>run('enable')}>{enabled?'Voorkeuren opslaan':'Meldingen inschakelen'}</button>

@@ -1,6 +1,6 @@
 {
   "name": "mts-baiseri",
-  "version": "0.9.2-beta.1",
+  "version": "0.9.3-beta.1",
   "description": "",
   "scripts": {
     "dev": "vite",

@@ -37,7 +37,7 @@ const targets: Record<string, string[]> = {
   login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=name]', 'form .primary', 'form .centered'],
   profile: ['.profile-edit','.profile-links button',"","","","",".meet-again"], 'profile-edit': ['form input','form select'],
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
-  requests: ['.listing-list li .primary', '.listing-actions .secondary'],
+  requests: ['.listing-list li .primary', '.listing-actions .secondary', '', '.request-entry input[type=checkbox]'],
   chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)'],
   matches: ['.match-notice, .alert-tabs + button'], opportunities: ['li h2','li .primary','li .text-button'],
   push: ['.push-settings input', '.push-settings .primary', '.push-settings .secondary'],

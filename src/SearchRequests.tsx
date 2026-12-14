@@ -9,6 +9,7 @@ export type SearchRequest = {
   district: string;
   category: string;
   expires_at: string;
+  show_first_name: boolean;
   status: 'active' | 'expired' | 'fulfilled' | 'cancelled';
 };
 
@@ -25,6 +26,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const [showFirstName,setShowFirstName] = useState(false);
   async function save() {
     if (!userId) {
       signIn?.();
@@ -34,7 +36,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
     setBusy(true);
     try {
       onSaved(await call<SearchRequest>('search-requests', post({
-        operation: 'create', query: scope.q, district: scope.district, category: scope.category,
+        operation: 'create', showFirstName, query: scope.q, district: scope.district, category: scope.category,
       })));
       say("Zoekvraag bewaard! Ik laat je weten als er een match is.");
     } catch (error) {
@@ -48,6 +50,8 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
   return <div className="request-offer">
     <p>Je zoekvraag is 30 dagen openbaar bij Verkoopkansen. Laat je naam, adres en contactgegevens weg. Bekijk matches bij Meldingen.</p>
     <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>
+    <label className="checkbox"><input type="checkbox" checked={showFirstName} disabled={busy}
+      onChange={e=>setShowFirstName(e.target.checked)}/> Toon mijn voornaam aan ingelogde gebruikers</label>
     <button className="secondary" disabled={busy} onClick={() => void save()}>{busy ? 'Opslaan…' : 'Laat het me weten'}</button>
     {error && <p className="error" role="alert">{error}</p>}
   </div>;
@@ -79,13 +83,15 @@ export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
     return () => controller.abort();
   }, [attempt]);
 
-  async function update(id: string, operation: 'extend' | 'fulfilled' | 'cancelled') {
+  async function update(id: string, operation: 'extend' | 'fulfilled' | 'cancelled' | 'visibility', showFirstName?: boolean) {
     setBusy(true);
     setError('');
     try {
-      const changed = await call<SearchRequest>('search-requests', post({ id, operation }));
+      const changed = await call<SearchRequest>('search-requests', post({ id, operation, showFirstName }));
       setRequests(current => current?.map(entry => entry.id === id ? changed : entry));
-      say(operation === 'extend' ? 'Zoekvraag verlengd.' : 'Zoekvraag afgesloten.');
+      if (operation === 'fulfilled') say('Gevonden! 🎉 Fijn dat je hebt gevonden wat je zocht.', 'win');
+      else if (operation === 'visibility') say(changed.show_first_name ? 'Ingelogde gebruikers zien je voornaam bij deze zoekvraag.' : 'Je voornaam is verborgen.');
+      else say(operation === 'extend' ? 'Zoekvraag verlengd.' : 'Zoekvraag afgesloten.');
     } catch (error) {
       say("Dat is niet gelukt. Bekijk de melding op deze pagina.", "oops");
       setError(errorText(error));
@@ -96,15 +102,20 @@ export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
 
   return <section>
     <h1>Mijn zoekvragen</h1>
-    <p>Passende advertenties verschijnen bij Meldingen → Voor jou.</p>
+    <p>Passende advertenties verschijnen bij Meldingen → Passende advertenties.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
     {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
     {requests?.length === 0 && <><p>Je hebt nog geen zoekvragen.</p><button className="secondary" onClick={onSearch}>Zoek advertenties</button></>}
     {!!requests?.length && <ul className="listing-list">{requests.map(entry => <li key={entry.id} className="empty request-entry">
+      <p className="request-by">{entry.status==='active'?'Jij zoekt':'Je zocht'}</p>
       <h2>{entry.query}</h2>
       <p>{scopeLabel(entry.district, entry.category)}</p>
       <p>{labels[entry.status]}{entry.status === 'active' && ' tot ' + date.format(new Date(entry.expires_at))}</p>
+      {(entry.status==='active'||entry.status==='expired') && <label className="checkbox">
+        <input type="checkbox" checked={entry.show_first_name} disabled={busy}
+          onChange={e=>void update(entry.id,'visibility',e.target.checked)}/> Toon mijn voornaam aan ingelogde gebruikers
+      </label>}
       {entry.status === 'expired' && <>
         <p>Zoek je dit nog?</p>
         <button className="primary" disabled={busy} onClick={() => void update(entry.id, 'extend')}>Verleng met 30 dagen</button>

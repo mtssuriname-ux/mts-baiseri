@@ -976,3 +976,7 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
   .alert-tabs button { flex-direction:row; justify-content:flex-start; gap:.6rem; min-height:44px; padding:.4rem 2.6rem .4rem .65rem; font-size:.9rem; }
   .alert-tabs .alert-count { right:.65rem; top:50%; transform:translateY(-50%); }
 }
+
+.request-entry .request-by, .opportunity-card .request-by { color:var(--green); font-weight:700; margin:0 0 .25rem; }
+.request-entry .request-by + h2 { margin-top:0; }
+.request-entry .checkbox, .request-offer .checkbox { margin:.7rem 0; font-size:.94rem; line-height:1.35; }

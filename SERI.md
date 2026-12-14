@@ -96,7 +96,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
 
 ## Meldingen · Verdien met Verkoopkansen <!-- opportunities -->
-1. Lees wat iemand zoekt en controleer de categorie en het district.
+1. Log in om de voornaam te zien als de koper die deelt. Anders staat er ‘Een koper zoekt’. Controleer de categorie en het district.
 2. Kun jij dat leveren? Tik op Plaats passend aanbod. Controleer de ingevulde gegevens en voeg je eigen foto en prijs toe.
 3. Kies Deze keer niet om een vraag over te slaan. Een zoekvraag is nog geen verkoop.
 
@@ -135,8 +135,9 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Mijn zoekvragen <!-- requests -->
 1. Bekijk de status van je zoekvraag. Kies Verleng met 30 dagen als die optie beschikbaar is.
-2. Al geslaagd? Kies Ik heb het gevonden. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
+2. Al geslaagd? Kies Ik heb het gevonden. Seri viert het met je. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
 3. Voor een nieuwe zoekvraag ga je naar Zoeken. Gebruik Laat het me weten wanneer die knop verschijnt.
+4. Vink Toon mijn voornaam aan ingelogde gebruikers aan om je voornaam bij die zoekvraag te tonen. Vink het uit om je naam te verbergen.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
 1. Kies berichten en biedingen, passende advertenties of verkoopkansen. Bij berichten horen ook deals en beoordelingen.
