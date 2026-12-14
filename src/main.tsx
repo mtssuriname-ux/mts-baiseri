@@ -584,7 +584,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const carousel = collection && collection.length > 1 && carouselIndex >= 0 ? {
     index: carouselIndex,
     total: collection.length,
-    move(nextDirection: -1 | 1) {
+    move(nextDirection: -1 | 1, releaseAngle = 0) {
       const next = collection[carouselIndex + nextDirection];
       if (!next || carouselExit.current) return;
       const slide = carouselSlide.current;
@@ -592,17 +592,18 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         openListing(next, undefined, nextDirection);
         return;
       }
-      setCarouselPivot(slide);
-      const currentTransform = getComputedStyle(slide).transform;
+      if (!releaseAngle) setCarouselPivot(slide);
+      slide.dataset.exiting = '';
       const exit = slide.animate([
-        { transform: currentTransform, opacity: 1 },
-        { transform: `rotate(${nextDirection * 34}deg)`, opacity: .15 },
-      ], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+        { transform: `rotate(${releaseAngle}deg)`, opacity: 1 },
+        { transform: `rotate(${nextDirection * 34}deg)`, opacity: .45 },
+      ], { duration: 155, easing: 'ease-out', fill: 'forwards' });
       carouselExit.current = exit;
       void exit.finished.then(() => {
         if (slide.isConnected) openListing(next, undefined, nextDirection);
       }).catch(() => {}).finally(() => {
         carouselExit.current = undefined;
+        delete slide.dataset.exiting;
         exit.cancel();
       });
     },

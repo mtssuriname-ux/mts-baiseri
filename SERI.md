@@ -19,7 +19,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Kies Alle categorieën en Nieuw binnen om weer breder te zoeken.
 
 ## Advertentie · Kopen of bewaren <!-- listing -->
-1. Bekijk de foto, prijs, conditie en het district. Veeg naar links of rechts om de hele advertentie naar de volgende of vorige te draaien. Je kunt ook de pijlen gebruiken.
+1. Bekijk de foto, prijs, conditie en het district. Veeg naar links of rechts om de carrousel te draaien. De advertentie volgt je vinger tot de volgende of vorige in beeld komt. Je kunt ook de pijlen gebruiken.
 2. Tik op het hartje om een artikel te bewaren. Log in als daarom wordt gevraagd.
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.

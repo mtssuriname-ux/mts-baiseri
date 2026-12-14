@@ -908,13 +908,13 @@ textarea {
   transform-origin: center var(--listing-pivot, 75dvh);
   transition: transform 340ms cubic-bezier(.2, 1.45, .45, 1);
 }
-.listing-detail[data-dragging] .listing-slide { transition: none; }
+.listing-detail[data-dragging] .listing-slide, .listing-slide[data-exiting] { transition: none; }
 .listing-slide[data-direction="1"] { --listing-angle: -34deg; --listing-rebound: 2deg; }
 .listing-slide[data-direction="-1"] { --listing-angle: 34deg; --listing-rebound: -2deg; }
 .listing-slide[data-direction] { animation: listing-swipe 430ms cubic-bezier(.22, .68, .3, 1) backwards; }
 .listing-detail[data-dragging] .listing-slide { animation: none; }
 @keyframes listing-swipe {
-  0% { opacity: .15; transform: rotate(var(--listing-angle)); }
+  0% { opacity: .45; transform: rotate(var(--listing-angle)); }
   72% { opacity: 1; transform: rotate(var(--listing-rebound)); }
   100% { opacity: 1; transform: rotate(0); }
 }
