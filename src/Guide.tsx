@@ -24,7 +24,7 @@ const targets: Record<string, string[]> = {
   home: ['.home-action.buy', '.home-action.sell', '.opportunities'],
   search: ['.feed-search input', '.feed-filters summary'],
   filters: ['.feed-filter-fields select', '.feed-filter-fields label:nth-child(2) select'],
-  listing: ['.listing-image', '.listing-favorite', '.listing-contact button'],
+  listing: ['.listing-image', '.listing-favorite', '.listing-contact button', '.listing-share button'],
   example: ['.listing-image'], photo: ['[aria-label="Inzoomen"]','[aria-label="Foto sluiten"]'],
   sell: ['.photo-actions label', 'form .primary', 'form .centered'],
   details: ['.seller-fields input', '.seller-fields select', '.price-input input'],
@@ -44,7 +44,7 @@ const targets: Record<string, string[]> = {
   report: ['.offer-form select','.offer-form textarea','.offer-form .primary'],
   'user-report': ['[data-guide=user-report] select','[data-guide=user-report] textarea','[data-guide=user-report] .primary'],
   deal: ['.deal-note .primary'], review: ['.chat-footer details:not(.chat-safety) summary'],
-  chat: ['.chat-composer textarea', '.offer-actions button'], offer: ['.offer-form input','.offer-form .primary'],
+  chat: ['.chat-composer textarea', '.offer-actions button', '', '', '.attach-listing', '.chat-settings summary'], offer: ['.offer-form input','.offer-form .primary'],
   saved: ['.saved-entry button'], moderation: ['article', '.offer-actions .secondary', '.offer-actions .primary'],
 };
 

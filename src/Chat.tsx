@@ -2,8 +2,10 @@ import { UserReport } from './UserReport';
 import { Guide } from './Guide';
 import { say } from './Seri';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { CheckCircle2, MessageCircle, Send, Tag, X } from 'lucide-react';
+import { CheckCircle2, MessageCircle, Paperclip, Send, Tag, X } from 'lucide-react';
 import { call, errorText, post } from './client';
+import type { Listing } from './catalog';
+import { listingLink } from './listingLink';
 
 type OfferStatus = 'pending' | 'countered' | 'accepted' | 'declined' | 'withdrawn';
 type OfferAction = 'offer' | 'counter' | 'accept' | 'decline' | 'withdraw';
@@ -16,6 +18,8 @@ type Message = {
   offer_amount: string | null;
   offer_status: OfferStatus | null;
   offer_action: OfferAction | null;
+  attachment_listing_id?: string | null;
+  attachment?: Pick<Listing, 'id' | 'title' | 'price'> | null;
 };
 type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; blocked?: boolean; blocked_by_me?: boolean; deal?: 'pending'|'confirmed'|'other'; own_offer?:boolean; partner?:string; partner_rating?:number; received?:{stars:number;comment:string}; rating?: number | null; messages: Message[] };
 type Conversation = { id: string; title: string; unread: boolean; unread_offer: boolean };
@@ -30,6 +34,24 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
 }) {
   const [thread, setThread] = useState<Thread>();
   const [body, setBody] = useState('');
+  const [enterSends, setEnterSends] = useState(() => {
+    try { return localStorage.getItem('baiseri-chat-enter') !== 'newline'; }
+    catch { return true; }
+  });
+  const [attachment, setAttachment] = useState<Listing>();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [myListings, setMyListings] = useState<Listing[]>();
+  const [pickerError, setPickerError] = useState('');
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const controller = new AbortController();
+    setPickerError('');
+    setMyListings(undefined);
+    call<Listing[]>('mine', { signal: controller.signal }, { attach: '1' })
+      .then(items => { if (!controller.signal.aborted) setMyListings(items); })
+      .catch(error => { if (!controller.signal.aborted) setPickerError(errorText(error)); });
+    return () => controller.abort();
+  }, [pickerOpen]);
   const [error, setError] = useState('');
   const [sendError, setSendError] = useState('');
   const [offerDraft, setOfferDraft] = useState<{ prior?: string } | null>(startOffer ? {} : null);
@@ -39,7 +61,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
   const offerRetry = useRef<{ key: string; id: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const retry = useRef<{ body: string; id: string } | null>(null);
+  const retry = useRef<{ key: string; id: string } | null>(null);
   const messages = useRef<HTMLDivElement>(null);
   const chat = useRef<HTMLDialogElement>(null);
   const followLatest = useRef(true);
@@ -93,16 +115,19 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = body.trim();
-    if (!text || sending) return;
-    const messageId = retry.current?.body === text ? retry.current.id : crypto.randomUUID();
-    retry.current = { body: text, id: messageId };
+    if ((!text && !attachment) || sending) return;
+    const key = JSON.stringify([text, attachment?.id]);
+    const messageId = retry.current?.key === key ? retry.current.id : crypto.randomUUID();
+    retry.current = { key, id: messageId };
     setSendError('');
     setSending(true);
     try {
-      const result = await call<{ id: string }>('chat', post({ listingId, body: text, messageId }), id ? { id } : {});
+      const result = await call<{ id: string }>('chat', post({ listingId, body: text, messageId, attachmentListingId: attachment?.id }), id ? { id } : {});
       setThread(current => current && { ...current, id: result.id });
       followLatest.current = true;
       setBody('');
+      setAttachment(undefined);
+      setPickerOpen(false);
       retry.current = null;
       setRefresh(value => value + 1);
     } catch (error) {
@@ -192,6 +217,10 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
               <div className={message.offer_action ? 'chat-bubble offer-card' : 'chat-bubble'}>
                 <small className="chat-message-meta">{message.offer_action && <Tag aria-hidden />}{message.mine ? 'Jij' : thread.partner || sellerName || 'Ander'} · <time dateTime={message.created_at}>{date.toLocaleTimeString('nl-SR', { hour: '2-digit', minute: '2-digit' })}</time></small>
                 <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>
+                {message.attachment && <a className="chat-listing-card" href={listingLink(message.attachment.id)}>
+                  <Tag aria-hidden /><span><strong>{message.attachment.title}</strong><br />SRD {formatAmount.format(Number(message.attachment.price))} · Bekijk advertentie</span>
+                </a>}
+                {!message.attachment && message.attachment_listing_id && <small>Deze advertentie is niet meer beschikbaar.</small>}
                 {message.offer_status && <span className="chat-offer-status">{offerLabels[message.offer_status]}</span>}
                 {message.offer_action === 'accept' && <p>Stem betaling en ophalen samen af. Na de overdracht kiest de verkoper Verkoop afronden in dit gesprek.</p>}
                 {message.offer_status === 'pending' && !thread.blocked && canNegotiate && <div className="offer-actions">
@@ -294,11 +323,46 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       </form></details>}
       {thread.status === 'removed' && <p>Deze advertentie is verwijderd.</p>}
       {!thread.blocked && thread.status !== 'removed' && !(offerDraft && canSubmitOffer) &&
+        <>
+        <div className="chat-options">
+          <button className="text-button attach-listing" type="button" disabled={sending} aria-expanded={pickerOpen} onClick={() => setPickerOpen(!pickerOpen)}><Paperclip size={17} aria-hidden /> Advertentie bijvoegen</button>
+          <details className="chat-settings">
+            <summary>Chatinstellingen</summary>
+            <label className="checkbox"><input type="checkbox" checked={enterSends} onChange={event => {
+              const enabled = event.target.checked;
+              setEnterSends(enabled);
+              try { localStorage.setItem('baiseri-chat-enter', enabled ? 'send' : 'newline'); } catch { /* Device storage unavailable */ }
+            }} /> Enter verstuurt bericht</label>
+            <small>{enterSends ? 'Shift + Enter geeft een nieuwe regel.' : 'Enter geeft een nieuwe regel. Gebruik de verzendknop.'}</small>
+          </details>
+        </div>
+        {pickerOpen && <div className="chat-picker">
+          {pickerError && <p role="alert">{pickerError}</p>}
+          {!pickerError && !myListings && <p role="status">Je aanbod laden…</p>}
+          {myListings?.length === 0 && <p>Je hebt nog geen actieve advertenties om bij te voegen.</p>}
+          {myListings && myListings.length > 0 && <label>Kies uit je actieve advertenties
+            <select value="" onChange={event => {
+              const selected = myListings.find(item => item.id === event.target.value);
+              if (selected) { setAttachment(selected); setPickerOpen(false); }
+            }}>
+              <option value="">Kies een advertentie</option>
+              {myListings.map(item => <option key={item.id} value={item.id}>{item.title} · SRD {formatAmount.format(Number(item.price))}</option>)}
+            </select>
+          </label>}
+        </div>}
+        {attachment && <div className="chat-attachment"><span><Paperclip size={16} aria-hidden /> {attachment.title}</span>
+          <button type="button" className="text-button" aria-label="Verwijder bijlage" disabled={sending} onClick={() => setAttachment(undefined)}><X size={18} aria-hidden /></button>
+        </div>}
         <form className="chat-composer" onSubmit={send}>
           <textarea aria-label="Bericht" placeholder="Schrijf een bericht…" rows={2} value={body} maxLength={2000} readOnly={sending}
-            onChange={event => setBody(event.target.value)} />
-          <button className="primary" aria-label="Verstuur bericht" title="Verstuur bericht" disabled={sending || !body.trim()}><Send aria-hidden /></button>
-        </form>}
+            onChange={event => setBody(event.target.value)}
+            onKeyDown={event => {
+              if (!enterSends || event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.repeat) return;
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }} />
+          <button className="primary" aria-label="Verstuur bericht" title="Verstuur bericht" disabled={sending || (!body.trim() && !attachment)}><Send aria-hidden /></button>
+        </form></>}
       </div>
     </>}
   </dialog>;

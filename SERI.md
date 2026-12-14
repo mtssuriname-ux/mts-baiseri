@@ -23,6 +23,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Tik op het hartje om een artikel te bewaren. Log in als daarom wordt gevraagd.
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
+5. Kies Deel advertentie om de openbare link te versturen. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
 
 ## Voorbeeld of testadvertentie <!-- example -->
 1. Bekijk de foto en de productdetails om te ontdekken hoe een advertentie eruitziet.
@@ -46,6 +47,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Geef het artikel een herkenbare naam, bijvoorbeeld Kinderfiets 16 inch.
 2. Kies de categorie en zo nodig een subcategorie.
 3. Vul de prijs in SRD in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen. Tik op Verder.
+4. Kies Diensten voor bijvoorbeeld reparaties of lessen. Beschrijf vervolgens wat bij de prijs hoort en in welk district je werkt.
 
 ## Verkopen · Publiceer je advertentie <!-- publish -->
 1. Kies de conditie, het district en de betaalmethode.
@@ -84,6 +86,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Reageer op een open bod met de beschikbare knoppen. Spreek na acceptatie af waar en hoe jullie betalen en ophalen.
 3. Na de overdracht kiest de verkoper Verkoop afronden. De koper bevestigt de ontvangst in hetzelfde gesprek.
 4. Kies Veiligheid en melden voor Meld gebruiker of Blokkeer gebruiker. Jullie kunnen elkaar dan geen berichten of biedingen sturen.
+5. Kies Advertentie bijvoegen en selecteer iets uit je actieve aanbod. Je kunt de kaart met of zonder bericht versturen. Tik op Bekijk advertentie om een gedeelde advertentie te openen.
+6. Open Chatinstellingen om Enter verstuurt bericht aan of uit te zetten. Met Shift + Enter maak je een nieuwe regel.
 
 ## Bieden en tegenbieden <!-- offer -->
 1. Vul het bedrag in SRD in dat je wilt voorstellen.

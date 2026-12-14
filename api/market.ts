@@ -43,13 +43,13 @@ async function saveListing(request: Request, editing: boolean) {
   const category = value('category');
   const subcategory = value('subcategory');
   const price = value('price').replace(',', '.');
-  const condition = value('condition');
+  const condition = category === 'Diensten' ? 'Niet van toepassing' : value('condition');
   const district = value('district');
   const payment = value('payment');
   if (!uuid.test(id) || title.length < 2 || title.length > 100 || !Object.hasOwn(categories, category) ||
     (categories[category].length ? !categories[category].includes(subcategory) : subcategory !== '') ||
     !/^\d{1,9}(\.\d{1,2})?$/.test(price) || Number(price) <= 0 ||
-    !conditions.includes(condition) || !districts.includes(district) || !payments.includes(payment)) {
+    (category !== 'Diensten' && !conditions.includes(condition)) || !districts.includes(district) || !payments.includes(payment)) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }
   const ownerId = user.id;
@@ -125,8 +125,8 @@ async function saveListing(request: Request, editing: boolean) {
   }
   try {
     const inserted = await sql`
-      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path, photo_digest)
-      VALUES (${id}, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}, ${value('negotiable') === 'on'}, ${condition}, ${district}, ${payment}, ${blob.pathname}, ${digest})
+      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path, photo_digest, description)
+      VALUES (${id}, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}, ${value('negotiable') === 'on'}, ${condition}, ${district}, ${payment}, ${blob.pathname}, ${digest}, COALESCE(${description}, ''))
       ON CONFLICT (id) DO NOTHING RETURNING id
     `;
     if (inserted.length) return json({ id }, 201);
@@ -252,7 +252,9 @@ export default {
         if (!user) return fail('Log in om je advertenties te bekijken.', 401);
         return json(await sql`
           ${listingWithSeller(sql)}
-          WHERE l.owner_id = ${user.id} AND l.status <> 'removed' ORDER BY l.created_at DESC LIMIT 50
+          WHERE l.owner_id = ${user.id} AND l.status <> 'removed'
+            AND (NOT ${url.searchParams.get('attach') === '1'} OR (l.status = 'active' AND NOT l.is_example))
+          ORDER BY l.created_at DESC LIMIT ${url.searchParams.get('attach') === '1' ? 150 : 50}
         `);
       }
       if (action === 'seller-card') {

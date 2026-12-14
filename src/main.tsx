@@ -1,3 +1,4 @@
+import { listingLink } from './listingLink';
 import { UserReport } from './UserReport';
 import { CloseAccount, Policies, Recovery } from './AccountTools';
 import { Verification } from './Verification';
@@ -8,9 +9,9 @@ import { Seri, say } from './Seri';
 import { setCarouselPivot, useScreenGesture } from './useScreenGesture';
 import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
-import { StrictMode, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -89,9 +90,9 @@ function Profile({ id, name, email, district, navigate, onLogout }: { id:string;
   </section>;
 }
 
-function Account({ onUser }: { onUser: (user: User) => void }) {
+function Account({ onUser, startRegister = false }: { onUser: (user: User) => void; startRegister?: boolean }) {
   const [recovery,setRecovery]=useState(false);
-  const [register, setRegister] = useState(false);
+  const [register, setRegister] = useState(startRegister);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -213,6 +214,33 @@ type SavedCollection = {
   sellers: (SellerSummary & { id: string })[];
 };
 
+function ShareListing({ id, title }: { id: string; title: string }) {
+  const [showLink, setShowLink] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const url = listingLink(id);
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setShowLink(true);
+    }
+  }
+  return <div className="listing-share">
+    <button className="text-button" type="button" onClick={() => void share()}><Share2 size={18} aria-hidden /> Deel advertentie</button>
+    {copied && <span role="status">Link gekopieerd</span>}
+    {showLink && <input aria-label="Deellink" value={url} readOnly autoFocus onFocus={event => event.target.select()} />}
+  </div>;
+}
+
 function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, children }: {
   listing: Listing;
   userId?: string;
@@ -308,6 +336,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
         </span>}
       </div>
     </div>
+    {status === 'active' && !listing.test && !listing.demo && <ShareListing id={id} title={title} />}
     {children(canContact)}
     {canContact &&
       <ListingReport listingId={id} userId={userId} onSignIn={onSignIn} />}
@@ -649,13 +678,13 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer}
         sellerName={open.seller_name ?? undefined} onClose={() => setChatListing(undefined)} />}
     <section className="listing-facts">
-      <h2>Productdetails</h2>
+      <h2>{open.category === 'Diensten' ? 'Over deze dienst' : 'Productdetails'}</h2>
       <dl>{[
         { label: 'Conditie', value: open.condition, Icon: ShieldCheck },
         { label: 'District', value: open.district, Icon: MapPin },
         { label: 'Categorie', value: [open.category, open.subcategory].filter(Boolean).join(' · '), Icon: Tags },
         { label: 'Betaalmethode', value: open.payment, Icon: Wallet },
-      ].map(({ label, value, Icon }) => <div key={label}>
+      ].filter(detail => open.category !== 'Diensten' || detail.label !== 'Conditie').map(({ label, value, Icon }) => <div key={label}>
         <dt><Icon aria-hidden /> <span>{label}</span></dt>
         <dd>{value}</dd>
       </div>)}</dl>
@@ -765,7 +794,13 @@ function App() {
   const homeGesture = useScreenGesture({ refresh: () => setHomeRefresh(value => value + 1) });
   const [homeVisit, setHomeVisit] = useState(0);
   const homeScroll = useRef(0);
-  const [page, setPage] = useState<Page>(() => pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : 'home');
+  const [sharedId, setSharedId] = useState(() => {
+    const value = new URLSearchParams(location.search).get('listing');
+    return value && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : null;
+  });
+  const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
+  const [sharedRegister, setSharedRegister] = useState(false);
+  const [page, setPage] = useState<Page>(() => sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -826,6 +861,12 @@ function App() {
   }, [pushView]);
 
   function go(next: Page) {
+    if (sharedId) {
+      const url = new URL(location.href);
+      url.searchParams.delete('listing');
+      history.replaceState(null, '', url);
+      setSharedId(null);
+    }
     setPage(next);
     setHomeListing(undefined);
     if (next === 'home') setHomeVisit(value => value + 1);
@@ -926,7 +967,19 @@ function App() {
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: homeListing ? 'Advertentie' : 'Home' }])} />
             <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
-        {page === 'search' && <>
+        {page === 'search' && sharedId && <>
+          <div hidden={authDialog}>
+            <Listings savedSelection={sharedSelection} trail={[homeCrumb, { label: 'Advertentie' }]} userId={user?.id}
+              onSignIn={() => { setSharedRegister(false); setAuthDialog(true); window.scrollTo(0, 0); }} />
+            {loaded && !user && <section className="slot-panel">
+              <p>Wil je reageren of zelf iets aanbieden?</p>
+              <button className="primary" type="button" onClick={() => { setSharedRegister(true); setAuthDialog(true); window.scrollTo(0, 0); }}>Maak een gratis account</button>
+            </section>}
+          </div>
+          {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Advertentie', onClick: () => setAuthDialog(false) }])} />
+            <Account startRegister={sharedRegister} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+        </>}
+        {page === 'search' && !sharedId && <>
           <div hidden={authDialog}><Listings key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account
