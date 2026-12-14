@@ -4,6 +4,8 @@ import android.app.*;
 import android.app.job.*;
 import android.content.*;
 import android.os.Build;
+import android.graphics.*;
+import android.graphics.drawable.Icon;
 import android.webkit.CookieManager;
 import java.io.*;
 import java.net.*;
@@ -13,7 +15,7 @@ public class AlertJob extends JobService {
     static final int JOB=977;
     static final String[] TABS={"chats","matches","opportunities"};
     private static final String CHANNEL="baiseri_market";
-    private static final String URL_API="https://mts-baiseri.vercel.app/api/market?action=alerts";
+    private static final String URL_API="https://mts-baiseri.vercel.app/api/market?action=alerts&preview=1";
     private volatile boolean stopped;
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("baiseri_alerts",MODE_PRIVATE);}
     static void stop(Context c){
@@ -30,13 +32,58 @@ public class AlertJob extends JobService {
         return nm.areNotificationsEnabled();
     }
     static void show(Context c,String tab,String thread,String text,int id){
+        post(c, tab, thread, "BaiSeri", text, id);
+    }
+
+    private static Icon statusIcon() {
+        Bitmap bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.WHITE);
+        Path tag = new Path();
+        tag.moveTo(11, 50);
+        tag.lineTo(49, 13);
+        tag.quadTo(53, 10, 57, 11);
+        tag.lineTo(78, 14);
+        tag.quadTo(83, 15, 83, 20);
+        tag.lineTo(85, 40);
+        tag.quadTo(85, 44, 81, 48);
+        tag.lineTo(44, 85);
+        tag.quadTo(41, 89, 37, 85);
+        tag.lineTo(11, 59);
+        tag.quadTo(7, 55, 11, 50);
+        tag.close();
+        tag.addCircle(69, 27, 6, Path.Direction.CW);
+        tag.setFillType(Path.FillType.EVEN_ODD);
+        canvas.drawPath(tag, paint);
+        return Icon.createWithBitmap(bitmap);
+    }
+
+    private static Notification.Builder builder(Context c) {
+        return Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
+    }
+
+    private static void post(Context c, String tab, String thread, String title, String text, int id) {
         Intent jump=new Intent(c,MainActivity.class).putExtra("alertTab",tab).putExtra("alertThread",thread)
           .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap=PendingIntent.getActivity(c,id,jump,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder builder=Build.VERSION.SDK_INT>=26 ? new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
-        c.getSystemService(NotificationManager.class).notify(id,builder.setContentTitle("BaiSeri")
-          .setContentText(text).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true)
-          .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(tap).build());
+        Icon small = statusIcon();
+        Bitmap logo = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        var drawable = c.getDrawable(c.getApplicationInfo().icon);
+        if (drawable != null) {
+            drawable.setBounds(0, 0, 128, 128);
+            drawable.draw(new Canvas(logo));
+        }
+        Notification publicVersion = builder(c).setSmallIcon(small).setContentTitle("BaiSeri")
+            .setContentText("Je hebt een nieuwe melding.").setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(tap).build();
+        Notification alert = builder(c).setContentTitle(title).setContentText(text)
+            .setStyle(new Notification.BigTextStyle().bigText(text))
+            .setSmallIcon(small).setLargeIcon(logo).setAutoCancel(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion)
+            .setContentIntent(tap).build();
+        c.getSystemService(NotificationManager.class).notify(id, alert);
     }
     @Override public boolean onStartJob(JobParameters params){
         stopped=false;
@@ -71,7 +118,13 @@ public class AlertJob extends JobService {
                 String tab=item.getString("tab"),id=item.getString("id");
                 if((context instanceof AlertJob && ((AlertJob)context).stopped)||!owner.equals(p.getString("owner","")))return;
                 if(!p.getBoolean(tab,false)||id.equals(p.getString("last:"+tab,"")))continue;
-                show(context,tab,item.optString("thread",""),item.getString("text"),tab.hashCode());
+                String sender = item.optString("sender", "");
+                String subject = item.optString("subject", "");
+                String excerpt = item.optString("excerpt", "").trim();
+                String title = sender.trim().isEmpty() ? "BaiSeri" : sender;
+                String text = excerpt.isEmpty() ? item.getString("text") : excerpt;
+                if (!subject.trim().isEmpty()) text = subject + "\n" + text;
+                post(context, tab, item.optString("thread", ""), title, text, tab.hashCode());
                 p.edit().putString("last:"+tab,id).apply();
             }
         } finally {con.disconnect();}
