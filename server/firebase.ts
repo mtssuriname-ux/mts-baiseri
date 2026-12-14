@@ -57,6 +57,12 @@ export async function wakeAndroid(token:string) {
   if(response.status===401)cached=undefined;
   const reason = result?.error?.details?.find((detail:{errorCode?:string})=>
     ['SENDER_ID_MISMATCH','THIRD_PARTY_AUTH_ERROR','INVALID_ARGUMENT','QUOTA_EXCEEDED'].includes(detail.errorCode ?? ''))?.errorCode;
-  console.error('FCM HTTP v1 send failed', response.status, reason ?? 'unclassified');
+  const googleReason = result?.error?.details?.find((detail: {reason?: string}) =>
+    ['SERVICE_DISABLED', 'IAM_PERMISSION_DENIED', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'CONSUMER_INVALID'].includes(detail.reason ?? '')
+  )?.reason;
+  const missingSendPermission = typeof result?.error?.message === 'string'
+    && result.error.message.includes('cloudmessaging.messages.create');
+  console.error('FCM HTTP v1 send failed', response.status,
+    reason ?? googleReason ?? (missingSendPermission ? 'MESSAGES_CREATE_DENIED' : 'unclassified'));
   throw Error('FCM send failed');
 }

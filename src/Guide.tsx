@@ -43,8 +43,8 @@ const targets: Record<string, string[]> = {
   push: ['.push-settings input', '.push-settings .primary', '.push-settings .secondary'],
   report: ['.offer-form select','.offer-form textarea','.offer-form .primary'],
   'user-report': ['[data-guide=user-report] select','[data-guide=user-report] textarea','[data-guide=user-report] .primary'],
-  deal: ['.deal-note .primary'], review: ['.chat-footer details:not(.chat-safety) summary'],
-  chat: ['.chat-composer textarea', '.offer-actions button', '', '', '.attach-listing', '.chat-settings summary'], offer: ['.offer-form input','.offer-form .primary'],
+  deal: ['.deal-note .primary'], review: ['.chat-footer details summary'],
+  chat: ['.chat-composer textarea', '.offer-actions button', '', '', '.attach-listing', '.chat-menu summary'], offer: ['.offer-form input','.offer-form .primary'],
   saved: ['.saved-entry button'], moderation: ['article', '.offer-actions .secondary', '.offer-actions .primary'],
 };
 
