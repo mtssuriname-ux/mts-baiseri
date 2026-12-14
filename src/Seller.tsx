@@ -27,6 +27,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
   const extraHeading = useRef<HTMLLegendElement>(null);
   const stage = useRef<HTMLHeadingElement>(null);
   const { id, step, fields, photo } = draft;
+  const service = fields.category === 'Diensten';
   const subs = categories[fields.category] ?? [];
   const owner = userId ?? 'guest';
 
@@ -126,7 +127,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
     {saved && saved.id !== id && <button className="secondary" type="button" onClick={() => setDraft(saved)}>Ga verder met je concept</button>}
     {deviceDraft && deviceDraft.id !== id && deviceDraft.id !== saved?.id &&
       <button className="secondary" type="button" onClick={() => setDraft(deviceDraft)}>Open concept van dit apparaat</button>}
-    {step === 1 && <p>Gebruik een duidelijke foto van het artikel dat je wilt verkopen.</p>}
+    {step === 1 && <p>Gebruik een duidelijke foto van je artikel of een voorbeeld van je werk.</p>}
     </>}
     <form onSubmit={submit}>
       <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
@@ -152,7 +153,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
         </div>
       </div>
       {step >= 2 && <div className="seller-fields step-enter" data-direction={direction}>
-        <label>Naam<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
+        <label>{service ? 'Naam van je dienst' : 'Naam'}<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
         <label>Categorie<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
           <Options choices={Object.keys(categories)} empty="Kies een categorie" />
         </select></label>
@@ -163,16 +164,16 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
         <label className="checkbox"><input type="checkbox" checked={fields.negotiable === 'on'} onChange={event => update('negotiable', event.target.checked ? 'on' : '')} /> Prijs is bespreekbaar</label>
       </div>}
       {step === 3 && <fieldset className="seller-extra step-enter">
-        <legend tabIndex={-1} ref={extraHeading}>Conditie, district en betaling</legend>
-        {([{ key: 'condition', label: 'Conditie', choices: conditions }, { key: 'district', label: 'District', choices: districts }, { key: 'payment', label: 'Betaalmethode', choices: payments }]).map(field =>
+        <legend tabIndex={-1} ref={extraHeading}>{service ? 'District en betaling' : 'Conditie, district en betaling'}</legend>
+        {([{ key: 'condition', label: 'Conditie', choices: conditions }, { key: 'district', label: 'District', choices: districts }, { key: 'payment', label: 'Betaalmethode', choices: payments }]).filter(field => !service || field.key !== 'condition').map(field =>
           <label key={field.key}>{field.label}<select required value={fields[field.key] ?? ''} onChange={event => update(field.key, event.target.value)}>
             <Options choices={field.choices} empty={'Kies ' + field.label.toLowerCase()} />
           </select></label>
         )}
       </fieldset>}
-      {listing && <label>Extra details (optioneel)
+      {(listing || (service && step === 3)) && <label>{service ? 'Wat houdt je dienst in?' : 'Extra details (optioneel)'}
         <textarea rows={4} maxLength={1000} value={fields.description ?? ''}
-          placeholder="Bijvoorbeeld merk, maat, accessoires of beschadigingen" onChange={event => update('description', event.target.value)} />
+          placeholder={service ? 'Beschrijf wat je doet, wat bij de prijs hoort en waar je werkt' : 'Bijvoorbeeld merk, maat, accessoires of beschadigingen'} onChange={event => update('description', event.target.value)} />
       </label>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy || (!listing && !photo)}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>

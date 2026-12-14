@@ -979,3 +979,14 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .request-entry .request-by, .opportunity-card .request-by { color:var(--green); font-weight:700; margin:0 0 .25rem; }
 .request-entry .request-by + h2 { margin-top:0; }
 .request-entry .checkbox, .request-offer .checkbox { margin:.7rem 0; font-size:.94rem; line-height:1.35; }
+
+.listing-share, .chat-options, .chat-attachment { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
+.listing-share input { flex:1 1 100%; min-width:0; }
+.chat-options .attach-listing, .chat-attachment span { display:inline-flex; gap:.3rem; align-items:center; }
+.chat-settings { flex:1; }
+.chat-settings summary { cursor:pointer; }
+.chat-picker select { width:100%; }
+.chat-attachment { justify-content:space-between; background:#edf6ef; border-radius:10px; padding:0 .6rem; }
+.chat-attachment span { overflow-wrap:anywhere; }
+.chat-listing-card { display:flex; gap:.5rem; align-items:flex-start; margin:.35rem 0; padding:.55rem; border:1px solid currentColor; border-radius:10px; color:inherit; }
+.chat-listing-card svg { flex:none; width:18px; }

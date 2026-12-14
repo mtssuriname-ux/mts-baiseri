@@ -63,7 +63,11 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         ) AS agreed, COALESCE((
         SELECT json_agg(m ORDER BY m.created_at, m.id) FROM (
           SELECT id, body, created_at, read_at, sender_id = ${user.id} AS mine,
-            offer_amount::text, offer_status, offer_action
+            offer_amount::text, offer_status, offer_action, attachment_listing_id,
+            (SELECT json_build_object('id', item.id, 'title', item.title, 'price', item.price)
+              FROM public.listings item WHERE item.id = listing_messages.attachment_listing_id
+                AND item.status = 'active' AND NOT item.is_example AND item.owner_id = listing_messages.sender_id
+            ) AS attachment
           FROM public.listing_messages WHERE conversation_id = c.id
           ORDER BY (offer_status IS NOT DISTINCT FROM 'pending') DESC, created_at DESC, id DESC LIMIT 100
         ) m
@@ -170,8 +174,10 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     }
   }
 
+  const attachment = input?.attachmentListingId ?? null;
+  if (attachment !== null && !isId(attachment)) return missing();
   const body = typeof input?.body === 'string' ? input.body.trim() : '';
-  if (!isId(input?.messageId) || !body || body.length > 2000) {
+  if (!isId(input?.messageId) || (!body && !attachment) || body.length > 2000) {
     return json({ message: 'Schrijf een bericht van maximaal 2000 tekens.' }, 400);
   }
   const messageId = input.messageId;
@@ -192,12 +198,19 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     `;
   const [saved] = await sql`
     WITH thread AS (${thread})
-    INSERT INTO public.listing_messages (id, conversation_id, sender_id, body)
-    SELECT ${messageId}, id, ${user.id}, ${body} FROM thread
+    INSERT INTO public.listing_messages (id, conversation_id, sender_id, body, attachment_listing_id)
+    SELECT ${messageId}, id, ${user.id}, ${body || 'Advertentie gedeeld'}, ${attachment} FROM thread
+    WHERE ${attachment}::uuid IS NULL OR EXISTS (
+      SELECT 1 FROM public.listings WHERE id = ${attachment} AND owner_id = ${user.id}
+        AND status = 'active' AND NOT is_example
+    )
     ON CONFLICT (id) DO UPDATE SET body = listing_messages.body
       WHERE listing_messages.conversation_id = EXCLUDED.conversation_id
         AND listing_messages.sender_id = EXCLUDED.sender_id AND listing_messages.body = EXCLUDED.body
+        AND listing_messages.attachment_listing_id IS NOT DISTINCT FROM EXCLUDED.attachment_listing_id
     RETURNING conversation_id AS id
   `;
-  return saved ? json(saved) : missing();
+  return saved ? json(saved) : attachment
+    ? json({message:'Kies een actieve advertentie uit je eigen aanbod en probeer opnieuw.'}, 404)
+    : missing();
 }

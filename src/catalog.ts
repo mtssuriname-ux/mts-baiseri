@@ -6,6 +6,7 @@ export const categories: Record<string, readonly string[]> = {
   'Baby en kind': ['Babyartikelen', 'Speelgoed', 'Kinderkleding', 'Overig'],
   'Sport en recreatie': ['Sportartikelen', 'Fitness', 'Buiten', 'Overig'],
   Gereedschap: ['Handgereedschap', 'Elektrisch gereedschap', 'Machines', 'Overig'],
+  Diensten: ['Reparatie en onderhoud', 'ICT en digitaal', 'Huis en tuin', 'Vervoer', 'Lessen en coaching', 'Overig'],
   Overig: [],
 };
 export const districts = ['Paramaribo', 'Wanica', 'Para', 'Commewijne', 'Saramacca', 'Coronie', 'Nickerie', 'Marowijne', 'Brokopondo', 'Sipaliwini'];
