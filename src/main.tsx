@@ -599,7 +599,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       const exit = slide.animate([
         { transform: `rotate(${releaseAngle}deg)`, opacity: 1 },
         { transform: `rotate(${nextDirection * 34}deg)`, opacity: .45 },
-      ], { duration: 155, easing: 'ease-out', fill: 'forwards' });
+      ], { duration: 194, easing: 'ease-out', fill: 'forwards' });
       carouselExit.current = exit;
       void exit.finished.then(() => {
         if (slide.isConnected) openListing(next, undefined, nextDirection);

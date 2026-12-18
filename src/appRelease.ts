@@ -7,9 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Zie bovenaan hoeveel gebruikers zich al hebben geregistreerd en hoeveel advertenties beschikbaar zijn.',
-    'Lees bij een nieuwe versie meteen wat er is toegevoegd of verbeterd.',
-    'Gedeelde advertentielinks tonen nu de foto, titel en prijs. Bij de BaiSeri-link zie je het app-logo.',
+    'De overgang tussen advertenties duurt iets langer, zodat je rustiger kunt bladeren met een veeg of de pijltjes.',
   ],
 };
 
