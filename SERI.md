@@ -23,7 +23,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Tik op het hartje om een artikel te bewaren. Log in als daarom wordt gevraagd.
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
-5. Kies Deel advertentie om de openbare link te versturen. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
+5. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het BaiSeri-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
 
 ## Voorbeeld of testadvertentie <!-- example -->
 1. Bekijk de foto en de productdetails om te ontdekken hoe een advertentie eruitziet.

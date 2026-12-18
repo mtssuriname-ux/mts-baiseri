@@ -62,3 +62,7 @@ Use `node scripts/discovery-fixtures.mjs seed <account-uuid>` with the environme
 The Android release uses `com.mtssuriname.baiseri`, version code 5, and the web package version as its Android version name. This starts a new install line because the earlier beta signing key is unavailable. Subsequent releases must keep the same app ID and certificate and increase the version code.
 
 Build the web assets, sync Capacitor, then run `./gradlew :app:assembleRelease -PbaiseriSignedRelease` in `android`. Supply the release PKCS#12 file and password as `BAISERI_ANDROID_KEYSTORE` and `BAISERI_ANDROID_STORE_PASSWORD`. Gradle checks the public SHA-256 signing fingerprint before using the keystore. Keep the keystore and passphrase in the owner's encrypted recovery backup and provision them as protected CI secrets when automating builds.
+
+## Link previews
+
+The homepage includes BaiSeri social metadata. Existing `/?listing=<id>` links include the title, price, description and a photo with the BaiSeri logo for active listings. The preview image endpoint checks listing visibility before reading the photo from private storage. The server change also applies to links shared by installed Android builds. This release uses the existing database schema and environment variables.
