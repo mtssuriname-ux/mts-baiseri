@@ -911,7 +911,7 @@ textarea {
 .listing-detail[data-dragging] .listing-slide, .listing-slide[data-exiting] { transition: none; }
 .listing-slide[data-direction="1"] { --listing-angle: -34deg; --listing-rebound: 2deg; }
 .listing-slide[data-direction="-1"] { --listing-angle: 34deg; --listing-rebound: -2deg; }
-.listing-slide[data-direction] { animation: listing-swipe 430ms cubic-bezier(.22, .68, .3, 1) backwards; }
+.listing-slide[data-direction] { animation: listing-swipe 538ms cubic-bezier(.22, .68, .3, 1) backwards; }
 .listing-detail[data-dragging] .listing-slide { animation: none; }
 @keyframes listing-swipe {
   0% { opacity: .45; transform: rotate(var(--listing-angle)); }
