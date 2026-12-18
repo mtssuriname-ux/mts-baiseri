@@ -82,3 +82,7 @@ Profiel toont recente advertenties, persoonlijke cijfers en nieuwe activiteit. D
 ## v0.9.13-beta.1 · Openbare gebruikersnamen
 
 Pas migratie 025 toe vóór de webdeploy. De officiële accountnaam blijft in Neon Auth. De openbare weergave gebruikt market_public_names voor advertenties, gesprekken, meldingen en optionele naamsvermelding bij zoekvragen. Bestaande accounts hebben een automatisch pseudoniem totdat ze onder Profiel bewerken een gebruikersnaam kiezen. De naam in een oud opgeslagen advertentieoverzicht wordt verwijderd wanneer dat overzicht wordt gelezen.
+
+## v0.9.14-beta.1 · Foto scannen
+
+De fotoscan downloadt MobileNet pas bij gebruik en verwerkt het beeld op het apparaat. De server ontvangt alleen de gekozen zoekwoorden en categorie. De prijsindicatie gebruikt de middelste van minimaal drie vergelijkbare actuele vraagprijzen zonder voorbeeldadvertenties. Geselecteerde aanbiedingen gebruiken de bestaande publicatie- en matchmeldingen. De uitgekozen actieve zoekvraag wordt opnieuw gecontroleerd bij het plaatsen. Er is geen nieuwe databasemigratie of providersleutel nodig.

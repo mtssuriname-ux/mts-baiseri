@@ -3,6 +3,7 @@ import { say } from './Seri';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Camera, ImagePlus } from 'lucide-react';
+import type { PhotoOffer } from './photo-market';
 import { categories, conditions, districts, payments, type Listing } from './catalog';
 import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from './client';
 
@@ -10,14 +11,20 @@ export function Options({ choices, empty }: { choices: readonly string[]; empty:
   return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
 }
 
-export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string };
+export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer }: {
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer;
 }) {
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
     price: listing.price, negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
     district: listing.district, payment: listing.payment, description: listing.description,
-  } } : { id: crypto.randomUUID(), step: 1, fields: prefill ?? {} });
+  } } : {
+    id: crypto.randomUUID(), step: photoOffer?.photo ? 2 : 1, photo: photoOffer?.photo,
+    fields: photoOffer ? {
+      title:photoOffer.title,category:photoOffer.category,subcategory:photoOffer.subcategory,
+      district:photoOffer.district,price:photoOffer.price,targetRequest:photoOffer.targetRequest ?? '',
+    } : prefill ?? {},
+  });
   const [saved, setSaved] = useState<Draft>();
   const [deviceDraft, setDeviceDraft] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');
@@ -120,6 +127,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill }
   return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
     <button className="text-button back" type="button" disabled={busy} onClick={() => listing || step === 1 ? onBack() : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
     <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
+    {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod met foto bij Passende advertenties zien.</p>}
     {userId && !listing && <SellerSlots key={userId} />}
     {!listing && <>
     <div className="seller-progress" aria-hidden="true" data-details={step > 1}><span /><span /></div>

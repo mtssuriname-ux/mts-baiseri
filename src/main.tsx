@@ -1,3 +1,5 @@
+import { PhotoScan } from './PhotoScan';
+import type { PhotoOffer } from './photo-market';
 import { AdminDashboard, ProfileOverview } from './AccountDashboards';
 import { listingLink } from './listingLink';
 import { MarketplaceStats } from './MarketplaceStats';
@@ -14,7 +16,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, ScanLine, ChevronRight, Eye, Heart, Home, LayoutGrid, List, LogOut, MapPin, MessageCircle, Search, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -34,7 +36,7 @@ import { registerWebWorker, useOffline } from './offline';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push' | 'moderation' | 'admin-users';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan';
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
@@ -858,6 +860,7 @@ function App() {
   },[]);
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
+  const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
     () => pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
   );
@@ -894,6 +897,7 @@ function App() {
 
   function go(next: Page) {
     setMineSelection(undefined);
+    if (next !== 'sell' && next !== 'photo-scan') setPhotoOffer(undefined);
     if (sharedId) {
       const url = new URL(location.href);
       url.searchParams.delete('listing');
@@ -957,13 +961,14 @@ function App() {
     }
   }
 
-  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? 'home' : page;
+  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' || page === 'photo-scan' ? 'home' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
   const sellTrail = [
     homeCrumb,
     ...(selectedOpportunity ? [{ label: 'Verkoopkansen', onClick: () => openAlerts('opportunities') }] : []),
+    ...(photoOffer ? [{ label: 'Foto scannen', onClick: () => go('photo-scan') }] : []),
     { label: 'Artikel verkopen' },
   ];
   const alertsTrail = [homeCrumb, { label: 'Berichten' }];
@@ -997,6 +1002,7 @@ function App() {
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
           <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>Verdien met Verkoopkansen</strong></button>
+          <button className="secondary home-photo-scan" onClick={() => go('photo-scan')}><ScanLine size={20} aria-hidden /> Foto scannen</button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
@@ -1026,7 +1032,11 @@ function App() {
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onSearch={() => go('search')} /></>}
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
         {page === 'mine' && <><Listings mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'photo-scan' && <>
+          <Breadcrumb trail={[homeCrumb,{label:'Foto scannen'}]} />
+          <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
+        </>}
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,

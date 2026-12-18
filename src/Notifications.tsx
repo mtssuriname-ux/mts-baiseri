@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
-import { call, errorText, post } from './client';
+import { call, endpoint, errorText, post } from './client';
 
 type MatchNotice = {
   id: string;
@@ -49,7 +49,9 @@ export function Notifications({ userId, signIn, openListing }: {
     {notices?.length === 0 && <p className="empty">Je hebt nog geen passende advertenties.</p>}
     {!!notices?.length && <ul className="listing-list">{notices.map(notice => <li key={notice.id}>
       <button className="match-notice" disabled={busy} onClick={() => void open(notice)}>
-        <span className="notice-icon"><Search aria-hidden /></span>
+        <span className="notice-icon match-photo"><Search aria-hidden />
+          <img src={endpoint('photo',{id:notice.listing_id})} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />
+        </span>
         <span><strong>{notice.title}</strong>
           <span className="notice-label">Zoekvraag: {notice.query}</span>
           {!notice.read_at && <span className="unread">Ongelezen</span>}
