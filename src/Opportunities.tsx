@@ -46,7 +46,6 @@ export function Opportunities({ signedIn, signIn, respond }: {
   }
 
   return <section aria-label="Verkoopkansen">
-    <p className="opportunity-intro">Bekijk wat kopers zoeken. Heb je het al of kun je het vinden? Plaats dan een passend aanbod om eraan te verdienen.</p>
     {signedIn && <div className="segments opportunity-filters">
       <button disabled={busy} aria-pressed={!skipped} onClick={() => setSkipped(false)}>Beschikbaar</button>
       <button disabled={busy} aria-pressed={skipped} onClick={() => setSkipped(true)}>

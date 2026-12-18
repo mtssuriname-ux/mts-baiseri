@@ -40,8 +40,10 @@ export async function accounts(request:Request,action:string,sql:Sql) {
     if (!user) return reply('Log eerst in.',401);
     if (input?.confirm!=='VERWIJDEREN' || typeof password!=='string' || !password || password.length>128)
       return reply('Controleer je wachtwoord en bevestiging.',400);
-    const [account]=await sql`SELECT email FROM neon_auth."user" WHERE id=${user.id}`;
+    const [account]=await sql`SELECT u.email,a.user_id IS NOT NULL AS admin FROM neon_auth."user" u
+      LEFT JOIN public.market_admins a ON a.user_id=u.id WHERE u.id=${user.id}`;
     if (!account) return reply('Log opnieuw in.',401);
+    if (account.admin) return reply('Beheerders moeten eerst hun rol overdragen.',409);
     if (!await allowed(sql,action,user.id,5,1)) return busy();
     const auth=await send('sign-in/email',{email:account.email,password,rememberMe:false});
     if (!auth.ok || (await auth.json()).user?.id!==user.id) return reply('Controleer je wachtwoord en probeer opnieuw.',403);

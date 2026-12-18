@@ -72,3 +72,9 @@ The homepage includes BaiSeri social metadata. Existing `/?listing=<id>` links i
 De belknop bovenaan opent de nieuwste release-informatie. De app controleert bij het openen en daarna elke minuut op een hoger versienummer. De in-appmelding verschijnt op Home zolang die versie nog niet is gelezen. De webapp kan rechtstreeks vernieuwen. Bij een nieuwe release verhoog je de numerieke versie in package.json en package-lock.json en werk je de Nederlandse wijzigingen bij in src/appRelease.ts. Vermeld alleen wat gebruikers kunnen zien of doen.
 
 De gele balk toont het aantal geregistreerde accounts en het aantal actieve advertenties zonder voorbeelden. De bestaande database en publiek toegankelijke API leveren alleen de totalen. De Android-app gebruikt dezelfde API zodra de nieuwe interface in een ondertekende APK is gebundeld.
+
+## v0.9.12-beta.1 · Beheer en profiel
+
+Pas migratie 024 toe vóór de webdeploy. Die geeft het bestaande geverifieerde MTS-account de afzonderlijke BaiSeri-beheerrol. Het dashboard en de database controleren de rol. Blokkeren trekt sessies in, verwijderen volgt de bestaande opschoonprocedure, en extra advertentieplaatsen gebruiken de bestaande capaciteit. Beheeracties staan in market_admin_actions.
+
+Profiel toont recente advertenties, persoonlijke cijfers en nieuwe activiteit. De uitleg bij Verkoopkansen staat in de Seri-gids. De telling bij Profiel hergebruikt de bestaande meldingtelling.

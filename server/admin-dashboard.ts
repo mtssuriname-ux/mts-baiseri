@@ -1,0 +1,97 @@
+import { waitUntil } from '@vercel/functions';
+import type { NeonQueryFunction } from '@neondatabase/serverless';
+import { currentUser } from './auth.js';
+import { cleanPhotos } from './accounts.js';
+
+type Sql = NeonQueryFunction<false, false>;
+const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+const fail = (message: string, status: number) => respond({ message }, status);
+
+async function listingSummary(sql: Sql, owner: string) {
+  const [metrics] = await sql`
+    SELECT count(*) FILTER (WHERE status='active')::int AS active,
+           count(*) FILTER (WHERE status='sold')::int AS sold,
+           count(*)::int AS total, coalesce(sum(view_count),0)::float8 AS views
+    FROM public.listings WHERE owner_id=${owner} AND status<>'removed' AND NOT is_example
+  `;
+  return metrics;
+}
+
+export async function profileDashboard(request: Request, sql: Sql) {
+  if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
+  const user = await currentUser(request);
+  if (!user) return fail('Log in om je profiel te bekijken.', 401);
+  const [metrics, listings, roles] = await Promise.all([
+    listingSummary(sql, user.id),
+    sql`SELECT id, title, status, price, view_count FROM public.listings
+         WHERE owner_id=${user.id} AND status<>'removed' AND NOT is_example
+         ORDER BY created_at DESC, id DESC LIMIT 4`,
+    sql`SELECT 1 FROM public.market_admins a JOIN neon_auth."user" u ON u.id=a.user_id
+        WHERE a.user_id=${user.id}::uuid AND u."emailVerified" AND NOT coalesce(u.banned,false)`,
+  ]);
+  return respond({ metrics, listings, admin: roles.length > 0 });
+}
+
+export async function adminDashboard(request: Request, url: URL, sql: Sql) {
+  const user = await currentUser(request);
+  if (!user) return fail('Log eerst in.', 401);
+  const [role] = await sql`SELECT 1 FROM public.market_admins a JOIN neon_auth."user" u ON u.id=a.user_id
+    WHERE a.user_id=${user.id}::uuid AND u."emailVerified" AND NOT coalesce(u.banned,false)`;
+  if (request.method === 'GET' && url.searchParams.get('access') === '1') return respond({ allowed: !!role });
+  if (!role) return fail('Je hebt geen toegang tot het beheerdashboard.', 403);
+
+  if (request.method === 'POST') {
+    const input = await request.json().catch(() => null);
+    if (typeof input?.id !== 'string' || !uuid.test(input.id) ||
+      !['block','unblock','set-extra','delete'].includes(input.action) ||
+      (input.action === 'delete' && input.confirm !== 'VERWIJDEREN') ||
+      (input.action === 'set-extra' && (!Number.isInteger(input.extra) || input.extra < 0 || input.extra > 1000000)))
+      return fail('Controleer de gekozen actie en de ingevulde gegevens.', 400);
+    const [result] = await sql`SELECT public.market_admin_change(${user.id}::uuid,${input.id}::uuid,
+      ${input.action},${input.action === 'set-extra' ? input.extra : null}::integer) AS status`;
+    if (result.status === 'missing') return fail('Dit account bestaat niet meer.', 404);
+    if (result.status !== 'ok') return fail('Deze actie is niet toegestaan voor dit account.', 403);
+    if (input.action === 'delete') waitUntil(cleanPhotos(sql).catch(() => console.error('Photo cleanup queued for retry')));
+    return respond({ ok: true });
+  }
+
+  if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
+  const id = url.searchParams.get('id');
+  const page = Math.min(100000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
+  if (id !== null) {
+    if (!uuid.test(id)) return fail('Account niet gevonden.', 404);
+    const [account] = await sql`
+      SELECT u.id, u.name, u.email, u."emailVerified" AS verified, coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
+        u."createdAt" AS registered, a.user_id IS NOT NULL AS admin, coalesce(c.extra,0) AS extra, s.capacity
+      FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
+      LEFT JOIN public.seller_capacity c ON c.owner_id=u.id::text
+      CROSS JOIN LATERAL public.seller_slots(u.id::text) s WHERE u.id=${id}::uuid
+    `;
+    if (!account) return fail('Account niet gevonden.', 404);
+    const [metrics, listings] = await Promise.all([
+      listingSummary(sql,id),
+      sql`SELECT id,title,description,status,price,district,view_count,is_example FROM public.listings
+           WHERE owner_id=${id} AND status<>'removed'
+           ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ${page*20}`,
+    ]);
+    return respond({ account, metrics, listings: listings.slice(0,20), more: listings.length > 20 });
+  }
+
+  const query = (url.searchParams.get('q') ?? '').trim().slice(0,100);
+  const [stats, accounts] = await Promise.all([
+    sql`SELECT (SELECT count(*)::int FROM neon_auth."user") AS users,
+      (SELECT count(*)::int FROM neon_auth."user" WHERE banned AND ("banExpires" IS NULL OR "banExpires">now())) AS blocked,
+      (SELECT count(*)::int FROM neon_auth."user" WHERE "emailVerified") AS verified,
+      (SELECT count(*)::int FROM public.listings WHERE status='active' AND NOT is_example) AS active,
+      (SELECT count(*)::int FROM public.listings WHERE status='sold' AND NOT is_example) AS sold,
+      (SELECT coalesce(sum(view_count),0)::float8 FROM public.listings WHERE status<>'removed' AND NOT is_example) AS views`,
+    sql`SELECT u.id,u.name,u.email,u."emailVerified" AS verified,
+      coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
+      a.user_id IS NOT NULL AS admin
+      FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
+      WHERE strpos(lower(concat_ws(' ',u.name,u.email)),lower(${query}))>0 OR ${query}=''
+      ORDER BY (a.user_id IS NOT NULL) DESC,u."createdAt" DESC,u.id LIMIT 21 OFFSET ${page*20}`,
+  ]);
+  return respond({ stats: stats[0], accounts: accounts.slice(0,20), more: accounts.length > 20 });
+}

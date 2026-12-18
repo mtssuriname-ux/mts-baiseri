@@ -1,3 +1,4 @@
+import { adminDashboard, profileDashboard } from '../server/admin-dashboard.js';
 import { appRelease } from '../src/appRelease.js';
 import { reports } from '../server/reports.js';
 import { createHash } from 'node:crypto';
@@ -199,6 +200,8 @@ export default {
         return target ? json({ ok: true }) : fail('Advertentie niet beschikbaar.', 404);
       }
       if (action === 'user-reports') return await reports(request,database());
+      if (action === 'admin-dashboard') return await adminDashboard(request, url, database());
+      if (action === 'profile-dashboard') return await profileDashboard(request, database());
       if (action === 'moderation') return await moderation(request, url, database());
       if (action === 'alerts') return await alerts(request,database());
       if (action === 'chat') {
@@ -281,6 +284,17 @@ export default {
           WHERE l.id = ${id} AND l.status = 'active'
         `;
         return seller ? json(seller) : fail('Verkoper niet gevonden.', 404);
+      }
+      if (action === 'mine-listing') {
+        const user = await currentUser(request);
+        if (!user) return fail('Log in om je advertentie te bekijken.', 401);
+        const id = url.searchParams.get('id') ?? '';
+        if (!uuid.test(id)) return fail('Advertentie niet gevonden.', 404);
+        const [listing] = await sql`
+          ${listingWithSeller(sql)}
+          WHERE l.id = ${id} AND l.owner_id = ${user.id} AND l.status <> 'removed'
+        `;
+        return listing ? json(listing) : fail('Advertentie niet gevonden.', 404);
       }
       if (action === 'listing') {
         const id = url.searchParams.get('id') ?? '';
