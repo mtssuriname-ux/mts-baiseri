@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies een openbare gebruikersnaam. Andere gebruikers zien die voortaan bij je advertenties en gesprekken.',
-    'Bij Profiel bewerken kun je jouw gebruikersnaam kiezen of aanpassen. Je officiële naam blijft bij je account.',
+    'Scan een foto om vergelijkbare vraagprijzen en actieve zoekvragen op BaiSeri te vinden.',
+    'Gebruik dezelfde foto om je artikel aan te bieden bij een passende zoekvraag.',
   ],
 };
 

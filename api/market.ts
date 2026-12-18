@@ -1,3 +1,4 @@
+import { photoMarket } from '../server/photo-market.js';
 import { adminDashboard, profileDashboard } from '../server/admin-dashboard.js';
 import { appRelease } from '../src/appRelease.js';
 import { reports } from '../server/reports.js';
@@ -55,6 +56,8 @@ async function saveListing(request: Request, editing: boolean) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }
   const ownerId = user.id;
+  const targetRequest = editing ? '' : value('targetRequest');
+  if (targetRequest && !uuid.test(targetRequest)) return fail('Zoekvraag niet gevonden.', 400);
   const description = form.has('description') ? value('description').replace(/\r\n?/g, '\n') : null;
   if (description && description.length > 1000) return fail('Gebruik maximaal 1000 tekens voor extra details.', 400);
 
@@ -67,6 +70,19 @@ async function saveListing(request: Request, editing: boolean) {
     return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
   }
 
+  const targetMatches = targetRequest ? sql`EXISTS (
+    SELECT FROM public.search_requests r
+    WHERE r.id=${targetRequest}::uuid AND public.safe_market_query(r.query)
+      AND NOT public.market_chat_blocked(r.owner_id,${ownerId})
+      AND public.matches_search_request(r,jsonb_populate_record(NULL::public.listings,${JSON.stringify({
+        owner_id: ownerId, title, category, subcategory, district, description, status:'active', is_example:false,
+      })}::jsonb))
+  )` : sql`true`;
+  const targetError = 'Dit aanbod past niet meer bij de zoekvraag. Controleer de titel, categorie en het district.';
+  if (targetRequest) {
+    const [match] = await sql`SELECT 1 WHERE ${targetMatches}`;
+    if (!match) return fail(targetError,409);
+  }
   if (!editing) {
     const [slots] = await sql`SELECT * FROM public.seller_slots(${user.id})`;
     if (slots.used >= slots.capacity) return full();
@@ -128,13 +144,14 @@ async function saveListing(request: Request, editing: boolean) {
   try {
     const inserted = await sql`
       INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path, photo_digest, description)
-      VALUES (${id}, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}, ${value('negotiable') === 'on'}, ${condition}, ${district}, ${payment}, ${blob.pathname}, ${digest}, COALESCE(${description}, ''))
+      SELECT ${id}::uuid, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${blob.pathname}, ${digest}, COALESCE(${description}::text, '')
+      WHERE ${targetMatches}
       ON CONFLICT (id) DO NOTHING RETURNING id
     `;
     if (inserted.length) return json({ id }, 201);
     await del(blob.pathname).catch(() => console.error('Duplicate photo cleanup failed'));
     const [winner] = await sql`SELECT owner_id FROM public.listings WHERE id = ${id}`;
-    return winner?.owner_id === user.id ? json({ id }) : fail('Advertentie niet gevonden.', 404);
+    return winner?.owner_id === user.id ? json({ id }) : targetRequest ? fail(targetError,409) : fail('Advertentie niet gevonden.', 404);
   } catch (error) {
     // A failed response can follow a committed insert. Check the file reference before cleanup.
     const [saved] = await sql`SELECT photo_path FROM public.listings WHERE id = ${id}`;
@@ -201,6 +218,7 @@ export default {
       }
       if (action === 'user-reports') return await reports(request,database());
       if (action === 'admin-dashboard') return await adminDashboard(request, url, database());
+      if (action === 'photo-market-check') return await photoMarket(request, url, database());
       if (action === 'profile-dashboard') return await profileDashboard(request, database());
       if (action === 'moderation') return await moderation(request, url, database());
       if (action === 'alerts') return await alerts(request,database());

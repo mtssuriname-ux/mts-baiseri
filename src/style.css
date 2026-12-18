@@ -1194,3 +1194,6 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .top-profile-count { position: absolute; top: -3px; right: -5px; }
 
 .field-hint { color: #42574c; font-size: .85rem; font-weight: 400; }
+
+.match-photo { position: relative; overflow: hidden; }
+.match-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
