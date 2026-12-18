@@ -1,4 +1,6 @@
 import { listingLink } from './listingLink';
+import { MarketplaceStats } from './MarketplaceStats';
+import { ReleaseNotes } from './ReleaseNotes';
 import { UserReport } from './UserReport';
 import { CloseAccount, Policies, Recovery } from './AccountTools';
 import { Verification } from './Verification';
@@ -944,11 +946,15 @@ function App() {
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
     <header className="top"><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button>
+      <div className="top-actions">
+      <ReleaseNotes allowAutoOpen={loaded && page === 'home' && !homeListing && !authDialog && !pushView} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
         aria-label={user ? `Profiel van ${profile?.name ?? user.name}` : 'Inloggen'}>
         <UserRound aria-hidden /><span>{user ? profile?.name ?? user.name : 'Inloggen'}</span>
       </button>
+      </div>
     </div></header>
+    <MarketplaceStats />
     <main ref={main} id="inhoud" tabIndex={-1}>
       {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onderaan Profiel voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}

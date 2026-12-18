@@ -7,6 +7,12 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Heb je iets liggen? Kies Ik wil verkopen om een foto toe te voegen.
 3. Tik op Verdien met Verkoopkansen om te zien waar mensen al naar zoeken. Misschien heb jij het in huis!
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
+5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
+
+## Wat is nieuw in BaiSeri? <!-- app-release -->
+1. Tik bovenaan op het belletje om de nieuwste wijzigingen terug te lezen. Bij een nieuwe versie verschijnt de uitleg automatisch op Home.
+2. Kies Begrepen als je klaar bent. Staat er Nu vernieuwen? Dan kun je de nieuwste webversie meteen openen.
+3. Kies Later of tik op het kruisje om verder te gaan. Via het belletje kun je het overzicht altijd weer openen.
 
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld fiets. Tik op het vergrootglas.

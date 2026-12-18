@@ -15,7 +15,7 @@ for (const block of read('SERI.md').split(/^## /m).slice(1)) {
 }
 for (const id of [...pages.filter(p => p !== 'notifications'), ...tabs,
   'login','register','recovery','close-account','filters','listing','example','manage','delete','seller','photo',
-  'deal','review','user-report','report','details','publish','edit','offer','chat']) {
+  'deal','review','user-report','report','details','publish','edit','offer','chat','app-release']) {
   assert(ids.has(id), 'Missing Seri guide for ' + id);
 }
 console.log(ids.size + ' Seri topics verified');
