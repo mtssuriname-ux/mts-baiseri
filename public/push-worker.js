@@ -30,7 +30,7 @@ const shell = self.BAISERI_SHELL;
 const shellPrefix = 'baiseri-shell-';
 const shellCache = shell && shellPrefix + shell.version;
 const shellFiles = new Set(shell?.files);
-const listingsCache = 'baiseri-public-listings-v1';
+const listingsCache = 'baiseri-public-listings-v2';
 const photosCache = 'baiseri-public-photos-v1';
 const maxAge = 24 * 60 * 60 * 1000;
 
@@ -46,7 +46,7 @@ if (shell) {
   self.addEventListener('activate', event => {
     event.waitUntil((async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter(key => key.startsWith(shellPrefix) && key !== shellCache)
+      await Promise.all(keys.filter(key => (key.startsWith(shellPrefix) && key !== shellCache) || key === 'baiseri-public-listings-v1')
         .map(key => caches.delete(key)));
       await self.clients.claim();
     })());

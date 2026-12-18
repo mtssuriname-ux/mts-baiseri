@@ -78,3 +78,7 @@ De gele balk toont het aantal geregistreerde accounts en het aantal actieve adve
 Pas migratie 024 toe vóór de webdeploy. Die geeft het bestaande geverifieerde MTS-account de afzonderlijke BaiSeri-beheerrol. Het dashboard en de database controleren de rol. Blokkeren trekt sessies in, verwijderen volgt de bestaande opschoonprocedure, en extra advertentieplaatsen gebruiken de bestaande capaciteit. Beheeracties staan in market_admin_actions.
 
 Profiel toont recente advertenties, persoonlijke cijfers en nieuwe activiteit. De uitleg bij Verkoopkansen staat in de Seri-gids. De telling bij Profiel hergebruikt de bestaande meldingtelling.
+
+## v0.9.13-beta.1 · Openbare gebruikersnamen
+
+Pas migratie 025 toe vóór de webdeploy. De officiële accountnaam blijft in Neon Auth. De openbare weergave gebruikt market_public_names voor advertenties, gesprekken, meldingen en optionele naamsvermelding bij zoekvragen. Bestaande accounts hebben een automatisch pseudoniem totdat ze onder Profiel bewerken een gebruikersnaam kiezen. De naam in een oud opgeslagen advertentieoverzicht wordt verwijderd wanneer dat overzicht wordt gelezen.

@@ -1192,3 +1192,5 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
   flex: none;
 }
 .top-profile-count { position: absolute; top: -3px; right: -5px; }
+
+.field-hint { color: #42574c; font-size: .85rem; font-weight: 400; }

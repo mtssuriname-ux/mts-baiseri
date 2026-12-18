@@ -18,14 +18,25 @@ const historyKey = (userId?: string) => `baiseri-viewed-${userId ?? 'guest'}`;
 function viewed(userId?: string): Listing[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(historyKey(userId)) ?? '[]');
-    return Array.isArray(value) ? value.filter(item => item && typeof item.id === 'string' && !item.test).slice(0, 12) : [];
+    if (!Array.isArray(value)) return [];
+    const items = value.filter(item => item && typeof item.id === 'string' && !item.test).slice(0, 12) as Listing[];
+    if (!items.some(item => item.seller_name !== undefined)) return items;
+    const sanitized = items.map(withoutStoredSeller);
+    localStorage.setItem(historyKey(userId), JSON.stringify(sanitized));
+    return sanitized;
   } catch { return []; }
+}
+
+function withoutStoredSeller(item: Listing): Listing {
+  const copy = { ...item };
+  delete copy.seller_name;
+  return copy;
 }
 
 export function rememberListing(item: Listing, userId?: string) {
   if (item.test || item.status !== 'active') return;
   try {
-    localStorage.setItem(historyKey(userId), JSON.stringify([item, ...viewed(userId).filter(previous => previous.id !== item.id)].slice(0, 12)));
+    localStorage.setItem(historyKey(userId), JSON.stringify([withoutStoredSeller(item), ...viewed(userId).filter(previous => previous.id !== item.id)].slice(0, 12)));
   } catch { /* Browsing works with storage disabled. */ }
 }
 

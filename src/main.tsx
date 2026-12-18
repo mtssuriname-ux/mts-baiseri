@@ -60,8 +60,8 @@ const profileLinks = [
   { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
 
-function Profile({ id, name, email, district, navigate, onLogout, openItem, counts, openAlerts }: {
-  id: string; name: string; email: string; district?: string; navigate: (page: Page) => void;
+function Profile({ id, username, email, district, navigate, onLogout, openItem, counts, openAlerts }: {
+  id: string; username?: string; email: string; district?: string; navigate: (page: Page) => void;
   onLogout: () => void; openItem: (id: string) => void; counts: Record<string,number>;
   openAlerts: (tab: typeof alertTabs[number]['id']) => void;
 }) {
@@ -76,7 +76,7 @@ function Profile({ id, name, email, district, navigate, onLogout, openItem, coun
     <h1>Profiel</h1>
     <div className="profile-account">
       <span className="profile-avatar"><UserRound aria-hidden /></span>
-      <div><strong>{name}</strong><small>{email}</small>{district && <small>{district}</small>}</div>
+      <div><strong>{username ? '@'+username : 'Mijn profiel'}</strong><small>{email}</small>{district && <small>{district}</small>}</div>
     </div>
     <button className="text-button meet-again" onClick={()=>window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
     <button className="text-button profile-edit"  onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
@@ -120,7 +120,7 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
     const form = new FormData(event.currentTarget);
     const details = { email: String(form.get('email')).trim(), password: String(form.get('password')) };
     try {
-      if (register) await call('register', post({ ...details, name: String(form.get('name')).trim() }));
+      if (register) await call('register', post({ ...details, name: String(form.get('name')).trim(), username: String(form.get('username')).trim() }));
       else await call('login', post(details));
       const { user } = await call<{ user: User | null }>('session');
       if (user) { onUser(user); if (register) setTimeout(() => say("Welkom! Bevestig je e-mailadres via Profiel voor 50 extra plaatsen."), 250); }
@@ -138,7 +138,15 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
   return <section>
     <h1 data-guide={register ? 'register' : 'login'}>{register ? 'Maak een account' : 'Inloggen'}</h1>
     <form onSubmit={submit}>
-      {register && <label>Je echte naam<input name="name" autoComplete="name" required minLength={2} maxLength={60} /></label>}
+      {register && <>
+        <label>Officiële naam<input name="name" autoComplete="name" required minLength={2} maxLength={60} />
+          <small className="field-hint">Deze naam blijft bij je account.</small>
+        </label>
+        <label>Openbare gebruikersnaam<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+          required minLength={3} maxLength={24} pattern={'[A-Za-z][A-Za-z0-9_\\-]{1,22}[A-Za-z0-9]'} />
+          <small className="field-hint">Anderen zien deze naam. Kies een pseudoniem zonder spaties, bijvoorbeeld rivierlicht.</small>
+        </label>
+      </>}
       <label>E-mailadres<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
       <label>Wachtwoord<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
       {register && <label className="checkbox"><input required type="checkbox"/>Ik ga akkoord met de gebruiksvoorwaarden en heb de privacyinformatie hieronder gelezen.</label>}
@@ -971,8 +979,8 @@ function App() {
       <div className="top-actions">
       <ReleaseNotes allowAutoOpen={loaded && page === 'home' && !homeListing && !authDialog && !pushView} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
-        aria-label={user ? `Profiel van ${profile?.name ?? user.name}${activityCount ? `, ${activityCount} nieuw` : ''}` : 'Inloggen'}>
-        <UserRound aria-hidden /><span>{user ? profile?.name ?? user.name : 'Inloggen'}</span>
+        aria-label={user ? `Profiel van ${profile?.username ?? 'mijn account'}${activityCount ? `, ${activityCount} nieuw` : ''}` : 'Inloggen'}>
+        <UserRound aria-hidden /><span>{user ? profile?.username ?? 'Mijn profiel' : 'Inloggen'}</span>
         {user && activityCount > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{activityCount > 99 ? '99+' : activityCount}</b>}
       </button>
       </div>
@@ -984,7 +992,7 @@ function App() {
       <div className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
-          <h1>{user && !(profile?.name ?? user.name).includes('@') ? `Hoi, ${(profile?.name ?? user.name).trim().split(/\s+/)[0]}! 👋` : 'Welkom op BaiSeri'}</h1>
+          <h1>{profile?.username ? `Hoi, ${profile.username}! 👋` : 'Welkom op BaiSeri'}</h1>
           <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
@@ -1053,7 +1061,7 @@ function App() {
         {page === 'profile-edit' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
           {profileError && <p className="error" role="alert">{profileError}</p>}
-          <ProfileSettings profile={profile ?? { name: user.name, district: '' }} email={user.email}
+          <ProfileSettings profile={profile ?? { name: user.name, username: '', district: '' }} email={user.email}
             onSave={details => { setProfile(details); setProfileError(''); }} />
         </>}
         {page === 'push' && user && <>
@@ -1069,7 +1077,7 @@ function App() {
           <Moderation />
         </>}
         {page === 'profile' && <><Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile id={user.id} key={user.id} email={user.email} name={profile?.name ?? user.name} district={profile?.district} navigate={go} counts={counts} openAlerts={openAlerts} openItem={id => { go('mine'); setMineSelection(id); }} onLogout={logout} /> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile id={user.id} key={user.id} email={user.email} username={profile?.username} district={profile?.district} navigate={go} counts={counts} openAlerts={openAlerts} openItem={id => { go('mine'); setMineSelection(id); }} onLogout={logout} /> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

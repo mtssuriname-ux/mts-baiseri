@@ -107,7 +107,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
 
 ## Berichten · Verdien met Verkoopkansen <!-- opportunities -->
-1. Bekijk wat kopers zoeken. Log in om de voornaam te zien als een koper die deelt. Controleer de categorie en het district.
+1. Bekijk wat kopers zoeken. Log in om de gebruikersnaam te zien als een koper die deelt. Controleer de categorie en het district.
 2. Kun jij dat leveren? Tik op Plaats passend aanbod. Controleer de ingevulde gegevens en voeg je eigen foto en prijs toe.
 3. Kies Deze keer niet om een vraag over te slaan. Een zoekvraag is nog geen verkoop.
 
@@ -118,14 +118,14 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 4. Geen toegang? Kies Wachtwoord vergeten? om een herstelcode per e-mail te ontvangen. Onder het formulier staan Privacy bij BaiSeri en Gebruiksvoorwaarden.
 
 ## Account aanmaken <!-- register -->
-1. Vul je echte naam en e-mailadres in. Gebruik geen cijfers, links of gebruikersnaam als naam. Kies een uniek wachtwoord van minstens acht tekens.
+1. Vul je officiële naam en e-mailadres in. Kies een aparte openbare gebruikersnaam en een wachtwoord van minstens acht tekens. Andere gebruikers zien je gebruikersnaam.
 2. Lees de privacyinformatie en voorwaarden onderaan. Vink het vakje aan als je akkoord gaat. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
 3. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account. Gebruik Wachtwoord vergeten als je je wachtwoord kwijt bent.
 
 ## Profiel · Mijn overzicht <!-- profile -->
 1. Onder Mijn advertenties zie je je recente advertenties en hun status. Tik op een advertentie om die te openen of kies Alles bekijken.
 2. Bij Activiteit zie je wat nieuw is in Gesprekken, Passende advertenties en Verkoopkansen. Tik op een rij om die rubriek te openen.
-3. Kies Profiel bewerken om je naam of district aan te passen. Je kunt hier ook je e-mail verifiëren, je voorkeuren openen of uitloggen.
+3. Kies Profiel bewerken om je gebruikersnaam of district aan te passen. Je kunt hier ook je e-mail verifiëren, je voorkeuren openen of uitloggen.
 4. Heb je beheerrechten? Tik op Beheerdashboard om gebruikers en cijfers te bekijken.
 5. Wil je de uitleg opnieuw zien? Kies Maak kennis met Seri.
 
@@ -141,7 +141,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
 
 ## Profiel bewerken <!-- profile-edit -->
-1. Gebruik je eigen naam. Die wordt openbaar. Laat links en telefoonnummers weg.
+1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Je officiële naam blijft bij je account.
 2. Kies eventueel je district en tik op Profiel opslaan.
 
 ## Favorieten <!-- saved -->
@@ -157,7 +157,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Bekijk de status van je zoekvraag. Kies Verleng met 30 dagen als die optie beschikbaar is.
 2. Al geslaagd? Kies Ik heb het gevonden. Seri viert het met je. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
 3. Voor een nieuwe zoekvraag ga je naar Zoeken. Gebruik Laat het me weten wanneer die knop verschijnt.
-4. Vink Toon mijn voornaam aan ingelogde gebruikers aan om je voornaam bij die zoekvraag te tonen. Vink het uit om je naam te verbergen.
+4. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
 
 ## Pushmeldingen op dit apparaat <!-- push -->
 1. Kies berichten en biedingen, passende advertenties of verkoopkansen. Bij berichten horen ook deals en beoordelingen.

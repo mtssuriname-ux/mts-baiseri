@@ -7,10 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'In Profiel zie je meteen je advertenties en hoeveel keer ze zijn bekeken.',
-    'Het cijfer bij Profiel wijst je op nieuwe gesprekken, passende advertenties en verkoopkansen.',
-    'Seri legt op Verkoopkansen uit hoe je op een zoekvraag kunt inspelen.',
-    'Beheerders kunnen gebruikers, advertentieplaatsen en marktplaatscijfers beheren.',
+    'Kies een openbare gebruikersnaam. Andere gebruikers zien die voortaan bij je advertenties en gesprekken.',
+    'Bij Profiel bewerken kun je jouw gebruikersnaam kiezen of aanpassen. Je officiële naam blijft bij je account.',
   ],
 };
 

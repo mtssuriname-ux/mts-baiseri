@@ -35,7 +35,7 @@ const targets: Record<string, string[]> = {
   delete: ['.delete-dialog-actions .secondary', '.delete-confirm'],
   recovery: ['input[type=email]', 'input[name=otp]', 'input[name=password]'],
   'close-account': ['[data-guide=close-account] h2', 'input[name=password]'],
-  login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=name]', 'form .primary', 'form .centered'],
+  login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=username]', 'form .primary', 'form .centered'],
   profile: ['.profile-overview button','.profile-activity button','.profile-edit','.open-admin'],
   'admin-users': ['', '.admin-dashboard input[type=search]', '.admin-users-list button'],
   'admin-user': ['', '.save-extra', '.admin-actions .secondary', '.admin-delete'], 'profile-edit': ['form input','form select'],
