@@ -66,3 +66,9 @@ Build the web assets, sync Capacitor, then run `./gradlew :app:assembleRelease -
 ## Link previews
 
 The homepage includes BaiSeri social metadata. Existing `/?listing=<id>` links include the title, price, description and a photo with the BaiSeri logo for active listings. The preview image endpoint checks listing visibility before reading the photo from private storage. The server change also applies to links shared by installed Android builds. This release uses the existing database schema and environment variables.
+
+## v0.9.10-beta.1 · Wat is nieuw en marktplaatscijfers
+
+De belknop bovenaan opent de nieuwste release-informatie. De app controleert bij het openen en daarna elke minuut op een hoger versienummer. De in-appmelding verschijnt op Home zolang die versie nog niet is gelezen. De webapp kan rechtstreeks vernieuwen. Bij een nieuwe release verhoog je de numerieke versie in package.json en package-lock.json en werk je de Nederlandse wijzigingen bij in src/appRelease.ts. Vermeld alleen wat gebruikers kunnen zien of doen.
+
+De gele balk toont het aantal geregistreerde accounts en het aantal actieve advertenties zonder voorbeelden. De bestaande database en publiek toegankelijke API leveren alleen de totalen. De Android-app gebruikt dezelfde API zodra de nieuwe interface in een ondertekende APK is gebundeld.

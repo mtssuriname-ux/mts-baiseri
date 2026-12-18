@@ -1,3 +1,4 @@
+import { appRelease } from '../src/appRelease.js';
 import { reports } from '../server/reports.js';
 import { createHash } from 'node:crypto';
 import { accounts } from '../server/accounts.js';
@@ -225,7 +226,21 @@ export default {
         return response;
       }
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
+      if (action === 'app-release') return json(appRelease);
       const sql = database();
+      if (action === 'marketplace-stats') {
+        const [counts] = await sql`
+          SELECT
+            (SELECT count(*)::int FROM neon_auth."user") AS "registeredUsers",
+            (SELECT count(*)::int FROM public.listings WHERE status = 'active' AND NOT is_example) AS "availableListings"
+        `;
+        return Response.json(counts, {
+          headers: {
+            'cache-control': 'public, max-age=0, must-revalidate',
+            'vercel-cdn-cache-control': 'public, s-maxage=60, stale-while-revalidate=120',
+          },
+        });
+      }
       if (action === 'discovery' || action === 'discovery-test-access' || action === 'discovery-history' || action === 'mine-page') {
         return await discovery(request, url, sql);
       }
