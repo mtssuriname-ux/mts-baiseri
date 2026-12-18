@@ -1,3 +1,4 @@
+import { neon } from '@neondatabase/serverless';
 import { personName, nameError } from './names.js';
 const routes: Record<string, string> = {
   session: 'get-session',
@@ -35,10 +36,11 @@ export async function auth(request: Request, action: string) {
     outgoing.append('set-cookie', value.replace(/;\s*Domain=[^;]*/gi, '').replace(/;\s*Path=[^;]*/gi, '') + '; Path=/');
   }
   if (!upstream.ok) {
-    const error = action === 'register' && upstream.status === 422
+    const error = action === 'login' || (action === 'register' && upstream.status === 422)
       ? await upstream.json().catch(() => null) : null;
     const message = error?.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' || error?.code === 'USER_ALREADY_EXISTS'
       ? 'Er bestaat al een account met dit e-mailadres. Kies Ik heb al een account om in te loggen.'
+      : error?.code === 'BANNED_USER' ? 'Dit account is geblokkeerd.'
       : upstream.status === 429 ? 'Probeer het over een paar minuten opnieuw.' :
       action === 'login' ? 'Inloggen is niet gelukt. Controleer je e-mailadres en wachtwoord.' :
       'Deze actie is niet gelukt. Controleer je gegevens en probeer opnieuw.';
@@ -46,6 +48,19 @@ export async function auth(request: Request, action: string) {
   }
   const data = await upstream.json();
   const user = data?.user;
+  if (user?.id) {
+    const sql = neon(process.env.DATABASE_URL!);
+    const [row] = await sql`
+      SELECT coalesce(banned AND ("banExpires" IS NULL OR "banExpires">now()),false) AS blocked
+      FROM neon_auth."user" WHERE id=${user.id}
+    `;
+    if (!row || row.blocked) {
+      const responseHeaders = { 'cache-control': 'no-store' };
+      return action === 'session'
+        ? Response.json({ user: null }, { headers: responseHeaders })
+        : Response.json({ message: 'Dit account is geblokkeerd.' }, { status: 403, headers: responseHeaders });
+    }
+  }
   return Response.json({ user: user ? { id: user.id, name: user.name, email: user.email } : null }, { headers: outgoing });
 }
 

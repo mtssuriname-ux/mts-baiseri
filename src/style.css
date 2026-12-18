@@ -1150,3 +1150,45 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .release-notes footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .release-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .release-actions button { width: auto; min-height: 44px; font-size: .93rem; }
+
+.profile-account small { display: block; overflow-wrap: anywhere; }
+.profile-overview, .profile-activity, .dashboard-panel { margin-block: 20px; }
+.profile-overview h2, .profile-activity h2 { margin-block: 0 8px; }
+.dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; }
+.dashboard-heading .text-button { padding: 4px 0; }
+.account-figures { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,6.5rem),1fr)); gap: 8px; margin-block: 12px; }
+.account-figures > div { padding: 9px 11px; background: #eaf3ed; border: 1px solid #cddfd3; border-radius: 12px; }
+.account-figures dt { font-size: .84rem; }
+.account-figures dd { margin: 0; font-weight: 700; font-size: 1.35rem; color: var(--green); font-variant-numeric: tabular-nums; }
+.account-rows { list-style: none; padding: 0; display: grid; gap: 7px; }
+.account-rows li { min-width: 0; }
+.account-rows button, .account-rows details { background: white; border: 1px solid #d1e0d6; border-radius: 12px; color: inherit; width: 100%; }
+.account-rows button { display: flex; align-items: center; gap: 9px; padding: 8px 10px; text-align: left; }
+.account-rows button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.account-rows button svg { flex-shrink: 0; color: var(--green); }
+.account-rows img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; background: #edf4ee; }
+.account-rows small { display: block; }
+.dashboard-panel { padding: 14px; background: #f1f7f3; border: 1px solid #d1e0d6; border-radius: 14px; }
+.dashboard-panel form { gap: 7px; }
+.dashboard-panel form p { margin: 0; }
+.admin-actions, .dashboard-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.admin-confirm { margin-top: 14px; padding-top: 12px; border-top: 1px solid #d1e0d6; }
+.admin-confirm .delete-confirm { border: 0; border-radius: 10px; padding: 6px 10px; }
+.admin-delete { color: #a12520; }
+.admin-listings details { padding: 8px 12px; }
+.admin-listings summary { cursor: pointer; }
+.dashboard-account-info { overflow-wrap: anywhere; }
+.top-profile { position: relative; overflow: visible; }
+.profile-count, .profile-links .profile-count {
+  min-width: 24px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffe483;
+  color: #272014;
+  box-shadow: 0 0 8px #f4c34fba;
+  font-size: .75rem;
+  font-weight: 700;
+  text-align: center;
+  flex: none;
+}
+.top-profile-count { position: absolute; top: -3px; right: -5px; }

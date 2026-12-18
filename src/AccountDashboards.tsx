@@ -1,0 +1,178 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, ChevronRight, ShieldCheck, Tag } from 'lucide-react';
+import { call, endpoint, errorText, post } from './client';
+import { listingStatusLabels, type ListingStatus } from './catalog';
+
+type Metrics = { active: number; sold: number; total: number; views: number };
+type Item = { id: string; title: string; status: ListingStatus; price: string; view_count: number };
+type Account = { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean };
+type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
+type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
+type AccountDetail = { account: Account & { registered: string; extra: number; capacity: number }; metrics: Metrics;
+  listings: (Item & { description: string; district: string; is_example: boolean })[]; more: boolean };
+
+const number = new Intl.NumberFormat('nl-SR');
+const date = new Intl.DateTimeFormat('nl-SR', { dateStyle: 'medium', timeZone: 'America/Paramaribo' });
+
+function Figures({ rows }: { rows: [string, number][] }) {
+  return <dl className="account-figures">
+    {rows.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}
+  </dl>;
+}
+
+export function ProfileOverview({ openListings, openItem, openAdmin }: {
+  openListings: () => void; openItem: (id: string) => void; openAdmin: () => void;
+}) {
+  const [summary,setSummary] = useState<{ metrics: Metrics; listings: Item[]; admin: boolean }>();
+  const [error,setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    call<NonNullable<typeof summary>>('profile-dashboard',{signal:controller.signal})
+      .then(result => { if (!controller.signal.aborted) setSummary(result); })
+      .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  }, []);
+  return <section className="profile-overview" aria-labelledby="my-items">
+    <div className="dashboard-heading"><h2 id="my-items">Mijn advertenties</h2>
+      <button type="button" className="text-button" onClick={openListings}>Alles bekijken <ChevronRight size={17} aria-hidden /></button>
+    </div>
+    {summary ? <>
+      <Figures rows={[[ 'Actief',summary.metrics.active ],[ 'Verkocht',summary.metrics.sold ],[ 'Weergaven',summary.metrics.views ]]} />
+      {summary.listings.length ? <ul className="account-rows">
+        {summary.listings.map(item => <li key={item.id}><button type="button" onClick={() => openItem(item.id)}>
+          <img src={endpoint('photo',{id:item.id})} alt="" loading="lazy" />
+          <span><strong>{item.title}</strong><small>{listingStatusLabels[item.status]} · SRD {number.format(Number(item.price))}</small></span>
+          <ChevronRight size={18} aria-hidden />
+        </button></li>)}
+      </ul> : <p>Je hebt nog geen eigen advertenties.</p>}
+      {summary.admin && <button type="button" className="secondary open-admin" onClick={openAdmin}>
+        <ShieldCheck size={19} aria-hidden /> Beheerdashboard
+      </button>}
+    </> : <p role={error ? 'alert' : 'status'}>{error || 'Je advertenties laden…'}</p>}
+  </section>;
+}
+
+export function AdminDashboard() {
+  const [selected,setSelected] = useState<string>();
+  const [page,setPage] = useState(0);
+  const [listingPage,setListingPage] = useState(0);
+  const [query,setQuery] = useState('');
+  const [list,setList] = useState<AccountList>();
+  const [detail,setDetail] = useState<AccountDetail>();
+  const [version,setVersion] = useState(0);
+  const [error,setError] = useState('');
+  const [status,setStatus] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [confirming,setConfirming] = useState(false);
+  const [confirmation,setConfirmation] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = {signal:controller.signal};
+    setError('');
+    const load = selected
+      ? call<AccountDetail>('admin-dashboard',options,{id:selected,page:String(listingPage)}).then(data => {
+        if (!controller.signal.aborted) setDetail(data);
+      })
+      : call<AccountList>('admin-dashboard',options,{q:query,page:String(page)}).then(data => {
+        if (!controller.signal.aborted) setList(data);
+      });
+    void load.catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  },[selected,page,listingPage,query,version]);
+
+  function select(id?: string) {
+    setSelected(id);
+    setListingPage(0);
+    setDetail(undefined);
+    setConfirming(false);
+    setConfirmation('');
+    setStatus('');
+    window.scrollTo(0,0);
+  }
+
+  async function change(action: 'set-extra'|'block'|'unblock'|'delete', extra?: number) {
+    if (!selected || busy) return;
+    setBusy(true);
+    setError('');
+    setStatus('');
+    try {
+      await call('admin-dashboard',post({ id:selected,action,extra,confirm:confirmation }));
+      if (action === 'delete') {
+        select();
+        setPage(0);
+      }
+      setVersion(value => value+1);
+      setStatus(({ 'set-extra':'Aantal extra plaatsen opgeslagen.', block:'Account geblokkeerd.', unblock:'Account gedeblokkeerd.', delete:'Account en bijbehorende gegevens verwijderd.' })[action]);
+    } catch (error) { setError(errorText(error)); }
+    finally { setBusy(false); }
+  }
+
+  const notice = <>{error && <p className="error" role="alert">{error}</p>}{status && <p className="success" role="status">{status}</p>}</>;
+  const { account, metrics } = detail ?? {};
+  return selected ? <section className="admin-dashboard" data-guide="admin-user">
+    <button type="button" className="text-button back" onClick={() => select()} disabled={busy}><ArrowLeft size={19} aria-hidden /> Gebruikers</button>
+    {notice}
+    {detail && account && metrics ? <>
+      <h1>{account.name}</h1>
+      <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.admin && ' · Beheerder'}</p>
+      <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Weergaven',metrics.views ]]} />
+      <section className="dashboard-panel">
+        <h2>Account beheren</h2>
+        <form key={account.id+':'+account.extra} onSubmit={(event:FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          const input=new FormData(event.currentTarget);
+          void change('set-extra',Number(input.get('extra')));
+        }}>
+          <label>Extra advertentieplaatsen<input type="number" name="extra" min="0" max="1000000" step="1" required defaultValue={account.extra} /></label>
+          <p>Huidige limiet · {number.format(account.capacity)} actieve advertenties</p>
+          <button type="submit" className="secondary save-extra" disabled={busy}>Plaatsen opslaan</button>
+        </form>
+        {!account.admin && <div className="admin-actions">
+          <button type="button" className="secondary" disabled={busy} onClick={() => void change(account.blocked ? 'unblock' : 'block')}>
+            {account.blocked ? 'Deblokkeren' : 'Blokkeren'}
+          </button>
+          <button type="button" className="text-button admin-delete" disabled={busy} onClick={() => setConfirming(value => !value)}>Account verwijderen</button>
+        </div>}
+        {confirming && <form className="admin-confirm" onSubmit={event => { event.preventDefault(); void change('delete'); }}>
+          <p>Dit wist het account, de advertenties en bijbehorende gegevens. Typ VERWIJDEREN om te bevestigen.</p>
+          <label>Bevestiging<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" /></label>
+          <button type="submit" className="delete-confirm" disabled={busy || confirmation !== 'VERWIJDEREN'}>Definitief verwijderen</button>
+        </form>}
+      </section>
+      <h2>Advertenties van {account.name}</h2>
+      {detail.listings.length ? <ul className="account-rows admin-listings">
+        {detail.listings.map(item => <li key={item.id}><details>
+          <summary><strong>{item.title}</strong><small>{item.is_example ? 'Voorbeeld' : listingStatusLabels[item.status]} · SRD {number.format(Number(item.price))}</small></summary>
+          <p>{item.district} · {number.format(item.view_count)} weergaven</p>
+          {item.description && <p>{item.description}</p>}
+        </details></li>)}
+      </ul> : <p>Dit account heeft geen advertenties.</p>}
+      <Pages page={listingPage} more={detail.more} go={setListingPage} />
+    </> : !error && <p role="status">Account laden…</p>}
+  </section> : <section className="admin-dashboard" data-guide="admin-users">
+    <h1>Beheerdashboard</h1>
+    {notice}
+    {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
+      [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Weergaven',list.stats.views ]]} />}
+    <h2>Gebruikers</h2>
+    <label>Zoek op naam of e-mailadres<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
+    {list ? (list.accounts.length ? <ul className="account-rows admin-users-list">
+      {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
+        {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
+        <span><strong>{person.name}</strong><small>{person.email}{person.blocked && ' · Geblokkeerd'}</small></span>
+        <ChevronRight size={18} aria-hidden />
+      </button></li>)}
+    </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}
+    {list && <Pages page={page} more={list.more} go={setPage} />}
+  </section>;
+}
+
+function Pages({ page,more,go }: { page:number; more:boolean; go:(page:number)=>void }) {
+  if (!page && !more) return null;
+  return <div className="dashboard-pagination">
+    <button className="secondary" type="button" disabled={!page} onClick={() => go(page-1)}>Vorige</button>
+    <span>Pagina {page+1}</span>
+    <button className="secondary" type="button" disabled={!more} onClick={() => go(page+1)}>Volgende</button>
+  </div>;
+}

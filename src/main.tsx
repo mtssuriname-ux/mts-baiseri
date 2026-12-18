@@ -1,3 +1,4 @@
+import { AdminDashboard, ProfileOverview } from './AccountDashboards';
 import { listingLink } from './listingLink';
 import { MarketplaceStats } from './MarketplaceStats';
 import { ReleaseNotes } from './ReleaseNotes';
@@ -33,7 +34,7 @@ import { registerWebWorker, useOffline } from './offline';
 import './style.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push' | 'moderation';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push' | 'moderation' | 'admin-users';
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
@@ -54,13 +55,16 @@ function Breadcrumb({ trail }: { trail: Crumb[] }) {
 }
 
 const profileLinks = [
-  { page: 'mine', label: 'Mijn advertenties', Icon: Tag },
   { page: 'saved', label: 'Favorieten', Icon: Bookmark },
   { page: 'requests', label: 'Mijn zoekvragen', Icon: Search },
   { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
 
-function Profile({ id, name, email, district, navigate, onLogout }: { id:string; name: string; email:string; district?: string; navigate: (page: Page) => void; onLogout: () => void }) {
+function Profile({ id, name, email, district, navigate, onLogout, openItem, counts, openAlerts }: {
+  id: string; name: string; email: string; district?: string; navigate: (page: Page) => void;
+  onLogout: () => void; openItem: (id: string) => void; counts: Record<string,number>;
+  openAlerts: (tab: typeof alertTabs[number]['id']) => void;
+}) {
   const [moderator, setModerator] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -72,10 +76,20 @@ function Profile({ id, name, email, district, navigate, onLogout }: { id:string;
     <h1>Profiel</h1>
     <div className="profile-account">
       <span className="profile-avatar"><UserRound aria-hidden /></span>
-      <div><strong>{name}</strong>{district && <div>{district}</div>}</div>
+      <div><strong>{name}</strong><small>{email}</small>{district && <small>{district}</small>}</div>
     </div>
     <button className="text-button meet-again" onClick={()=>window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
     <button className="text-button profile-edit"  onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
+    <ProfileOverview openListings={() => navigate('mine')} openItem={openItem} openAdmin={() => navigate('admin-users')} />
+    <section className="profile-activity" aria-labelledby="profile-activity-title">
+      <h2 id="profile-activity-title">Activiteit</h2>
+      <ul className="profile-links">
+        {alertTabs.map(({ id, label, Icon }) => <li key={id}><button type="button" onClick={() => openAlerts(id)}>
+          <Icon aria-hidden /><span>{label}</span>
+          {counts[id] > 0 ? <span className="profile-count" aria-label={counts[id]+' nieuw'}>{counts[id] > 99 ? '99+' : counts[id]}</span> : <ChevronRight aria-hidden />}
+        </button></li>)}
+      </ul>
+    </section>
     <Verification email={email}/>
     <ul className="profile-links">{profileLinks.map(({ page, label, Icon }) => <li key={page}>
       <button type="button" onClick={() => navigate(page)}>
@@ -420,9 +434,9 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection }: {
+function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection }: {
   mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
-  filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[];
+  filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string;
 }) {
   const browse = !mine && !savedSelection && !preview;
   const [query, setQuery] = useState(filters.q);
@@ -498,14 +512,19 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     setItems(null);
     setCursor(null);
     setLoadCursor(null);
-    source.then(result => {
+    const selectedMine = mineSelection ? call<Listing>('mine-listing', options, { id: mineSelection }).catch(error => {
+      if (!controller.signal.aborted) setError(errorText(error));
+      return null;
+    }) : Promise.resolve(null);
+    Promise.all([source, selectedMine]).then(([result, own]) => {
       if (controller.signal.aborted) return;
       setItems(result.items);
       setCursor(result.next);
       if (savedSelection?.kind === 'listing') setOpen(result.items[0]);
+      if (mineSelection) setOpen(own);
     }).catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [mine, params, savedSelection, preview, userId, revision]);
+  }, [mine, params, savedSelection, preview, userId, revision, mineSelection]);
 
   useEffect(() => {
     if (!loadCursor) return;
@@ -810,6 +829,8 @@ function App() {
   const [loaded, setLoaded] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
   const [counts,setCounts]=useState<Record<string,number>>({});
+  const [mineSelection,setMineSelection]=useState<string>();
+  const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0),0);
   useEffect(()=>setCounts({}),[user?.id]);
   useEffect(()=>{
     if(android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
@@ -864,6 +885,7 @@ function App() {
   }, [pushView]);
 
   function go(next: Page) {
+    setMineSelection(undefined);
     if (sharedId) {
       const url = new URL(location.href);
       url.searchParams.delete('listing');
@@ -927,7 +949,7 @@ function App() {
     }
   }
 
-  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' ? 'profile' : page === 'sell' ? 'home' : page;
+  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? 'home' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
@@ -949,8 +971,9 @@ function App() {
       <div className="top-actions">
       <ReleaseNotes allowAutoOpen={loaded && page === 'home' && !homeListing && !authDialog && !pushView} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
-        aria-label={user ? `Profiel van ${profile?.name ?? user.name}` : 'Inloggen'}>
+        aria-label={user ? `Profiel van ${profile?.name ?? user.name}${activityCount ? `, ${activityCount} nieuw` : ''}` : 'Inloggen'}>
         <UserRound aria-hidden /><span>{user ? profile?.name ?? user.name : 'Inloggen'}</span>
+        {user && activityCount > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{activityCount > 99 ? '99+' : activityCount}</b>}
       </button>
       </div>
     </div></header>
@@ -965,7 +988,7 @@ function App() {
           <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
-          <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><span><strong>Verdien met Verkoopkansen</strong><span>Bekijk wat kopers zoeken. Vind het voor ze en verkoop het.</span></span></button>
+          <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>Verdien met Verkoopkansen</strong></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
@@ -994,7 +1017,7 @@ function App() {
         </>}
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onSearch={() => go('search')} /></>}
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
-        {page === 'mine' && <><Listings mine userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
+        {page === 'mine' && <><Listings mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
@@ -1037,12 +1060,16 @@ function App() {
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
           {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}
         </>}
+        {page === 'admin-users' && user && <>
+          <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
+          <AdminDashboard />
+        </>}
         {page === 'moderation' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
           <Moderation />
         </>}
         {page === 'profile' && <><Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile id={user.id} key={user.id} email={user.email} name={profile?.name ?? user.name} district={profile?.district} navigate={go} onLogout={logout} /> :
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile id={user.id} key={user.id} email={user.email} name={profile?.name ?? user.name} district={profile?.district} navigate={go} counts={counts} openAlerts={openAlerts} openItem={id => { go('mine'); setMineSelection(id); }} onLogout={logout} /> :
             <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

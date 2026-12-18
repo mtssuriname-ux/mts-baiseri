@@ -7,7 +7,10 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De overgang tussen advertenties duurt iets langer, zodat je rustiger kunt bladeren met een veeg of de pijltjes.',
+    'In Profiel zie je meteen je advertenties en hoeveel keer ze zijn bekeken.',
+    'Het cijfer bij Profiel wijst je op nieuwe gesprekken, passende advertenties en verkoopkansen.',
+    'Seri legt op Verkoopkansen uit hoe je op een zoekvraag kunt inspelen.',
+    'Beheerders kunnen gebruikers, advertentieplaatsen en marktplaatscijfers beheren.',
   ],
 };
 

@@ -107,7 +107,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Geen matches? Bekijk je zoekvragen via Profiel en controleer of ze nog actief zijn.
 
 ## Berichten · Verdien met Verkoopkansen <!-- opportunities -->
-1. Log in om de voornaam te zien als de koper die deelt. Anders staat er ‘Een koper zoekt’. Controleer de categorie en het district.
+1. Bekijk wat kopers zoeken. Log in om de voornaam te zien als een koper die deelt. Controleer de categorie en het district.
 2. Kun jij dat leveren? Tik op Plaats passend aanbod. Controleer de ingevulde gegevens en voeg je eigen foto en prijs toe.
 3. Kies Deze keer niet om een vraag over te slaan. Een zoekvraag is nog geen verkoop.
 
@@ -122,14 +122,23 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Lees de privacyinformatie en voorwaarden onderaan. Vink het vakje aan als je akkoord gaat. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
 3. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account. Gebruik Wachtwoord vergeten als je je wachtwoord kwijt bent.
 
-## Profiel · Wat wil je beheren? <!-- profile -->
-1. Kies Profiel bewerken om je naam of district aan te passen.
-2. Open Mijn advertenties voor je aanbod of Favorieten voor bewaarde artikelen en verkopers.
-3. Beheer je zoekvragen via Mijn zoekvragen. Kies Pushmeldingen voor meldingen op dit apparaat.
-4. Kies Stuur code per e-mail bij Account bevestigen. Vul de code uit je eigen e-mail in en tik op Code bevestigen voor 50 extra plaatsen. Kijk ook bij spam. Je kunt na een minuut een nieuwe code aanvragen. Deel de code nooit.
-5. Zie je WhatsApp-nummer in Suriname? Vul je nummer met +597 in. Kies Stuur code via WhatsApp en daarna Code bevestigen. Eén nummer kan maar aan één account gekoppeld zijn.
-6. Onderaan vind je Privacy bij BaiSeri en Gebruiksvoorwaarden. Kies Account verwijderen als je definitief wilt stoppen.
-7. Tik op Maak kennis met Seri om de introductie opnieuw te zien. Kies Laat me zien voor uitleg over je scherm of Begrepen! om verder te gaan.
+## Profiel · Mijn overzicht <!-- profile -->
+1. Onder Mijn advertenties zie je je recente advertenties en hun status. Tik op een advertentie om die te openen of kies Alles bekijken.
+2. Bij Activiteit zie je wat nieuw is in Gesprekken, Passende advertenties en Verkoopkansen. Tik op een rij om die rubriek te openen.
+3. Kies Profiel bewerken om je naam of district aan te passen. Je kunt hier ook je e-mail verifiëren, je voorkeuren openen of uitloggen.
+4. Heb je beheerrechten? Tik op Beheerdashboard om gebruikers en cijfers te bekijken.
+5. Wil je de uitleg opnieuw zien? Kies Maak kennis met Seri.
+
+## Beheerdashboard · Gebruikers <!-- admin-users -->
+1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
+2. Bovenaan zie je de cijfers van de marktplaats. Zoek daarna op naam of e-mailadres om een gebruiker te vinden.
+3. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
+
+## Beheerdashboard · Account beheren <!-- admin-user -->
+1. Bekijk de status, advertenties en weergaven van deze gebruiker.
+2. Vul bij Extra advertentieplaatsen het gewenste totale aantal extra plaatsen in en kies Plaatsen opslaan.
+3. Kies Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
+4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
 
 ## Profiel bewerken <!-- profile-edit -->
 1. Gebruik je eigen naam. Die wordt openbaar. Laat links en telefoonnummers weg.
