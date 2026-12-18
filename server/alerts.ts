@@ -47,13 +47,12 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>)
         FROM events ORDER BY tab,created_at DESC,id DESC
     )
     SELECT a.*,
-      CASE WHEN strpos(coalesce(p.name,u.name),'@')=0 THEN coalesce(p.name,u.name) END AS sender_name,
+      sender.username AS sender_name,
       coalesce(l.title,matched.title,opportunity.query) AS subject,
       CASE WHEN a.kind='message' THEN left(m.body,180) END AS excerpt
     FROM latest a
     LEFT JOIN public.listing_messages m ON ${preview} AND a.tab='chats' AND m.id=a.id
-    LEFT JOIN public.market_profiles p ON p.owner_id=m.sender_id
-    LEFT JOIN neon_auth."user" u ON u.id::text=m.sender_id
+    LEFT JOIN public.market_public_names sender ON sender.owner_id=m.sender_id
     LEFT JOIN public.listing_conversations c ON c.id=a.thread AND ${preview}
     LEFT JOIN public.listings l ON l.id=c.listing_id
     LEFT JOIN public.search_match_notifications n ON ${preview} AND a.tab='matches' AND n.id=a.id

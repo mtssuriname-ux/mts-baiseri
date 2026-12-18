@@ -27,9 +27,9 @@ export async function reports(request:Request,sql:NeonQueryFunction<false,false>
   if (!role) return json({message:'Geen toegang.'},403);
   if (request.method==='GET') {
     const reviewed=new URL(request.url).searchParams.get('reviewed')==='1';
-    return json(await sql`SELECT r.id,r.subject,coalesce(p.name,u.name) AS name,r.reason,r.details,r.created_at,r.reviewed_at
+    return json(await sql`SELECT r.id,r.subject,n.username AS name,r.reason,r.details,r.created_at,r.reviewed_at
       FROM public.user_reports r JOIN neon_auth."user" u ON u.id=r.subject
-      LEFT JOIN public.market_profiles p ON p.owner_id=r.subject::text
+      LEFT JOIN public.market_public_names n ON n.owner_id=r.subject::text
       WHERE (r.reviewed_at IS NOT NULL)=${reviewed} AND r.subject<>${user.id}
       ORDER BY coalesce(r.reviewed_at,r.created_at) DESC LIMIT 100`);
   }

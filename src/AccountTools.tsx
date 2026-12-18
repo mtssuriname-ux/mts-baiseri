@@ -82,8 +82,8 @@ export function Policies() {
     <details data-policy="privacy">
       <summary>Privacy bij BaiSeri</summary>
       <small>Millennial Tech Solutions · 13 december 2026</small>
-      <p>We gebruiken je naam, e-mailadres en inloggegevens om je account te beheren. Je e-mailadres staat niet op je advertenties. Je weergavenaam, advertentiefoto, prijs, district, verkoopgegevens en beoordelingen kunnen openbaar zijn.</p>
-      <p>Een bewaarde zoekvraag kan met categorie en district onder Verkoopkansen verschijnen, standaard zonder naam. Per zoekvraag kies je of ingelogde gebruikers de voornaam uit je profiel zien. Zet geen contactgegevens in je zoektekst of foto's.</p>
+      <p>We bewaren je officiële naam en e-mailadres voor je account. Jij en bevoegde beheerders hebben daar toegang toe. Andere gebruikers zien je gebruikersnaam bij advertenties en gesprekken. Je advertentiefoto, prijs, district, verkoopgegevens en beoordelingen kunnen openbaar zijn.</p>
+      <p>Een bewaarde zoekvraag kan met categorie en district onder Verkoopkansen verschijnen, standaard zonder naam. Per zoekvraag kies je of ingelogde gebruikers je gebruikersnaam zien. Zet geen contactgegevens in je zoektekst of foto's.</p>
       <p>We bewaren favorieten, biedingen, berichten en meldingen voor de werking van de marktplaats. Gesprekken zijn zichtbaar voor de deelnemers. Beheerders kunnen gemelde advertenties en meldingen beoordelen. Om dubbele weergaven te herkennen gebruiken we per advertentie een afgeschermde code voor je account of browser.</p>
       <p>We bewaren je accountgegevens, advertenties en foto's online. Concepten, recent bekeken artikelen en offline kopieën kunnen op je apparaat staan. Je beheert meldingen via Profiel → Pushmeldingen.</p>
       <p>Pas je naam en district aan via Profiel bewerken. Via Account verwijderen verwijder je je account en gekoppelde marktplaatsgegevens. Foto's worden apart opgeruimd. Kopieën op andere apparaten, in back-ups of bij andere gebruikers kunnen langer bestaan. Wis zo nodig ook je lokale appgegevens.</p>

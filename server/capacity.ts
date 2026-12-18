@@ -23,9 +23,9 @@ export async function capacity(request: Request, sql: Sql, admin: boolean) {
       if (!row) return reply({message:'Deze aanvraag is al behandeld.'},409);
     }
     return reply(await sql`SELECT c.owner_id AS owner,c.requested_at::text AS requested,
-      coalesce(p.name,u.name) AS name,s.used,s.capacity,s.verified
+      n.username AS name,s.used,s.capacity,s.verified
       FROM public.seller_capacity c JOIN neon_auth."user" u ON u.id::text=c.owner_id
-      LEFT JOIN public.market_profiles p ON p.owner_id=c.owner_id
+      LEFT JOIN public.market_public_names n ON n.owner_id=c.owner_id
       CROSS JOIN LATERAL public.seller_slots(c.owner_id) s
       WHERE c.reviewed_at IS NULL ORDER BY c.requested_at LIMIT 100`);
   }

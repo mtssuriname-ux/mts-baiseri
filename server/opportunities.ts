@@ -1,6 +1,5 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { categories } from '../src/catalog.js';
-import { personName } from './names.js';
 import { currentUser } from './auth.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -18,10 +17,9 @@ export async function opportunities(request: Request, url: URL, sql: NeonQueryFu
     const [entries, count] = await Promise.all([
       sql`
         SELECT r.id, r.query, r.category, r.district,
-          CASE WHEN r.show_first_name AND ${!!user} THEN coalesce(NULLIF(trim(p.name),''),u.name) END AS display_name
+          CASE WHEN r.show_first_name AND ${!!user} THEN n.username END AS "firstName"
         FROM public.search_requests r
-        LEFT JOIN public.market_profiles p ON r.show_first_name AND p.owner_id=r.owner_id
-        LEFT JOIN neon_auth."user" u ON r.show_first_name AND u.id::text=r.owner_id
+        LEFT JOIN public.market_public_names n ON r.show_first_name AND n.owner_id=r.owner_id
         WHERE ${active} AND (${category} = '' OR r.category = ${category})
           AND EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.request_id = r.id AND s.seller_id = ${user?.id ?? null}) = ${skipped}
         ORDER BY r.created_at DESC, r.id DESC LIMIT 50
@@ -32,9 +30,7 @@ export async function opportunities(request: Request, url: URL, sql: NeonQueryFu
         WHERE s.seller_id = ${user?.id ?? null} AND ${active}
       `,
     ]);
-    return json({ entries: entries.map(({display_name,...entry})=>({
-      ...entry, firstName: personName(display_name).split(' ')[0] || null
-    })), skippedCount: count[0].total });
+    return json({ entries, skippedCount: count[0].total });
   }
 
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);

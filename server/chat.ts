@@ -19,20 +19,14 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
     const term = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
     const unreadOnly = url.searchParams.get('unread') === '1';
     return json(await sql`
-      SELECT c.id, l.title, latest.created_at, partner.name AS partner,
+      SELECT c.id, l.title, latest.created_at, partner.username AS partner,
         left(latest.body, 180) AS preview, latest.sender_id = ${user.id} AS latest_mine,
         left(found.body, 180) AS search_preview, found.sender_id = ${user.id} AS search_mine,
         unread.count AS unread_count, unread.count > 0 AS unread, unread.offer AS unread_offer
       FROM public.listing_conversations c
       JOIN public.listings l ON l.id = c.listing_id
-      LEFT JOIN neon_auth."user" u ON u.id::text = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id ELSE c.buyer_id END
-      LEFT JOIN public.market_profiles p ON p.owner_id = u.id::text
-      CROSS JOIN LATERAL (
-        SELECT coalesce(
-          CASE WHEN strpos(p.name,'@')=0 THEN nullif(btrim(p.name),'') END,
-          CASE WHEN strpos(u.name,'@')=0 THEN nullif(btrim(u.name),'') END
-        ) AS name
-      ) partner
+      LEFT JOIN public.market_public_names partner
+        ON partner.owner_id = CASE WHEN c.buyer_id = ${user.id} THEN c.seller_id ELSE c.buyer_id END
       JOIN LATERAL (
         SELECT id, created_at, body, sender_id FROM public.listing_messages
         WHERE conversation_id = c.id ORDER BY created_at DESC, id DESC LIMIT 1
@@ -51,7 +45,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         AND (NOT ${unreadOnly} OR unread.count > 0)
         AND (${term} = '' OR found.id IS NOT NULL
           OR strpos(lower(l.title), lower(${term})) > 0
-          OR strpos(lower(coalesce(partner.name,'')), lower(${term})) > 0)
+          OR strpos(lower(coalesce(partner.username,'')), lower(${term})) > 0)
       ORDER BY latest.created_at DESC, c.id DESC LIMIT 100
     `);
   }
@@ -72,8 +66,8 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         (SELECT round(avg(r.stars),1)::float FROM public.market_reviews r WHERE r.recipient=
           CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END
           AND r.seller_review=(c.buyer_id=${user.id})) AS partner_rating,
-        (SELECT CASE WHEN strpos(coalesce(p.name,u.name),'@')=0 THEN coalesce(p.name,u.name) END FROM neon_auth."user" u LEFT JOIN public.market_profiles p ON p.owner_id=u.id::text
-          WHERE u.id::text=CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END) AS partner,
+        (SELECT username FROM public.market_public_names
+          WHERE owner_id=CASE WHEN c.buyer_id=${user.id} THEN c.seller_id ELSE c.buyer_id END) AS partner,
         EXISTS (
           SELECT 1 FROM public.listing_conversations other
           JOIN public.listing_messages agreement ON agreement.conversation_id = other.id
