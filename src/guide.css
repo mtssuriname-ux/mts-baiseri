@@ -54,6 +54,6 @@ dialog.meet-seri {
 body:has(.meet-seri[open]) .bottom .seri-help { visibility:hidden; }
 body:has(.meet-seri[open]) { overflow:hidden; }
 
-body .bottom .floating-seri { position:absolute; right:12px; bottom:calc(100% + 8px); width:auto; margin:0; }
+body .bottom .floating-seri { position:absolute; display:block; right:12px; bottom:calc(100% + 8px); width:auto; margin:0; }
 body .bottom .floating-seri .seri-help { border:1px solid #bed5c8; border-radius:14px; background:var(--cream); }
 body:has(.seri) .floating-seri { display:none; }
