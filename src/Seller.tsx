@@ -7,27 +7,29 @@ import type { PhotoOffer } from './photo-market';
 import { categories, conditions, districts, payments, type Listing } from './catalog';
 import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from './client';
 
-import { listingPrice, servicePriceModes, type PriceMode } from './marketplace';
+import { listingPrice, servicePriceModes, type CatalogKind, type PriceMode } from './marketplace';
 
 export function Options({ choices, empty }: { choices: readonly string[]; empty: string }) {
   return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
 }
 
-export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer;
+const newServiceFields = { category: 'Diensten', price_mode: 'quote' };
+
+export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer, initialKind }: {
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind;
 }) {
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
     price: listing.price ?? '', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
     district: listing.district, payment: listing.payment, description: listing.description, seller_note: listing.seller_note ?? '',
   } } : {
-    id: crypto.randomUUID(), step: photoOffer?.photo ? 2 : 1, photo: photoOffer?.photo,
+    id: crypto.randomUUID(), step: photoOffer?.photo ? 2 : initialKind === 'services' ? 3 : 1, photo: photoOffer?.photo,
     fields: photoOffer ? {
       title:photoOffer.title,category:photoOffer.category,subcategory:photoOffer.subcategory,
       district:photoOffer.district,price:photoOffer.price,targetRequest:photoOffer.targetRequest ?? '',
-    } : prefill ?? {},
+    } : prefill ?? (initialKind === 'services' ? newServiceFields : {}),
   });
-  const [chooseType, setChooseType] = useState(!listing && !photoOffer && !prefill);
+  const [chooseType, setChooseType] = useState(!listing && !photoOffer && !prefill && !initialKind);
   const [servicePreview, setServicePreview] = useState(false);
   const [saved, setSaved] = useState<Draft>();
   const [deviceDraft, setDeviceDraft] = useState<Draft>();
@@ -48,10 +50,13 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     setSaved(undefined);
     setDeviceDraft(undefined);
     Promise.all([localDraft(owner), userId ? localDraft('guest') : undefined])
-      .then(([account, device]) => { if (active) { setSaved(account); setDeviceDraft(device); } })
+      .then(([account, device]) => {
+        const matches = (draft?: Draft) => !initialKind || (draft?.fields.category === 'Diensten') === (initialKind === 'services');
+        if (active) { setSaved(matches(account) ? account : undefined); setDeviceDraft(matches(device) ? device : undefined); }
+      })
       .catch(() => {});
     return () => { active = false; };
-  }, [owner, listing, userId]);
+  }, [owner, listing, userId, initialKind]);
 
   useEffect(() => {
     if (!photo) return;
@@ -136,12 +141,18 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     setServicePreview(false);
     const wantsService = kind === 'service';
     if (wantsService !== service) {
-      const fields: Draft['fields'] = wantsService ? { category: 'Diensten', price_mode: 'quote' } : {};
+      const fields: Draft['fields'] = wantsService ? newServiceFields : {};
       setDraft(current => ({ id: current.id, step: wantsService ? 3 : 1, fields }));
     }
   }
 
   const resume = (value: Draft) => { setDraft(value); setChooseType(false); setServicePreview(false); };
+  const draftButtons = <>
+    {saved && (chooseType || saved.id !== id) && <button className="secondary market-more" type="button"
+      onClick={() => resume(saved)}>Ga verder met je concept</button>}
+    {deviceDraft && (chooseType || deviceDraft.id !== id) && deviceDraft.id !== saved?.id &&
+      <button className="secondary market-more" type="button" onClick={() => resume(deviceDraft)}>Open concept van dit apparaat</button>}
+  </>;
   if (chooseType) return <section className="market-seller" data-guide="sell">
     <h1>Wat wil je plaatsen?</h1>
     <div className="market-choices">
@@ -150,9 +161,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       <button type="button" onClick={() => start('service')}><Wrench aria-hidden />
         <span><strong>Een dienst</strong><small>Bijvoorbeeld reparatie, les of onderhoud.</small></span><ChevronRight aria-hidden /></button>
     </div>
-    {saved && <button className="secondary market-more" type="button" onClick={() => resume(saved)}>Ga verder met je concept</button>}
-    {deviceDraft && deviceDraft.id !== saved?.id &&
-      <button className="secondary market-more" type="button" onClick={() => resume(deviceDraft)}>Open concept van dit apparaat</button>}
+    {draftButtons}
     <button className="text-button" type="button" onClick={onBack}>Terug</button>
   </section>;
 
@@ -160,6 +169,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     const priceMode = (fields.price_mode || 'fixed') as PriceMode;
     return <section className="market-seller" data-guide={listing ? 'edit' : servicePreview ? 'publish' : 'details'}>
       <h1>{listing ? 'Dienst bewerken' : servicePreview ? 'Voorbeeld van je dienst' : 'Je dienst toevoegen'}</h1>
+      {!listing && !servicePreview && draftButtons}
       <form onSubmit={submit}>
         {servicePreview ? <div className="market-service-preview">
           {photoUrl && <img src={photoUrl} alt="Foto van je dienst" />}
@@ -191,7 +201,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
         <div className="market-form-actions">
           <button type="button" className="text-button" disabled={busy} onClick={() => {
             if (servicePreview) setServicePreview(false);
-            else if (listing || prefill || photoOffer) onBack();
+            else if (listing || prefill || photoOffer || initialKind) onBack();
             else setChooseType(true);
           }}>Terug</button>
           {!listing && <button type="button" className="text-button" disabled={busy} onClick={() => void save()}>Bewaar als concept</button>}
@@ -201,16 +211,14 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   }
 
   return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
-    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (prefill || photoOffer)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
+    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (prefill || photoOffer || initialKind)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
     <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
     {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod met foto bij Passende advertenties zien.</p>}
     {userId && !listing && <SellerSlots key={userId} />}
     {!listing && <>
     <div className="seller-progress" aria-hidden="true" data-details={step > 1}><span /><span /></div>
     <h2 ref={stage} tabIndex={-1}>{step === 1 ? 'Stap 1 van 2 · Foto' : 'Stap 2 van 2 · Gegevens'}</h2>
-    {saved && saved.id !== id && <button className="secondary" type="button" onClick={() => setDraft(saved)}>Ga verder met je concept</button>}
-    {deviceDraft && deviceDraft.id !== id && deviceDraft.id !== saved?.id &&
-      <button className="secondary" type="button" onClick={() => setDraft(deviceDraft)}>Open concept van dit apparaat</button>}
+    {draftButtons}
     {step === 1 && <p>Gebruik een duidelijke foto van je artikel of een voorbeeld van je werk.</p>}
     </>}
     <form onSubmit={submit}>

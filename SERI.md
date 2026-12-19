@@ -137,6 +137,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Open Profiel om je omslag, bio en actieve producten of diensten te zien zoals op je openbare pagina.
 2. Tik op het potlood op je omslag om je profiel te bewerken. Kies Meer voor je advertenties, activiteit en accountinstellingen.
 3. Tik op het deelicoon boven op je omslag om je openbare profiel te delen.
+4. Open Producten of Diensten en tik op Toevoegen om direct vanuit je profiel een advertentie te plaatsen.
 
 ## Profiel beheren <!-- profile-management -->
 1. Tik op Mijn advertenties om ook gepauzeerde en verkochte advertenties te beheren.
