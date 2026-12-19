@@ -1,3 +1,4 @@
+import { businessError, readBusiness, saveBusiness } from './business-profiles.js';
 import { randomUUID } from 'node:crypto';
 import { claimUsername, releaseUsername, username, usernameError, usernameTaken } from './usernames.js';
 import { neon } from '@neondatabase/serverless';
@@ -21,10 +22,15 @@ export async function auth(request: Request, action: string) {
   if (method === 'POST') headers.set('content-type', 'application/json');
   let body = method === 'POST' ? await request.text() : undefined;
   let claim: { username: string; token: string; email: string } | undefined;
+  let business: ReturnType<typeof readBusiness> = null;
   if (action === 'register') {
     const data = body ? await new Response(body).json().catch(() => null) : null;
     const name = personName(data?.name);
     if (!name) return Response.json({ message: nameError }, { status:400 });
+    if (data.business !== undefined) {
+      business = readBusiness(data.business);
+      if (!business || !data.username) return Response.json({ message: businessError }, { status: 400 });
+    }
     if (data.username !== undefined) {
       const handle = username(data.username);
       if (!handle) return Response.json({ message: usernameError }, { status: 400 });
@@ -72,11 +78,13 @@ export async function auth(request: Request, action: string) {
         FROM neon_auth."user" WHERE id=${user.id}
       `;
       if (claim && row && !row.blocked) {
-        await sql`
+        const assign = sql`
           UPDATE public.market_usernames n SET user_id=u.id,claim_token=NULL,reserved_until=NULL
           FROM neon_auth."user" u WHERE u.id=${user.id} AND lower(u.email)=${claim.email}
             AND n.username=${claim.username} AND n.claim_token=${claim.token}::uuid
         `;
+        if (business) await sql.transaction([assign, saveBusiness(sql, user.id, business)]);
+        else await assign;
       }
       if (!row || row.blocked) {
         const responseHeaders = { 'cache-control': 'no-store' };

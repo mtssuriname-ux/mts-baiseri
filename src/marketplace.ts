@@ -1,0 +1,15 @@
+export type SearchType = 'products' | 'services' | 'businesses';
+export type BusinessInfo = { business_name: string; phone: string; facebook: string; website: string };
+
+export const blankBusiness: BusinessInfo = { business_name: '', phone: '', facebook: '', website: '' };
+export const profileHandle = /^[a-z][a-z0-9_-]{1,22}[a-z0-9]$/;
+export const publicProfilePath = (username: string) => '/profiel/' + encodeURIComponent(username);
+
+export const servicePriceModes = { fixed: 'Vaste prijs', from: 'Vanafprijs', quote: 'Op aanvraag' } as const;
+export type PriceMode = keyof typeof servicePriceModes;
+
+export function listingPrice(listing: { price: string | null; price_mode?: PriceMode }) {
+  if (listing.price_mode === 'quote') return 'Op aanvraag';
+  const amount = Number(listing.price).toLocaleString('nl-NL');
+  return (listing.price_mode === 'from' ? 'Vanaf ' : '') + 'SRD ' + amount;
+}

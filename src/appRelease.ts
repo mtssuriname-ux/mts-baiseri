@@ -6,7 +6,11 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['Bij het bladeren draait de advertentie om de verticale middellijn van de foto.'],
+  changes: [
+    'Kies bij Verkopen of je een product of een dienst wilt plaatsen.',
+    'Zoek met één zoekbalk naar producten, diensten en bedrijven.',
+    'Deel je openbare profiel. Ondernemers kunnen daarop hun zakelijke gegevens zichtbaar maken.',
+  ],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;

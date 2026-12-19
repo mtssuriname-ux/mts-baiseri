@@ -4,7 +4,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Home · Waar wil je beginnen? <!-- home -->
 1. Tik op Ik zoek iets om advertenties te bekijken.
-2. Heb je iets liggen? Kies Ik wil verkopen om een foto toe te voegen.
+2. Heb je iets liggen? Kies Ik wil verkopen en selecteer Een product of Een dienst.
 3. Tik op Verdien met Verkoopkansen om te zien waar mensen al naar zoeken. Misschien heb jij het in huis!
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
@@ -21,10 +21,11 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 4. Tik bij een passende zoekvraag op Bied aan bij deze zoekvraag. Controleer je foto en de gegevens, vul de prijs in en plaats de advertentie. Kopers zien het aanbod met foto bij Passende advertenties als het aan hun zoekvraag voldoet.
 
 ## Zoeken · Vind een artikel <!-- search -->
-1. Vul een zoekwoord in, bijvoorbeeld fiets. Tik op het vergrootglas. Bekende afkortingen zoals HDD en hun volledige naam leveren dezelfde producten op.
-2. Open Meer filters en kies een categorie of collectie, bijvoorbeeld Onder SRD 500.
-3. Tik op een artikel voor de details. Zie je Laat het me weten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
-4. Tik onder de zoekbalk op Foto scannen om een artikel te herkennen, vraagprijzen te vergelijken en passende zoekvragen te vinden.
+1. Vul een zoekwoord in, bijvoorbeeld laptop. Tik op het vergrootglas.
+2. Kies Producten, Diensten of Bedrijven. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
+3. Kies eventueel een district. Bij Producten en Diensten kun je ook Meer filters openen.
+4. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
+5. Zie je Laat het me weten bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Kies een categorie om alleen relevante artikelen te zien.
@@ -52,20 +53,20 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Tik op Verstuur melding. Kies Annuleren als je niets wilt versturen.
 
 ## Verkopen · Begin met een foto <!-- sell -->
-1. Kies een scherpe foto van je artikel of maak er een bij daglicht. Gebruik JPG, PNG of WebP tot 15 MB.
-2. Controleer de foto en tik op Verder.
+1. Tik op Ik wil verkopen en kies Een product of Een dienst.
+2. Kies voor een product een scherpe foto en tik op Verder. Bij een dienst mag je de foto overslaan.
 3. Wil je later doorgaan? Kies Bewaar als concept. Open je concept weer via Ik wil verkopen.
 
 ## Verkopen · Naam en prijs <!-- details -->
-1. Geef het artikel een herkenbare naam, bijvoorbeeld Kinderfiets 16 inch.
-2. Kies de categorie en zo nodig een subcategorie.
-3. Vul de prijs in SRD in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen. Tik op Verder.
-4. Kies Diensten voor bijvoorbeeld reparaties of lessen. Beschrijf vervolgens wat bij de prijs hoort en in welk district je werkt.
+1. Geef je aanbod een herkenbare titel en kies een categorie.
+2. Vul bij een product de prijs in SRD in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen.
+3. Kies bij een dienst je district, beschrijf wat je doet en kies Vaste prijs, Vanafprijs of Op aanvraag.
+4. Kies Voorbeeld bekijken om je dienst te controleren voordat je die plaatst.
 
 ## Verkopen · Publiceer je advertentie <!-- publish -->
-1. Kies de conditie, het district en de betaalmethode.
-2. Controleer de foto en de prijs. Log in als daarom wordt gevraagd.
-3. Tik op Plaats advertentie. Gebruik per artikel een eigen foto en titel. Plaats maximaal tien advertenties in tien minuten. Na de bevestiging vind je het artikel bij Profiel onder Mijn advertenties.
+1. Kies voor een product de conditie, het district en de betaalmethode. Controleer de foto en de prijs.
+2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
+3. Tik op Plaats advertentie. Je kunt de advertentie daarna beheren via Mijn advertenties.
 
 ## Mijn advertenties <!-- mine -->
 1. Open het artikel dat je wilt beheren.
@@ -125,9 +126,11 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 4. Geen toegang? Kies Wachtwoord vergeten? om een herstelcode per e-mail te ontvangen. Onder het formulier staan Privacy bij BaiSeri en Gebruiksvoorwaarden.
 
 ## Account aanmaken <!-- register -->
-1. Vul je officiële naam en e-mailadres in. Kies een aparte openbare gebruikersnaam en een wachtwoord van minstens acht tekens. Andere gebruikers zien je gebruikersnaam.
-2. Lees de privacyinformatie en voorwaarden onderaan. Vink het vakje aan als je akkoord gaat. Tik op Maak mijn account en volg de melding op het scherm. Controleer zo nodig je e-mail.
-3. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account. Gebruik Wachtwoord vergeten als je je wachtwoord kwijt bent.
+1. Vul je officiële naam en e-mailadres in. Kies een openbare gebruikersnaam en een wachtwoord van minstens acht tekens.
+2. Kies Particulier of Ondernemer / professional en tik op Verder.
+3. Vul als ondernemer je bedrijfsnaam in. Voeg eventueel een zakelijk contactnummer, Facebookpagina of website toe. Vink aan dat BaiSeri deze bedrijfsgegevens openbaar mag tonen.
+4. Lees de privacyinformatie en voorwaarden onderaan, bevestig je akkoord en kies Account aanmaken.
+5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
 ## Profiel · Mijn overzicht <!-- profile -->
 1. Onder Mijn advertenties zie je je recente advertenties en hun status. Tik op een advertentie om die te openen of kies Alles bekijken.
@@ -148,8 +151,9 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
 
 ## Profiel bewerken <!-- profile-edit -->
-1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Je officiële naam blijft bij je account.
-2. Kies eventueel je district en tik op Profiel opslaan.
+1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Je officiële naam en e-mailadres blijven privé.
+2. Kies eventueel je district. Kies Ondernemer / professional om openbare bedrijfsgegevens toe te voegen of te bewerken.
+3. Kies Particulier om je bedrijfsgegevens uit je openbare profiel en Bedrijven te halen. Tik op Profiel opslaan om je wijzigingen door te voeren.
 
 ## Favorieten <!-- saved -->
 1. Tik op een bewaard artikel of een verkoper om het aanbod te bekijken.
@@ -204,3 +208,9 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Kies Meld gebruiker bij een advertentie of via Veiligheid en melden in een gesprek. Kies de reden.
 2. Beschrijf wat er is gebeurd zonder privégegevens. Alleen de beheerder ziet je melding.
 3. Tik op Melding versturen. Om contact te stoppen kies je apart Blokkeer gebruiker in het gesprek.
+
+## Openbaar profiel · Bekijken en delen <!-- public-profile -->
+1. Kies Bekijk je openbare profiel via Profiel. Op een advertentie kun je ook op de naam van de aanbieder tikken.
+2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
+3. Tik op Delen om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
+4. Kies Stuur bericht om in BaiSeri over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.

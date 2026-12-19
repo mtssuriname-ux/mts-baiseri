@@ -1,3 +1,5 @@
+import type { PriceMode } from './marketplace';
+
 export const categories: Record<string, readonly string[]> = {
   Elektronica: ['Telefoons', 'Computers', "Tv's", 'Gaming', "Camera's", 'Audio', 'Overig'],
   'Voertuigen en onderdelen': ['Auto’s', 'Motorfietsen', 'Banden', 'Velgen', 'Onderdelen', 'Overig'],
@@ -29,7 +31,9 @@ export type Listing = {
   seller_name?: string | null;
   category: string;
   subcategory: string;
-  price: string;
+  price: string | null;
+  price_mode?: PriceMode;
+  has_photo?: boolean;
   negotiable: boolean;
   condition: string;
   district: string;

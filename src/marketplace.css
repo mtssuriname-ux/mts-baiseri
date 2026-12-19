@@ -1,0 +1,66 @@
+.market-search h1, .market-seller h1, .market-account h1 { margin: 5px 0 16px; font-size: 1.55rem; line-height: 1.1; letter-spacing: -.025em; }
+.market-search-form, .market-seller form, .market-account form { gap: 10px; }
+.market-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.market-tabs button { background: #eef4eb; color: #104832; border: 1px solid #d3ded2; border-radius: 8px; padding: 7px 10px; font-size: .82rem; font-weight: 700; }
+.market-tabs button[aria-pressed=true] { background: var(--green); color: white; border-color: var(--green); }
+.market-query { display: flex; background: white; border: 1px solid #9aad9f; border-radius: 9px; }
+.market-query button { display: grid; place-items: center; padding: 0; min-width: 46px; background: transparent; border: 0; color: var(--green); }
+.market-query svg, .market-search-tools svg, .market-more-filters svg { width: 18px; height: 18px; flex: none; }
+.market-query input[type=search] { border: 0; background: transparent; padding-inline: 0 10px; }
+.market-search-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+.market-search-tools label { display: flex; align-items: center; gap: 2px; color: var(--green); }
+.market-search-tools select { background: transparent; color: var(--green); border: 0; padding: 0 4px; font-size: .83rem; }
+.market-scan { display: inline-flex; align-items: center; gap: 5px; color: var(--green); background: var(--cream); border: 1px solid #d3ded2; border-radius: 8px; padding: 6px 8px; font-size: .78rem; font-weight: 700; }
+.market-more-filters { margin: 0 0 4px; }
+.market-more-filters summary { color: var(--green); font-size: .8rem; font-weight: 700; padding: 3px 0; cursor: pointer; }
+.market-more-filters summary svg { vertical-align: middle; margin-right: 4px; }
+.market-results { display: grid; }
+.market-row { width: 100%; display: flex; align-items: center; gap: 9px; min-height: 82px; padding: 9px 7px; background: transparent; border: 0; border-bottom: 1px solid #d3ded2; color: inherit; text-decoration: none; text-align: left; }
+.market-row > img, .market-tile { width: 65px; height: 60px; border-radius: 8px; flex: none; object-fit: cover; }
+.market-tile, .market-avatar { display: grid; place-items: center; background: #e2eee3; color: var(--green); }
+.market-tile svg, .market-avatar svg { width: 25px; }
+.market-row-text { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.market-row strong, .market-row small, .market-row b { display: block; }
+.market-row strong { font-size: .9rem; line-height: 1.2; }
+.market-row b, .market-row > svg { color: var(--green); }
+.market-row small, .market-profile-heading small, .market-choices small { color: #426052; font-size: .74rem; line-height: 1.2; margin-top: 3px; }
+.market-row b { margin-top: 3px; font-size: .84rem; }
+.market-row > svg { width: 16px; flex: none; }
+.market-more { margin-top: 11px; }
+.market-choices { display: grid; gap: 10px; }
+.market-choices button { display: flex; gap: 11px; align-items: center; text-align: left; background: #f3f8f0; color: inherit; border: 1px solid #d3ded2; border-radius: 12px; min-height: 76px; padding: 12px 10px; }
+.market-choices button > span { flex: 1; }
+.market-choices svg { color: var(--green); width: 22px; flex: none; }
+.market-choices small { display: block; }
+.market-seller label, .market-account label { font-size: .84rem; }
+.market-seller label small, .market-account label small { font-weight: 400; }
+.market-seller input, .market-seller select, .market-account input { font-size: .88rem; }
+.market-seller .primary, .market-account .primary, .market-profile-actions .primary { min-height: 48px; font-size: 1rem; }
+.market-service-preview img, .market-service-photo { width: 100%; max-width: 340px; height: 140px; object-fit: contain; border-radius: 10px; background: #e2eee3; }
+.market-seller label.market-photo-add { position: relative; display: flex; gap: 6px; align-items: center; width: fit-content; min-height: 48px; color: var(--green); cursor: pointer; }
+.market-photo-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.market-photo-add:focus-within { outline: 3px solid #2165a7; outline-offset: 4px; }
+.market-form-actions { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+.market-account-type strong { display: block; margin: 2px 0 4px; font-size: .86rem; }
+.market-public-notice { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 5px; padding: 10px; border-radius: 8px; background: #fff1c8; font-size: .84rem; }
+.market-public-notice svg { color: var(--green); width: 20px; flex: none; }
+.market-confirm { font-size: .8rem; line-height: 1.25; }
+.market-confirm input { flex: none; }
+.market-crumb { margin: 0 0 8px; color: var(--green); font-size: .82rem; }
+.market-profile-heading { display: flex; align-items: center; gap: 11px; margin: 8px 0 15px; }
+.market-profile-heading h1 { margin: 3px 0; font-size: clamp(1.16rem, 5.5vw, 1.42rem); letter-spacing: -.025em; }
+.market-avatar { width: 55px; height: 55px; border-radius: 50%; flex: none; }
+.market-role { display: inline-block; color: var(--green); background: #eef4eb; border-radius: 5px; padding: 2px 5px; font-weight: 700; font-size: .72rem; }
+.market-contacts, .market-profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.market-contacts { gap: 4px 12px; margin-bottom: 10px; font-size: .82rem; }
+.market-contacts a { color: var(--green); display: inline-flex; align-items: center; gap: 4px; min-height: 36px; }
+.market-contacts svg { width: 16px; height: 16px; }
+.market-profile-actions .primary { width: auto; flex: 1; }
+.market-profile-actions .secondary { min-height: 48px; }
+.market-profile-actions svg { width: 18px; height: 18px; }
+.market-profile-url { font-size: .72rem; margin: 6px 0 14px; color: #426052; }
+.market-compact.top .brand { padding-block: 3px; }
+.market-compact.top .brand > button { font-size: 1.48rem; }
+.market-compact.top .brand > button .mark { width: 34px; height: 34px; }
+
+.market-compact.top .top-actions { display: none; }
