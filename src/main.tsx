@@ -479,6 +479,11 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
 
   useEffect(() => () => detailRequest.current?.abort(), []);
 
+  useLayoutEffect(() => () => {
+    carouselExit.current?.cancel();
+    carouselExit.current = undefined;
+  }, [open?.id, editing]);
+
   useLayoutEffect(() => {
     if (open && !editing) {
       if (carouselSlide.current) setCarouselPivot(carouselSlide.current);
@@ -612,31 +617,43 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const collection = previewCollection ?? items;
   const carouselIndex = !mine && savedSelection?.kind !== 'listing' && open && collection
     ? collection.findIndex(item => item.id === open.id) : -1;
+  const previousPhoto = carouselIndex > 0 && collection ? listingPhoto(collection[carouselIndex - 1]) : undefined;
+  const following = carouselIndex >= 0 ? collection?.[carouselIndex + 1] : undefined;
+  const nextPhoto = following ? listingPhoto(following) : undefined;
+  useEffect(() => {
+    for (const src of [previousPhoto, nextPhoto]) {
+      if (src) {
+        const image = new Image();
+        image.src = src;
+        void image.decode().catch(() => {});
+      }
+    }
+  }, [previousPhoto, nextPhoto]);
+
   const carousel = collection && collection.length > 1 && carouselIndex >= 0 ? {
     index: carouselIndex,
     total: collection.length,
-    move(nextDirection: -1 | 1, releaseAngle = 0) {
+    move(nextDirection: -1 | 1) {
       const next = collection[carouselIndex + nextDirection];
       if (!next || carouselExit.current) return;
       const slide = carouselSlide.current;
       if (!slide || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        openListing(next, undefined, nextDirection);
+        openListing(next);
         return;
       }
-      if (!releaseAngle) setCarouselPivot(slide);
+      if (slide.hasAttribute('data-direction')) return;
+      const transform = getComputedStyle(slide).transform;
+      if (transform === 'none' || new DOMMatrixReadOnly(transform).isIdentity) setCarouselPivot(slide);
       slide.dataset.exiting = '';
       const exit = slide.animate([
-        { transform: `rotate(${releaseAngle}deg)`, opacity: 1 },
-        { transform: `rotate(${-nextDirection * 34}deg)`, opacity: .45 },
-      ], { duration: 194, easing: 'ease-out', fill: 'forwards' });
+        { transform, opacity: 1 },
+        { transform: `rotate(${-nextDirection * 28}deg)`, opacity: 0 },
+      ], { duration: 120, easing: 'cubic-bezier(.25, .55, .5, 1)', fill: 'forwards' });
       carouselExit.current = exit;
       void exit.finished.then(() => {
-        if (slide.isConnected) openListing(next, undefined, nextDirection);
-      }).catch(() => {}).finally(() => {
-        carouselExit.current = undefined;
-        delete slide.dataset.exiting;
-        exit.cancel();
-      });
+        // Keep the finished frame in place until React replaces the slide.
+        if (slide === carouselSlide.current) openListing(next, undefined, nextDirection);
+      }).catch(() => {});
     },
   } : undefined;
 
@@ -690,7 +707,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   if (open) return <section data-guide={mine ? 'manage' : open.demo || open.test ? 'example' : 'listing'} className="screen-enter listing-detail" data-screen-refresh
     {...detailGesture}>
     <div ref={carouselSlide} key={open.id} className="listing-slide" data-direction={direction}
-      onAnimationEnd={event => { if (event.animationName === 'listing-swipe') setDirection(undefined); }}>
+      onAnimationEnd={event => {
+        if (event.target === event.currentTarget && event.animationName === 'listing-swipe') setDirection(undefined);
+      }}>
     <Breadcrumb trail={detailTrail} />
     {refreshing && <p role="status">Advertentie vernieuwen…</p>}
     <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}

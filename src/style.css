@@ -906,15 +906,15 @@ textarea {
 .listing-slide {
   transform: rotate(var(--listing-tilt, 0deg));
   transform-origin: center var(--listing-pivot, 75dvh);
-  transition: transform 340ms cubic-bezier(.2, 1.45, .45, 1);
+  transition: transform 210ms ease-out;
 }
 .listing-detail[data-dragging] .listing-slide, .listing-slide[data-exiting] { transition: none; }
-.listing-slide[data-direction="1"] { --listing-angle: 34deg; }
-.listing-slide[data-direction="-1"] { --listing-angle: -34deg; }
-.listing-slide[data-direction] { animation: listing-swipe 538ms cubic-bezier(.22, .68, .3, 1) backwards; }
-.listing-detail[data-dragging] .listing-slide { animation: none; }
+.listing-slide[data-direction="1"] { --listing-angle: 19deg; }
+.listing-slide[data-direction="-1"] { --listing-angle: -19deg; }
+.listing-slide[data-direction] { animation: listing-swipe 245ms cubic-bezier(.2, .65, .3, 1) backwards; }
 @keyframes listing-swipe {
-  0% { opacity: .45; transform: rotate(var(--listing-angle)); }
+  0% { opacity: 0; transform: rotate(var(--listing-angle)); }
+  35% { opacity: 1; }
   100% { opacity: 1; transform: rotate(0); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['Zoeken en Foto scannen herkennen nu bekende afkortingen, zoals HDD en hard disk drive.'],
+  changes: ['Advertenties draaien vloeiender door bij het vegen en bladeren met de pijlen.'],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;
