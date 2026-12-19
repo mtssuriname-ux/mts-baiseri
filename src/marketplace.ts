@@ -1,7 +1,16 @@
 export type SearchType = 'products' | 'services' | 'businesses';
-export type BusinessInfo = { business_name: string; phone: string; facebook: string; website: string };
+export type BusinessInfo = { business_name: string; phone: string; facebook: string; website: string; whatsapp_enabled?: boolean };
 
 export const blankBusiness: BusinessInfo = { business_name: '', phone: '', facebook: '', website: '' };
+export function businessWhatsAppNumber(phone: string) {
+  const formatted = phone.trim();
+  const digits = formatted.replace(/\D/g, '');
+  if (formatted.startsWith('+')) return /^[1-9]\d{6,14}$/.test(digits) ? digits : '';
+  if (formatted.startsWith('00')) return /^[1-9]\d{6,14}$/.test(digits.slice(2)) ? digits.slice(2) : '';
+  if (/^597\d{6,7}$/.test(digits)) return digits;
+  return /^\d{6,7}$/.test(digits) ? '597' + digits : '';
+}
+
 export const profileHandle = /^[a-z][a-z0-9_-]{1,22}[a-z0-9]$/;
 export const publicProfilePath = (username: string) => '/profiel/' + encodeURIComponent(username);
 

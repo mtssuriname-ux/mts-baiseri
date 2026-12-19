@@ -21,8 +21,8 @@ function Figures({ rows }: { rows: [string, number][] }) {
   </dl>;
 }
 
-export function ProfileOverview({ openListings, openItem, openAdmin }: {
-  openListings: () => void; openItem: (id: string) => void; openAdmin: () => void;
+export function ProfileOverview({ openListings, openItem, openAdmin, compact = false }: {
+  openListings: () => void; openItem: (id: string) => void; openAdmin: () => void; compact?: boolean;
 }) {
   const [summary,setSummary] = useState<{ metrics: Metrics; listings: Item[]; admin: boolean }>();
   const [error,setError] = useState('');
@@ -33,10 +33,10 @@ export function ProfileOverview({ openListings, openItem, openAdmin }: {
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
   }, []);
-  return <section className="profile-overview" aria-labelledby="my-items">
-    <div className="dashboard-heading"><h2 id="my-items">Mijn advertenties</h2>
+  return <section className="profile-overview" aria-label={compact ? "Advertentiestatistieken" : undefined} aria-labelledby={compact ? undefined : "my-items"}>
+    {!compact && <div className="dashboard-heading"><h2 id="my-items">Mijn advertenties</h2>
       <button type="button" className="text-button" onClick={openListings}>Alles bekijken <ChevronRight size={17} aria-hidden /></button>
-    </div>
+    </div>}
     {summary ? <>
       <Figures rows={[[ 'Actief',summary.metrics.active ],[ 'Verkocht',summary.metrics.sold ],[ 'Weergaven',summary.metrics.views ]]} />
       {summary.listings.length ? <ul className="account-rows">

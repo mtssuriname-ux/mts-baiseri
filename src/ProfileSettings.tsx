@@ -1,3 +1,4 @@
+import { ImagePlus } from 'lucide-react';
 import { ProfileAppearanceEditor } from './ProfileAppearance';
 import { say } from './Seri';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -31,7 +32,7 @@ export function ProfileSettings({ profile, email, onSave }: {
     setBusy(true);
     setError('');
     try {
-      const saved = await call<ProfileDetails>('profile', post({ username: username.trim(), district, business: isBusiness ? { ...business, confirmed } : null }));
+      const saved = await call<ProfileDetails>('profile', post({ username: username.trim(), district, business: isBusiness ? { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } : null }));
       setUsername(saved.username);
       setDistrict(saved.district);
       onSave(saved);
@@ -51,7 +52,7 @@ export function ProfileSettings({ profile, email, onSave }: {
   return <section>
     <h1>Profiel bewerken</h1>
     {profile.username && <button type="button" className="secondary profile-appearance-link"
-      onClick={() => setEditAppearance(true)}>Profielfoto en omslag</button>}
+      onClick={() => setEditAppearance(true)}><ImagePlus aria-hidden /> Profielfoto en omslag</button>}
     <form onSubmit={save}>
       <label>Openbare gebruikersnaam<input autoComplete="username" autoCapitalize="none" spellCheck={false}
         required minLength={3} maxLength={24} pattern={'[A-Za-z][A-Za-z0-9_\\-]{1,22}[A-Za-z0-9]'} value={username}

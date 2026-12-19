@@ -6,7 +6,11 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['Profiel opent direct je openbare etalage. Kies Meer om je advertenties en account te beheren.'],
+  changes: [
+    'Bewerk je profiel direct via het potlood boven op je omslag.',
+    'Contactacties hebben compacte iconen. Ondernemers kunnen WhatsApp inschakelen voor hun zakelijke nummer.',
+    'Onder Meer staan de beheeropties in compacte rijen met uitklapbare onderdelen.',
+  ],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;

@@ -1,12 +1,12 @@
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
-import { Building2, ChevronRight, Globe2, MessageCircle, Phone, Share2, Wrench } from 'lucide-react';
+import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Share2, Wrench } from 'lucide-react';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import type { Listing } from './catalog';
 import { Chat } from './Chat';
 import { call, errorText } from './client';
 import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
-import { listingPrice, publicProfilePath, type BusinessInfo, type ProfileAppearanceData, type SearchType } from './marketplace';
+import { businessWhatsAppNumber, listingPrice, publicProfilePath, type BusinessInfo, type ProfileAppearanceData, type SearchType } from './marketplace';
 
 const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
 const canonical = 'https://baiseri.mtswebapps.com';
@@ -39,7 +39,11 @@ export function BusinessFields({ value, onChange, confirmed, onConfirm }: {
     <label>Bedrijfsnaam<input autoComplete="organization" maxLength={80} minLength={2} required
       value={value.business_name} onChange={e => onChange({ ...value, business_name: e.target.value })} /></label>
     <label><span>Zakelijk contactnummer <small>optioneel</small></span><input type="tel" autoComplete="tel" maxLength={24}
-      value={value.phone} onChange={e => onChange({ ...value, phone: e.target.value })} /></label>
+      value={value.phone} onChange={e => onChange({ ...value, phone: e.target.value, whatsapp_enabled: false })} /></label>
+    {businessWhatsAppNumber(value.phone) && <label className="checkbox market-confirm">
+      <input type="checkbox" checked={!!value.whatsapp_enabled} onChange={e => onChange({ ...value, whatsapp_enabled: e.target.checked })} />
+      Toon WhatsApp voor dit zakelijke nummer
+    </label>}
     <label><span>Facebookpagina <small>optioneel</small></span><input inputMode="url" maxLength={300}
       placeholder="facebook.com/…" value={value.facebook} onChange={e => onChange({ ...value, facebook: e.target.value })} /></label>
     <label><span>Website <small>optioneel</small></span><input inputMode="url" autoComplete="url" maxLength={300}
@@ -117,8 +121,20 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
 
 type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData };
 
-export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing, ownerActions }: {
-  username: string; ownUsername?: string; userId?: string; signIn?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode;
+function WhatsAppIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.5-1.4A9.8 9.8 0 1 0 12 2Zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.8Zm4.4-5.9c-.2-.1-1.4-.7-1.7-.8-.3-.1-.4-.1-.6.2l-.8.9c-.1.2-.3.2-.5.1-1.4-.6-2.5-1.5-3.2-2.8-.2-.3.2-.5.6-1 .1-.2.1-.4 0-.6l-.7-1.7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4 0-.6.3-.2.2-.8.8-.8 2s.9 2.3 1 2.5c.1.2 1.8 2.7 4.3 3.8 1.6.7 2.2.7 3 .5.5-.1 1.4-.6 1.6-1.1.2-.6.2-1.1.1-1.2l-.6-.4Z" />
+  </svg>;
+}
+
+function FacebookIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.6 4.5-4.6 1.3 0 2.6.2 2.6.2v3h-1.5c-1.5 0-1.9.9-1.9 1.9V12H17l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12Z" />
+  </svg>;
+}
+
+export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing, ownerActions, editProfile }: {
+  username: string; ownUsername?: string; userId?: string; signIn?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
 }) {
   const [kind, setKind] = useState<SearchType>('products');
   const [contact, setContact] = useState<string>();
@@ -128,6 +144,8 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
     'public-profile', { username, kind }, JSON.stringify([username, kind]));
   const header = data ?? previous;
   const business = header?.business;
+  const whatsapp = business?.whatsapp_enabled ? businessWhatsAppNumber(business.phone) : '';
+  const ownsProfile = !!userId && ownUsername === username;
   const name = business?.business_name ?? username;
   const shareUrl = canonical + publicProfilePath(username);
 
@@ -147,7 +165,12 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       <ProfileCover name={name} company={!!business}
         avatar={header.appearance?.avatar ? profilePhotoUrl(username, 'avatar', header.appearance.revision) : undefined}
         cover={header.appearance?.cover ? profilePhotoUrl(username, 'cover', header.appearance.revision) : undefined}
-        action={<button type="button" className="secondary" onClick={() => void share()}><Share2 aria-hidden /> Delen</button>} />
+        action={<>
+          {ownsProfile && editProfile && <button type="button" className="secondary profile-icon-button profile-pencil"
+            aria-label="Profiel bewerken" title="Profiel bewerken" onClick={editProfile}><Pencil aria-hidden /></button>}
+          <button type="button" className="secondary profile-icon-button" aria-label="Profiel delen"
+            title="Profiel delen" onClick={() => void share()}><Share2 aria-hidden /></button>
+        </>} />
       <div className="profile-storefront-identity">
         <span className="market-role">{business ? 'Bedrijf' : 'Particulier'}</span>
         <h1>{name}</h1><small>@{header.username}{header.district && ' · ' + header.district}</small>
@@ -157,16 +180,20 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         onClick={() => { setContact(header.contact_listing); if (!userId) signIn?.(); }}>
         <MessageCircle aria-hidden /> Stuur bericht
       </button>}
-      {business && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
-        {business.phone && <a className="secondary" href={'tel:' + business.phone.replace(/[^+\d]/g, '')}
-          aria-label={'Bellen ' + business.phone}><Phone aria-hidden /> Bellen</a>}
-        {business.website && <a className="secondary" href={business.website} target="_blank" rel="noopener noreferrer"><Globe2 aria-hidden /> Website</a>}
-        {business.facebook && <a className="secondary" href={business.facebook} target="_blank" rel="noopener noreferrer"><b aria-hidden>f</b> Facebook</a>}
+      {business && (business.phone || business.website || business.facebook) && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
+        {business.phone && <a className="secondary profile-icon-button" href={'tel:' + business.phone.replace(/[^+\d]/g, '')}
+          aria-label={'Bellen ' + business.phone} title="Bellen"><Phone aria-hidden /></a>}
+        {whatsapp && <a className="secondary profile-icon-button" href={'https://wa.me/' + whatsapp} target="_blank"
+          rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp"><WhatsAppIcon /></a>}
+        {business.facebook && <a className="secondary profile-icon-button" href={business.facebook} target="_blank"
+          rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><FacebookIcon /></a>}
+        {business.website && <a className="secondary profile-icon-button" href={business.website} target="_blank"
+          rel="noopener noreferrer" aria-label="Website" title="Website"><Globe2 aria-hidden /></a>}
       </div>}
       {shareStatus && <p role="status">{shareStatus}</p>}
       {showLink && <label>Profiellink<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
-    {userId && ownUsername === username && ownerActions}
+    {ownsProfile && ownerActions}
     <div className="profile-storefront-tabs"><MarketplaceTabs value={kind} onChange={setKind} /></div>
     {header && !data && !message && <p role="status">Advertenties laden…</p>}
     {data?.items.length === 0 && <p className="empty">{kind === 'services' ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.'}</p>}

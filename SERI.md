@@ -135,15 +135,15 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Profiel · Mijn overzicht <!-- profile -->
 1. Open Profiel om je omslag, bio en actieve producten of diensten te zien zoals op je openbare pagina.
-2. Tik op Meer om je advertenties en account te beheren.
-3. Tik op Delen boven op je omslag om je openbare profiel te delen.
+2. Tik op het potlood op je omslag om je profiel te bewerken. Kies Meer voor je advertenties, activiteit en accountinstellingen.
+3. Tik op het deelicoon boven op je omslag om je openbare profiel te delen.
 
 ## Profiel beheren <!-- profile-management -->
-1. Kies Profiel bewerken om je gegevens, profielfoto of omslag aan te passen.
-2. Onder Mijn advertenties zie je recente advertenties en statistieken. Kies Alles bekijken om ook gepauzeerde of verkochte advertenties te beheren.
-3. Bij Activiteit zie je Gesprekken, Passende advertenties en Verkoopkansen. Verderop vind je verificatie, voorkeuren, uitloggen en Account verwijderen.
-4. Heb je beheerrechten? Kies Beheerdashboard of Moderatie. Bezoekers van je openbare profiel zien deze opties niet.
-5. Kies Maak kennis met Seri om de uitleg opnieuw te bekijken.
+1. Tik op Mijn advertenties om ook gepauzeerde en verkochte advertenties te beheren.
+2. Klap Activiteit open voor Gesprekken, Passende advertenties en Verkoopkansen.
+3. Klap Statistieken en beheer open voor cijfers en, als je rechten hebt, Beheerdashboard of Moderatie.
+4. Klap Accountinstellingen open voor verificatie, uitloggen en Account verwijderen.
+5. Kies Maak kennis met Seri onder Accountinstellingen om de uitleg opnieuw te bekijken.
 
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
@@ -159,7 +159,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Profiel bewerken <!-- profile-edit -->
 1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Je officiële naam en e-mailadres blijven privé.
 2. Kies eventueel je district. Kies Ondernemer / professional om openbare bedrijfsgegevens toe te voegen of te bewerken.
-3. Kies Particulier om je bedrijfsgegevens uit je openbare profiel en Bedrijven te halen. Tik op Profiel opslaan om je wijzigingen door te voeren.
+3. Vink Toon WhatsApp voor dit zakelijke nummer aan als klanten je daar kunnen bereiken.
+4. Kies Particulier om je bedrijfsgegevens uit je openbare profiel en Bedrijven te halen. Tik op Profiel opslaan om je wijzigingen door te voeren.
 
 ## Favorieten <!-- saved -->
 1. Tik op een bewaard artikel of een verkoper om het aanbod te bekijken.
@@ -218,7 +219,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Open Profiel om je openbare profiel te zien. Op een advertentie kun je ook op de naam van de aanbieder tikken.
 2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
-3. Tik op Delen boven op de omslag om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
+3. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
 4. Kies Stuur bericht om in BaiSeri over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
 
 ## Profielfoto en omslag <!-- profile-appearance -->
