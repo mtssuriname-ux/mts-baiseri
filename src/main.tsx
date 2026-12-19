@@ -24,7 +24,7 @@ import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
 import { call, errorText, post } from './client';
 import { Options, Seller } from './Seller';
-import { MySearchRequests, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
+import { MySearchRequests, NewSearchRequest, RequestConfirmation, RequestOffer, type SearchRequest } from './SearchRequests';
 import { Opportunities, type Opportunity } from './Opportunities';
 import { Chat, ChatInbox } from './Chat';
 import { SellerCard, type SellerSummary } from './SellerCard';
@@ -39,7 +39,7 @@ import './style.css';
 import './marketplace.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan';
 const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
@@ -1078,10 +1078,11 @@ function App() {
   }
 
   const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
-  const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' ? 'search' : page;
+  const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
+  const requestTrail = [homeCrumb, { label: 'Plaats een zoekvraag' }];
   const sellTrail = [
     homeCrumb,
     ...(profileSellKind ? [profileCrumb] : []),
@@ -1143,10 +1144,13 @@ function App() {
       <div hidden={!!publicUsername} className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
-          <h1>{profile?.username ? `Hoi, ${profile.username}! 👋` : 'Welkom op SukuFeni'}</h1>
-          <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
-          <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
-          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
+          <h1>Zoek je iets? Vraag het op SukuFeni.</h1>
+          <p className="discovery-intro">Vind producten en diensten in Suriname. Staat wat je zoekt er nog niet tussen? Plaats een zoekvraag en laat verkopers met een passend aanbod reageren.</p>
+          <div className="home-request-actions">
+            <button className="primary" type="button" onClick={() => go('new-request')}>Plaats een zoekvraag</button>
+            <button className="secondary" type="button" onClick={() => go('search')}>Bekijk het aanbod</button>
+          </div>
+          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie of bundel je aanbod op je eigen verkopersprofiel.</small></span></button>
           <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>Verdien met Verkoopkansen</strong></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
@@ -1175,7 +1179,16 @@ function App() {
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account
             onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
-        {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onSearch={() => go('search')} /></>}
+        {page === 'new-request' && <>
+          <div hidden={authDialog}>
+            <Breadcrumb trail={requestTrail} />
+            <NewSearchRequest userId={user?.id} openRequests={() => go('requests')}
+              signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} />
+          </div>
+          {authDialog && <><Breadcrumb trail={authTrail(requestTrail)} />
+            <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+        </>}
+        {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onCreate={() => go('new-request')} /></>}
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
         {page === 'mine' && <><Listings mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'photo-scan' && <>

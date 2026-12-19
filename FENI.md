@@ -3,11 +3,12 @@
 Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Feni een beschikbare knop of een veld aan. Je voert de actie zelf uit.
 
 ## Home · Waar wil je beginnen? <!-- home -->
-1. Tik op Ik zoek iets om advertenties te bekijken.
-2. Heb je iets liggen? Kies Ik wil verkopen en selecteer Een product of Een dienst.
-3. Tik op Verdien met Verkoopkansen om te zien waar mensen al naar zoeken. Misschien heb jij het in huis!
-4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
-5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
+1. Tik op Plaats een zoekvraag om te vertellen wat je zoekt. Verkopers kunnen een passend aanbod doen.
+2. Tik op Bekijk het aanbod om producten, diensten en bedrijven te zoeken.
+3. Heb je iets liggen? Kies Ik wil verkopen en selecteer Een product of Een dienst.
+4. Tik op Verdien met Verkoopkansen om te zien waar mensen al naar zoeken. Misschien heb jij het in huis!
+5. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
+6. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
 
 ## Wat is nieuw in SukuFeni? <!-- app-release -->
 1. Tik bovenaan op het belletje om de nieuwste wijzigingen terug te lezen. Bij een nieuwe versie verschijnt de uitleg automatisch op Home.
@@ -25,7 +26,7 @@ Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Kies Producten, Diensten of Bedrijven. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
 3. Kies eventueel een district. Bij Producten en Diensten kun je ook Meer filters openen.
 4. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
-5. Zie je Laat het me weten bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
+5. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Kies een categorie om alleen relevante artikelen te zien.
@@ -172,10 +173,15 @@ Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 1. Tik op een artikel om de prijs en details te zien.
 2. Gebruik Favorieten bovenaan om terug te gaan naar je bewaarde verkopers.
 
+## Plaats een zoekvraag <!-- new-request -->
+1. Vul bij Wat zoek je? een korte omschrijving in. Laat je naam, adres en contactgegevens weg.
+2. Kies Plaats een zoekvraag. Log in als daarom wordt gevraagd en bevestig daarna opnieuw. Je omschrijving blijft staan.
+3. Kies Mijn zoekvragen na het opslaan. Je vraag is 30 dagen zichtbaar bij Verkoopkansen. Matches vind je bij Berichten → Passende advertenties. Bij een foutmelding kun je je omschrijving aanpassen en opnieuw proberen.
+
 ## Mijn zoekvragen <!-- requests -->
 1. Bekijk de status van je zoekvraag. Kies Verleng met 30 dagen als die optie beschikbaar is.
 2. Al geslaagd? Kies Ik heb het gevonden. Feni viert het met je. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
-3. Voor een nieuwe zoekvraag ga je naar Zoeken. Gebruik Laat het me weten wanneer die knop verschijnt.
+3. Tik op Plaats een zoekvraag om een nieuwe openbare zoekvraag toe te voegen.
 4. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
 
 ## Pushmeldingen op dit apparaat <!-- push -->

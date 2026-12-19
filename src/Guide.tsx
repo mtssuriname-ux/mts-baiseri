@@ -21,9 +21,10 @@ const topics = source.split(/^## /m).slice(1).map(block => {
 
 // Only point to visible controls. Never trigger a transaction or submit a form.
 const targets: Record<string, string[]> = {
-  home: ['.home-action.buy', '.home-action.sell', '.opportunities'],
+  home: ['.home-request-actions .primary', '.home-request-actions .secondary', '.home-action.sell', '.opportunities'],
+  'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', '.request-confirmation button'],
   'app-release': ['', '.release-actions button:last-child', '.release-close'],
-  search: ['.market-query input', '.market-tabs button', '.market-search-tools select', '.market-scan'],
+  search: ['.market-query input', '.market-tabs button', '.market-search-tools select', '.market-scan', '.request-offer button[type=submit]'],
   'photo-scan': ['.scan-actions label', '.scan-form input', '.scan-form .primary', '.scan-requests button'],
   filters: ['.feed-filter-fields select', '.feed-filter-fields label:nth-child(2) select'],
   listing: ['.listing-image', '.listing-favorite', '.listing-contact button', '.listing-share button'],
@@ -46,7 +47,7 @@ const targets: Record<string, string[]> = {
   'admin-users': ['', '.admin-dashboard input[type=search]', '.admin-users-list button'],
   'admin-user': ['', '.save-extra', '.admin-actions .secondary', '.admin-delete'], 'profile-edit': ['form input','form select'],
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
-  requests: ['.listing-list li .primary', '.listing-actions .secondary', '', '.request-entry input[type=checkbox]'],
+  requests: ['.listing-list li .primary', '.listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],
   chats: ['.chat-notice, .offer-notice, .alert-tabs + button', '', '.alert-tabs button:nth-child(2)', '.inbox-search input'],
   matches: ['.match-notice, .alert-tabs + button'], opportunities: ['li h2','li .primary','li .text-button'],
   push: ['.push-settings input', '.push-settings .primary', '.push-settings .secondary'],

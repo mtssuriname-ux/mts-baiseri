@@ -20,14 +20,17 @@ function scopeLabel(district: string, category: string) {
   return [category || 'Alle categorieën', district || 'Alle districten'].join(' · ');
 }
 
-export function RequestOffer({ scope, userId, signIn, onSaved }: {
-  scope: Scope; userId?: string; signIn?: () => void; onSaved: (request: SearchRequest) => void;
+export function RequestOffer({ scope, userId, signIn, onSaved, editable = false }: {
+  scope: Scope; userId?: string; signIn?: () => void; onSaved: (request: SearchRequest) => void; editable?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const [showFirstName,setShowFirstName] = useState(false);
+  const [draftQuery, setDraftQuery] = useState(scope.q);
+  const query = editable ? draftQuery.trim() : scope.q;
   async function save() {
+    if (!query || busy) return;
     if (!userId) {
       signIn?.();
       return;
@@ -36,7 +39,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
     setBusy(true);
     try {
       onSaved(await call<SearchRequest>('search-requests', post({
-        operation: 'create', showFirstName, query: scope.q, district: scope.district, category: scope.category,
+        operation: 'create', showFirstName, query, district: scope.district, category: scope.category,
       })));
       say("Zoekvraag bewaard! Ik laat je weten als er een match is.");
     } catch (error) {
@@ -47,14 +50,20 @@ export function RequestOffer({ scope, userId, signIn, onSaved }: {
     }
   }
 
-  return <div className="request-offer">
+  return <form className="request-offer" onSubmit={event => { event.preventDefault(); void save(); }}>
+    {editable && <label>Wat zoek je?
+      <input required maxLength={100} value={draftQuery} disabled={busy} onChange={event => setDraftQuery(event.target.value)}
+        placeholder="Bijvoorbeeld een laptop of een schilder" />
+    </label>}
     <p>Je zoekvraag is 30 dagen openbaar bij Verkoopkansen. Laat je naam, adres en contactgegevens weg. Bekijk matches bij Berichten.</p>
-    <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>
+    {!editable && <p><strong>{scope.q}</strong><br />{scopeLabel(scope.district, scope.category)}</p>}
     <label className="checkbox"><input type="checkbox" checked={showFirstName} disabled={busy}
       onChange={e=>setShowFirstName(e.target.checked)}/> Toon mijn gebruikersnaam aan ingelogde gebruikers</label>
-    <button className="secondary" disabled={busy} onClick={() => void save()}>{busy ? 'Opslaan…' : 'Laat het me weten'}</button>
+    <button className={editable ? 'primary' : 'secondary'} type="submit" disabled={busy || !query}>
+      {busy ? 'Opslaan…' : 'Plaats een zoekvraag'}
+    </button>
     {error && <p className="error" role="alert">{error}</p>}
-  </div>;
+  </form>;
 }
 
 export function RequestConfirmation({ request, openRequests }: {
@@ -69,7 +78,18 @@ export function RequestConfirmation({ request, openRequests }: {
   </div>;
 }
 
-export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
+export function NewSearchRequest({ userId, signIn, openRequests }: {
+  userId?: string; signIn: () => void; openRequests: () => void;
+}) {
+  const [saved, setSaved] = useState<SearchRequest>();
+  return <section>
+    <h1>Plaats een zoekvraag</h1>
+    {saved ? <RequestConfirmation request={saved} openRequests={openRequests} /> :
+      <RequestOffer editable scope={{ q: '', district: '', category: '' }} userId={userId} signIn={signIn} onSaved={setSaved} />}
+  </section>;
+}
+
+export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
   const [requests, setRequests] = useState<SearchRequest[]>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -106,7 +126,8 @@ export function MySearchRequests({ onSearch }: { onSearch: () => void }) {
     {error && <p className="error" role="alert">{error}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
     {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
-    {requests?.length === 0 && <><p>Je hebt nog geen zoekvragen.</p><button className="secondary" onClick={onSearch}>Zoek advertenties</button></>}
+    {requests?.length === 0 && <p>Je hebt nog geen zoekvragen.</p>}
+    {requests && <button className="secondary requests-create" onClick={onCreate}>Plaats een zoekvraag</button>}
     {!!requests?.length && <ul className="listing-list">{requests.map(entry => <li key={entry.id} className="empty request-entry">
       <p className="request-by">{entry.status==='active'?'Jij zoekt':'Je zocht'}</p>
       <h2>{entry.query}</h2>
