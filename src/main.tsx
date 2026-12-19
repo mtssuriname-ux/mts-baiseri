@@ -45,7 +45,6 @@ const tabs = [
   { page: 'home', label: 'Home', Icon: Home },
   { page: 'search', label: 'Zoeken', Icon: Search },
   { page: 'notifications', label: 'Berichten', Icon: MessageCircle },
-  { page: 'profile', label: 'Profiel', Icon: UserRound },
 ] as const;
 
 type Crumb = { label: string; onClick?: () => void };
@@ -1109,8 +1108,9 @@ function App() {
       <div className="top-actions">
       <ReleaseNotes allowAutoOpen={loaded && page === 'home' && !homeListing && !authDialog && !pushView} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
-        aria-label={user ? `Profiel van ${profile?.username ?? 'mijn account'}${activityCount ? `, ${activityCount} nieuw` : ''}` : 'Inloggen'}>
-        <UserRound aria-hidden /><span>{user ? profile?.username ?? 'Mijn profiel' : 'Inloggen'}</span>
+        aria-current={active === 'profile' ? 'page' : undefined}
+        aria-label={user ? `Profiel${activityCount ? `, ${activityCount} nieuw` : ''}` : 'Inloggen'}>
+        <UserRound aria-hidden /><span>{user ? 'Profiel' : 'Inloggen'}</span>
         {user && activityCount > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{activityCount > 99 ? '99+' : activityCount}</b>}
       </button>
       </div>
@@ -1267,7 +1267,7 @@ function App() {
       open={openAlerts} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>
-    </button>)}</div><div className="floating-seri"><Guide moderator={page === 'moderation'} /></div></nav>
+    </button>)}<Guide navigation moderator={page === 'moderation'} /></div></nav>
   </>;
 }
 

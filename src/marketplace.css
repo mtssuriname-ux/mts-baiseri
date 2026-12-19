@@ -52,8 +52,6 @@
 .market-compact.top .brand > button { font-size: 1.48rem; }
 .market-compact.top .brand > button .mark { width: 34px; height: 34px; }
 
-.market-compact.top .top-actions { display: none; }
-
 .profile-cover {
   position: relative; isolation: isolate; height: clamp(168px, 51vw, 232.5px);
   margin: -12px -18px 39px; background-color: #1c684e;

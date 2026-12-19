@@ -1,6 +1,6 @@
 # Op weg met Feni
 
-Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Feni een beschikbare knop of een veld aan. Je voert de actie zelf uit.
+Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Feni een beschikbare knop of een veld aan. Je voert de actie zelf uit.
 
 ## Home · Waar wil je beginnen? <!-- home -->
 1. Tik op Plaats een zoekvraag om te vertellen wat je zoekt. Verkopers kunnen een passend aanbod doen.
@@ -135,7 +135,7 @@ Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Open Profiel om je omslag, bio en actieve producten of diensten te zien zoals op je openbare pagina.
+1. Tik rechtsboven op Profiel om je omslag, bio en actieve producten of diensten te zien zoals op je openbare pagina. Ben je uitgelogd, dan staat daar Inloggen.
 2. Tik op het potlood op je omslag om je profiel te bewerken. Kies Meer voor je advertenties, activiteit en accountinstellingen.
 3. Tik op het deelicoon boven op je omslag om je openbare profiel te delen.
 4. Open Producten of Diensten en tik op Toevoegen om direct vanuit je profiel een advertentie te plaatsen.

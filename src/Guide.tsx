@@ -64,7 +64,9 @@ function currentTopic() {
   return active?.matches('details') ? 'filters' : active?.dataset.guide ?? 'home';
 }
 
-export function Guide({ screen, moderator = false }: { screen?: string; moderator?: boolean }) {
+export function Guide({ screen, moderator = false, navigation = false }: {
+  screen?: string; moderator?: boolean; navigation?: boolean;
+}) {
   const heading = useId();
   const [tip,setTip] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -98,14 +100,17 @@ export function Guide({ screen, moderator = false }: { screen?: string; moderato
     window.setTimeout(() => el.classList.remove('seri-point'), 3500);
   }
   return <>
-    <button type="button" ref={trigger} className="seri-help" aria-label="Vraag Feni om hulp" aria-haspopup="dialog"
+    <button type="button" ref={trigger} className={navigation ? 'seri-help feni-nav' : 'seri-help'} aria-label="Vraag Feni om hulp" aria-haspopup="dialog"
       onClick={() => {
         const id = trigger.current?.closest('dialog')?.querySelector('[data-guide="user-report"]') ? 'user-report' : screen ?? currentTopic();
         setTip(i => (i+1)%tips.length);
         setStart(id);
         choose(id);
         dialog.current?.showModal();
-      }}><Mascot mood="tip"/><span aria-hidden="true">?</span></button>
+      }}>
+      <span className="feni-help-icon"><Mascot mood="tip"/><span className="feni-question" aria-hidden="true">?</span></span>
+      {navigation && <span>Feni</span>}
+    </button>
     {createPortal(<dialog ref={dialog} className="seri-guide" aria-labelledby={heading}
       onCancel={e => e.stopPropagation()}
       onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) dialog.current?.close(); }}>

@@ -126,7 +126,7 @@ legend { font-weight: 700; }
 }
 
 .bottom .tab-track { position: relative; }
-.tab-track::after {
+.tab-track:has(> button[aria-current])::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -680,8 +680,8 @@ textarea {
 .brand { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
 .brand .top-profile {
   min-width: 48px;
-  max-width: 50%;
-  padding: .3rem .55rem;
+  min-height: 44px;
+  padding: .3rem .65rem;
   gap: .35rem;
   background: #ffffff18;
   border-radius: 12px;
@@ -689,7 +689,14 @@ textarea {
   letter-spacing: normal;
 }
 .top-profile svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--yellow); }
-.top-profile span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-profile span { white-space: nowrap; }
+.brand .top-profile[aria-current="page"] { background-color: #ffffff30; }
+@media (max-width: 390px) {
+  .top .brand { padding-inline: 12px; }
+  .top .brand > button:first-child { font-size: 1.5rem; gap: 6px; }
+  .top .brand > button .mark { width: 34px; height: 34px; }
+  .top .top-actions { flex-shrink: 0; }
+}
 .feed-seller { display: flex; align-items: center; min-width: 0; gap: .35rem; overflow-wrap: anywhere; }
 .feed-seller svg { flex: none; }
 .feed-post-meta > span:nth-child(2) { display: inline-flex; align-items: center; gap: .25rem; }

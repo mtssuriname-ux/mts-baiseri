@@ -86,6 +86,6 @@ export function Feni({ userId, onCounts, open }: {
       {note.tab && <button onClick={() => { dismiss(); open(note.tab!); }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab==='opportunities'?'verkoopkansen':'matches'}</button>}
       <button className="seri-close" aria-label="Sluit melding" onClick={dismiss}><X size={18}/></button>
     </div>}
-    <Mascot mood={note.mood}/>
+    {dialog && <Mascot mood={note.mood}/>}
   </div>, dialog ?? document.body);
 }
