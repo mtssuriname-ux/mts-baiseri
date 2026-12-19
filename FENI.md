@@ -23,7 +23,7 @@ Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld laptop. Tik op het vergrootglas.
-2. Kies Producten, Diensten of Bedrijven. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
+2. Kies Producten, Diensten of Bedrijven. Bij advertenties geeft een gekleurde badge de categorie aan. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
 3. Kies eventueel een district. Bij Producten en Diensten kun je ook Meer filters openen.
 4. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
 5. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
@@ -238,7 +238,7 @@ Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Vul Nieuwe categorie in en kies Categorie toevoegen. Je ziet Categorie toegevoegd zodra de categorie is opgeslagen.
 3. Kies Wijzigen naast een bestaande categorie en tik op Categorie opslaan. Als opslaan mislukt, lees de foutmelding en probeer het opnieuw.
 4. Kies bij het toevoegen of bewerken van een dienst een Categorie op je profiel. Kies Geen categorie om de indeling te wissen.
-5. Sla de dienst op of plaats de advertentie. Kopers zien de categorie op jouw profiel zodra er minstens één actieve dienst in staat.
+5. Sla de dienst op of plaats de advertentie. Zodra de categorie een actieve dienst bevat, zien kopers een gekleurde tab en badges in dezelfde kleur bij de bijbehorende diensten.
 
 ## Profielfoto en omslag <!-- profile-appearance -->
 1. Kies via Profiel bewerken voor Profielfoto en omslag. Tik naast een afbeelding op Wijzigen en kies een foto.

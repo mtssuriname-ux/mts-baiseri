@@ -1,3 +1,4 @@
+import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { AccountType, BusinessDirectory, BusinessFields, ListingRow, MarketplaceTabs, PublicMarketplaceProfile } from './MarketplaceProfiles';
 import { blankBusiness, listingPrice, profileHandle, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
 import { PhotoScan } from './PhotoScan';
@@ -876,7 +877,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={listingPhoto(item)} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><b>{listingPrice(item)}</b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span>{mine && !item.demo && item.view_count !== undefined && <small>{item.view_count} {item.view_count === 1 ? 'weergave' : 'weergaven'}</small>}</span>
+          <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b>{listingPrice(item)}</b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span>{mine && !item.demo && item.view_count !== undefined && <small>{item.view_count} {item.view_count === 1 ? 'weergave' : 'weergaven'}</small>}</span>
         </button>
       </li>)}</ul>}
     <div className="discovery-more" ref={loadMore}>

@@ -1,3 +1,4 @@
+import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { serviceArtwork } from './serviceArtwork';
 import { listingPrice } from './marketplace';
 import { useEffect, useState } from 'react';
@@ -100,7 +101,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
         {items.map(item => <li key={item.id}>
           <button type="button" className="discovery-card" onClick={() => open(item, items)}>
             <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
-            <span><strong>{item.title}</strong><b>{listingPrice(item)}</b><small>{item.seller_name || 'Verkoper'} · {item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
+            <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b>{listingPrice(item)}</b><small>{item.seller_name || 'Verkoper'} · {item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
           </button>
         </li>)}
       </ul>

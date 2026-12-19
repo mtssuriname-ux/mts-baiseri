@@ -1,3 +1,4 @@
+import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
 import { StorefrontCategories } from './StorefrontCategories';
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
 import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Search, Share2, X } from 'lucide-react';
@@ -58,7 +59,7 @@ export function BusinessFields({ value, onChange, confirmed, onConfirm }: {
 export function ListingRow({ item, open, buttonRef }: { item: Listing; open?: () => void; buttonRef?: Ref<HTMLButtonElement> }) {
   const content = <>
     <img src={listingPhoto(item)} alt="" loading="lazy" />
-    <span className="market-row-text"><strong>{item.title}</strong><small>{[
+    <span className="market-row-text"><strong>{item.title}</strong><ListingCategoryBadge item={item} /><small>{[
       item.category === 'Diensten' ? item.seller_name && (item.seller_name.startsWith('lid-') ? item.seller_name : '@' + item.seller_name) : null,
       item.district, item.category !== 'Diensten' && item.condition,
     ].filter(Boolean).join(' · ')}</small><b>{listingPrice(item)}</b>
@@ -241,6 +242,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       {(services ? [{ id: '', name: 'Alles' }, ...(header.serviceCategories ?? [])]
         : ['', ...conditions].map(value => ({ id: value, name: value || 'Alles' }))).map(tab =>
         <button key={tab.id} type="button" aria-pressed={tab.id === (services ? serviceCategory : condition)}
+          data-category-tone={services && tab.id ? storefrontCategoryTone(tab.id) : undefined}
           onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{tab.name}</button>)}
     </div>
     {data && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
@@ -252,7 +254,9 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
     {data && <div className="profile-catalog-grid">{data.items.map(item => <button className="profile-catalog-item"
       key={item.id} type="button" onClick={() => openListing(item)}>
       <img src={listingPhoto(item)} alt="" loading="lazy" />
-      <span><strong>{item.title}</strong><span className="storefront-item-meta"><b>{listingPrice(item)}</b>
+      <span><strong>{item.title}</strong><ListingCategoryBadge item={item}
+        storefront={data.serviceCategories?.find(category => category.id === item.storefront_category_id)} />
+      <span className="storefront-item-meta"><b>{listingPrice(item)}</b>
         {!services && <small>{item.condition}</small>}</span></span>
     </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></>}
