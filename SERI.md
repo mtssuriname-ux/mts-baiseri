@@ -228,6 +228,6 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Tik op Profiel opslaan. Gebruik Bekijk openbaar profiel om het resultaat te zien.
 
 ## Foto bijsnijden <!-- profile-crop -->
-1. Sleep de afbeelding om het belangrijkste deel in het kader te zetten.
+1. Sleep de afbeelding om het belangrijkste deel in het kader te zetten. Kies bij een eerder bijgesneden omslag opnieuw je originele foto als je meer van de boven- en onderkant wilt tonen.
 2. Gebruik Zoom, Horizontaal en Verticaal om de uitsnede precies te kiezen.
 3. Tik op Gebruik deze foto en daarna op Profiel opslaan om het resultaat te publiceren.
