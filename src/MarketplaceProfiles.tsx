@@ -1,12 +1,12 @@
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
-import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Share2, Wrench } from 'lucide-react';
+import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Share2, Wrench } from 'lucide-react';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import type { Listing } from './catalog';
 import { Chat } from './Chat';
 import { call, errorText } from './client';
 import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
-import { businessWhatsAppNumber, listingPrice, publicProfilePath, type BusinessInfo, type ProfileAppearanceData, type SearchType } from './marketplace';
+import { businessWhatsAppNumber, listingPrice, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType } from './marketplace';
 
 const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
 const canonical = 'https://baiseri.mtswebapps.com';
@@ -133,10 +133,15 @@ function FacebookIcon() {
   </svg>;
 }
 
-export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing, ownerActions, editProfile }: {
+export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing, ownerActions, editProfile, ownerCatalog }: {
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
+  ownerCatalog?: { kind: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
 }) {
-  const [kind, setKind] = useState<SearchType>('products');
+  const [localKind, setLocalKind] = useState<CatalogKind>('products');
+  const kind = ownerCatalog?.kind ?? localKind;
+  const setKind = (type: SearchType) => {
+    if (type !== 'businesses') (ownerCatalog?.select ?? setLocalKind)(type);
+  };
   const [contact, setContact] = useState<string>();
   const [shareStatus, setShareStatus] = useState('');
   const [showLink, setShowLink] = useState(false);
@@ -194,7 +199,13 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       {showLink && <label>Profiellink<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
     {ownsProfile && ownerActions}
-    <div className="profile-storefront-tabs"><MarketplaceTabs value={kind} onChange={setKind} /></div>
+    <div className="profile-storefront-tabs">
+      <MarketplaceTabs value={kind} onChange={setKind} />
+      {ownsProfile && ownerCatalog && <button type="button" className="secondary profile-add-listing"
+        aria-label={kind === 'services' ? 'Dienst toevoegen' : 'Product toevoegen'} onClick={() => ownerCatalog.add(kind)}>
+        <Plus aria-hidden /> Toevoegen
+      </button>}
+    </div>
     {header && !data && !message && <p role="status">Advertenties laden…</p>}
     {data?.items.length === 0 && <p className="empty">{kind === 'services' ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.'}</p>}
     {data && <div className="profile-catalog-grid">{data.items.map(item => <button className="profile-catalog-item"

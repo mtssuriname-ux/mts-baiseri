@@ -1,5 +1,5 @@
 import { AccountType, BusinessDirectory, BusinessFields, ListingRow, MarketplaceTabs, PublicMarketplaceProfile } from './MarketplaceProfiles';
-import { blankBusiness, listingPrice, profileHandle, publicProfilePath, type SearchType } from './marketplace';
+import { blankBusiness, listingPrice, profileHandle, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
 import { PhotoScan } from './PhotoScan';
 import type { PhotoOffer } from './photo-market';
 import { AdminDashboard, ProfileOverview } from './AccountDashboards';
@@ -956,6 +956,8 @@ function App() {
     return ()=>{void listener.then(handle=>handle.remove())};
   },[]);
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
+  const [profileCatalogKind, setProfileCatalogKind] = useState<CatalogKind>('products');
+  const [profileSellKind, setProfileSellKind] = useState<CatalogKind>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
@@ -993,6 +995,7 @@ function App() {
   }, [pushView]);
 
   function go(next: Page) {
+    setProfileSellKind(undefined);
     if (publicUsername) {
       history.replaceState(null, '', '/');
       setPublicUsername(undefined); setProfileListing(undefined); setProfileSignIn(false);
@@ -1075,12 +1078,13 @@ function App() {
   }
 
   const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
-  const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? 'home' : page === 'photo-scan' ? 'search' : page;
+  const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
   const sellTrail = [
     homeCrumb,
+    ...(profileSellKind ? [profileCrumb] : []),
     ...(selectedOpportunity ? [{ label: 'Verkoopkansen', onClick: () => openAlerts('opportunities') }] : []),
     ...(photoOffer ? [{ label: 'Foto scannen', onClick: () => go('photo-scan') }] : []),
     { label: 'Verkopen' },
@@ -1167,7 +1171,7 @@ function App() {
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
@@ -1222,7 +1226,10 @@ function App() {
           {!loaded ? <p role="status">Profiel laden…</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
-                userId={user.id} ownerActions={profileManagement} editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />
+                userId={user.id} ownerActions={profileManagement}
+                ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
+                  add: kind => { go('sell'); setProfileSellKind(kind); } }}
+                editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />
               : <><h1>Profiel</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
                   <button className="secondary" type="button" onClick={() => go('profile-edit')}>Profiel bewerken</button>{profileManagement}</>

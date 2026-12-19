@@ -1,4 +1,5 @@
-export type SearchType = 'products' | 'services' | 'businesses';
+export type CatalogKind = 'products' | 'services';
+export type SearchType = CatalogKind | 'businesses';
 export type BusinessInfo = { business_name: string; phone: string; facebook: string; website: string; whatsapp_enabled?: boolean };
 
 export const blankBusiness: BusinessInfo = { business_name: '', phone: '', facebook: '', website: '' };

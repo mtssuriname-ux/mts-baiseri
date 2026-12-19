@@ -37,7 +37,7 @@ const targets: Record<string, string[]> = {
   recovery: ['input[type=email]', 'input[name=otp]', 'input[name=password]'],
   'close-account': ['[data-guide=close-account] h2', 'input[name=password]'],
   login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=username]', '.market-account-type button', '', 'form .primary'],
-  profile: ['', '.profile-pencil', '.profile-cover-action button:last-child'],
+  profile: ['', '.profile-pencil', '.profile-cover-action button:last-child', '.profile-add-listing'],
   'profile-management': ['.owner-profile-management > button', '.owner-menu-group summary', '.owner-menu-dashboard .open-admin', '.owner-account-group summary'],
   'public-profile': ['', '.market-tabs button', '.profile-cover-action button', '.profile-storefront-message'],
   'profile-appearance': ['.profile-file-button', 'textarea', 'form .primary'],

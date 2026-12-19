@@ -6,7 +6,7 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['De omslagfoto op je profiel is 50% hoger. Nieuwe foto’s kun je in het hogere kader bijsnijden.'],
+  changes: ['Plaats direct vanuit je profiel een product of dienst met de plusknop.'],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;
