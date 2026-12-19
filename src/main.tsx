@@ -905,7 +905,7 @@ function App() {
   const [publicUsername, setPublicUsername] = useState(activePublicProfile);
   const [profileListing, setProfileListing] = useState<Listing>();
   const [profileScroll, setProfileScroll] = useState(0);
-  const [profileSignIn, setProfileSignIn] = useState(false);
+  const [profileSignIn, setProfileSignIn] = useState<false | 'login' | 'register'>(false);
   const originScroll = useRef(0);
   useEffect(() => {
     function readLocation() {
@@ -1119,13 +1119,24 @@ function App() {
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       {publicUsername && <>
         {profileListing && !profileSignIn && <Listings preview={profileListing} userId={user?.id}
-          onSignIn={() => setProfileSignIn(true)} trail={[{ label: 'Profiel', onClick: () => {
+          onSignIn={() => { setProfileScroll(window.scrollY); setProfileSignIn('login'); window.scrollTo(0, 0); }} trail={[{ label: 'Profiel', onClick: () => {
             setProfileListing(undefined); requestAnimationFrame(() => window.scrollTo(0, profileScroll));
           } }, { label: 'Advertentie' }]} />}
-        {profileSignIn && <Account onUser={next => { setUser(next); setProfileSignIn(false); }} />}
-        <div hidden={!!profileListing || profileSignIn}>
+        {profileSignIn && <>
+          <button type="button" className="text-button back" onClick={() => {
+            setProfileSignIn(false); requestAnimationFrame(() => window.scrollTo(0, profileScroll));
+          }}>Terug naar profiel</button>
+          <Account key={profileSignIn} startRegister={profileSignIn === 'register'}
+            onUser={next => {
+              setUser(next);
+              if (profileSignIn === 'register') go('profile');
+              else setProfileSignIn(false);
+            }} />
+        </>}
+        <div hidden={!!profileListing || !!profileSignIn}>
           <PublicMarketplaceProfile key={publicUsername} username={publicUsername} ownUsername={profile?.username}
-            userId={user?.id} signIn={() => { setProfileSignIn(true); window.scrollTo(0, 0); }}
+            userId={user?.id} signIn={() => { setProfileScroll(window.scrollY); setProfileSignIn('login'); window.scrollTo(0, 0); }}
+            registerSeller={() => { setProfileScroll(window.scrollY); setProfileSignIn('register'); window.scrollTo(0, 0); }}
             openListing={item => { setProfileScroll(window.scrollY); setProfileListing(item); window.scrollTo(0, 0); }} />
         </div>
       </>}

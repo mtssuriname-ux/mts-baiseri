@@ -27,3 +27,6 @@ export function listingPrice(listing: { price: string | null; price_mode?: Price
 export type ProfileImageKind = 'avatar' | 'cover';
 export type ProfileAppearanceData = { bio: string; avatar: boolean; cover: boolean; revision: number };
 export const profileImageDimensions = { avatar: [320, 320], cover: [1050, 525] } as const;
+
+export type StorefrontCategory = { id: string; name: string };
+export const storefrontCategoryId = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;

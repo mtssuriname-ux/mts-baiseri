@@ -8,7 +8,7 @@ import type { PhotoOffer } from './photo-market';
 import { categories, conditions, districts, payments, type Listing } from './catalog';
 import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from './client';
 
-import { listingPrice, servicePriceModes, type CatalogKind, type PriceMode } from './marketplace';
+import { listingPrice, servicePriceModes, type CatalogKind, type PriceMode, type StorefrontCategory } from './marketplace';
 
 export function Options({ choices, empty }: { choices: readonly string[]; empty: string }) {
   return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
@@ -23,6 +23,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
     price: listing.price ?? '', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
     district: listing.district, payment: listing.payment, description: listing.description, seller_note: listing.seller_note ?? '',
+    ...(listing.storefront_category_id && { storefront_category_id: listing.storefront_category_id }),
   } } : {
     id: crypto.randomUUID(), step: photoOffer?.photo ? 2 : initialKind === 'services' ? 3 : 1, photo: photoOffer?.photo,
     fields: photoOffer ? {
@@ -44,6 +45,18 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const service = fields.category === 'Diensten';
   const subs = categories[fields.category] ?? [];
   const owner = userId ?? 'guest';
+  const [storefrontCategories, setStorefrontCategories] = useState<StorefrontCategory[]>([]);
+  const [storefrontError, setStorefrontError] = useState('');
+  const [storefrontRetry, setStorefrontRetry] = useState(0);
+  useEffect(() => {
+    if (!service || !userId) return;
+    const controller = new AbortController();
+    setStorefrontError('');
+    call<StorefrontCategory[]>('storefront-categories', { signal: controller.signal })
+      .then(items => { if (!controller.signal.aborted) setStorefrontCategories(items); })
+      .catch(reason => { if (!controller.signal.aborted) setStorefrontError(errorText(reason)); });
+    return () => controller.abort();
+  }, [service, userId, storefrontRetry]);
 
   useEffect(() => {
     if (listing) return;
@@ -192,8 +205,17 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
             </div>
           </div>
           <label>Titel<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
-          <label>Categorie<span className="market-service-category"><img src={illustration} alt="" /><select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
-            <Options choices={categories.Diensten} empty="Kies een categorie" /></select></span></label>
+          <label>Diensttype<span className="market-service-category"><img src={illustration} alt="" /><select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
+            <Options choices={categories.Diensten} empty="Kies een diensttype" /></select></span></label>
+          {userId && <label>Categorie op je profiel
+            <select className="storefront-category-select" value={fields.storefront_category_id ?? ''} disabled={busy || !!storefrontError}
+              onChange={event => update('storefront_category_id', event.target.value)}>
+              <option value="">Geen categorie</option>
+              {storefrontCategories.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
+            </select>
+          </label>}
+          {storefrontError && <p role="alert" className="error">{storefrontError} <button type="button" className="text-button"
+            onClick={() => setStorefrontRetry(value => value + 1)}>Probeer opnieuw</button></p>}
           <label>District<select required value={fields.district ?? ''} onChange={e => update('district', e.target.value)}>
             <Options choices={districts} empty="Kies een district" /></select></label>
           <label>Prijs<select value={priceMode} onChange={e => update('price_mode', e.target.value)}>

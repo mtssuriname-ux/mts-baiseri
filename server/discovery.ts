@@ -68,7 +68,7 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
     SELECT current_listings.*, l.created_at, FALSE AS test, NULL AS photo_key,
       ${mine ? sql`(SELECT CASE WHEN d.confirmed_at IS NULL THEN 'pending' ELSE 'confirmed' END
         FROM public.market_deals d WHERE d.listing_id=l.id)` : sql`NULL`} AS deal_state
-    FROM public.listings l JOIN (${listingWithSeller(sql)}) current_listings USING (id)
+    FROM public.listings l JOIN (${listingWithSeller(sql, mine)}) current_listings USING (id)
     WHERE ${mine ? sql`l.owner_id = ${user!.id} AND l.status <> 'removed'` : sql`l.status = 'active'`}
   `;
   const ranking = sort === 'popular' ? sql`(

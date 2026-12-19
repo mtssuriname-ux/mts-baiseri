@@ -1,12 +1,13 @@
+import { StorefrontCategories } from './StorefrontCategories';
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
-import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Share2 } from 'lucide-react';
+import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Search, Share2, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
-import type { Listing } from './catalog';
+import { conditions, type Listing } from './catalog';
 import { Chat } from './Chat';
 import { call, errorText } from './client';
 import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
-import { businessWhatsAppNumber, listingPrice, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType } from './marketplace';
+import { businessWhatsAppNumber, listingPrice, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
 
 const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
 const canonical = 'https://www.sukufeni.com';
@@ -77,6 +78,7 @@ function useMarketPage<T, R extends ResultPage<T>>(action: string, params: Recor
   const [error, setError] = useState<{ key: string; message: string }>();
   const [attempt, setAttempt] = useState(0);
   const cursor = after?.key === key ? after.cursor : undefined;
+  useEffect(() => { setAfter(previous => previous?.key === key ? previous : undefined); }, [key]);
   useEffect(() => {
     const controller = new AbortController();
     setError(undefined);
@@ -118,7 +120,7 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
   </section>;
 }
 
-type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData };
+type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData; total: number; serviceCategories?: StorefrontCategory[]; sellerIntakeLimited?: boolean };
 
 function WhatsAppIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -132,12 +134,33 @@ function FacebookIcon() {
   </svg>;
 }
 
-export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing, ownerActions, editProfile, ownerCatalog }: {
-  username: string; ownUsername?: string; userId?: string; signIn?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
+export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, registerSeller, openListing, ownerActions, editProfile, ownerCatalog }: {
+  username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
   ownerCatalog?: { kind: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
 }) {
   const [localKind, setLocalKind] = useState<CatalogKind>('products');
+  const [catalogSearch, setCatalogSearch] = useState({ products: '', services: '' });
+  const [debouncedSearch, setDebouncedSearch] = useState({ products: '', services: '' });
+  const [condition, setCondition] = useState('');
+  const [serviceCategory, setServiceCategory] = useState('');
+  const [managingCategories, setManagingCategories] = useState(false);
+  const [categoryRevision, setCategoryRevision] = useState(0);
   const kind = ownerCatalog?.kind ?? localKind;
+  const services = kind === 'services';
+  const query = catalogSearch[kind];
+  const filters = { username, kind, q: debouncedSearch[kind].trim(), condition: services ? '' : condition,
+    serviceCategory: services ? serviceCategory : '' };
+  const filtered = !!(filters.q || filters.condition || filters.serviceCategory);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(catalogSearch), 220);
+    return () => window.clearTimeout(timer);
+  }, [catalogSearch]);
+
+  function search(value: string) {
+    setCatalogSearch(current => ({ ...current, [kind]: value }));
+    if (!value) setDebouncedSearch(current => ({ ...current, [kind]: '' }));
+  }
+
   const setKind = (type: SearchType) => {
     if (type !== 'businesses') (ownerCatalog?.select ?? setLocalKind)(type);
   };
@@ -145,7 +168,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   const [shareStatus, setShareStatus] = useState('');
   const [showLink, setShowLink] = useState(false);
   const { data, previous, message, more, loadingMore, retry } = useMarketPage<Listing, ProfileResult>(
-    'public-profile', { username, kind }, JSON.stringify([username, kind]));
+    'public-profile', filters, JSON.stringify([filters, categoryRevision]));
   const header = data ?? previous;
   const business = header?.business;
   const whatsapp = business?.whatsapp_enabled ? businessWhatsAppNumber(business.phone) : '';
@@ -198,24 +221,51 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       {showLink && <label>Profiellink<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
     {ownsProfile && ownerActions}
-    <div className="profile-storefront-tabs">
+    {header && <><div className="profile-storefront-tabs">
       <MarketplaceTabs value={kind} onChange={setKind} />
       {ownsProfile && ownerCatalog && <button type="button" className="secondary profile-add-listing"
         aria-label={kind === 'services' ? 'Dienst toevoegen' : 'Product toevoegen'} onClick={() => ownerCatalog.add(kind)}>
         <Plus aria-hidden /> Toevoegen
       </button>}
     </div>
+    {ownsProfile && services && <button type="button" className="text-button storefront-category-manage"
+      onClick={() => setManagingCategories(true)}>Categorieën beheren</button>}
+    <div className="storefront-search">
+      <Search aria-hidden />
+      <input type="search" aria-label={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
+        placeholder={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
+        maxLength={100} value={query} onChange={event => search(event.target.value)} />
+      {query && <button type="button" aria-label="Wis zoekterm" onClick={() => search('')}><X aria-hidden /></button>}
+    </div>
+    <div className="storefront-filter-tabs" role="group" aria-label={services ? 'Dienstcategorieën' : 'Staat van producten'}>
+      {(services ? [{ id: '', name: 'Alles' }, ...(header.serviceCategories ?? [])]
+        : ['', ...conditions].map(value => ({ id: value, name: value || 'Alles' }))).map(tab =>
+        <button key={tab.id} type="button" aria-pressed={tab.id === (services ? serviceCategory : condition)}
+          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{tab.name}</button>)}
+    </div>
+    {data && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
+      ? (data.total ?? data.items.length) === 1 ? 'dienst' : 'diensten'
+      : (data.total ?? data.items.length) === 1 ? 'product' : 'producten'}</p>}
+    </>}
     {header && !data && !message && <p role="status">Advertenties laden…</p>}
-    {data?.items.length === 0 && <p className="empty">{kind === 'services' ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.'}</p>}
+    {data?.items.length === 0 && <p className="empty">{filtered ? 'Geen resultaten. Pas je zoekterm of filter aan.' : services ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.'}</p>}
     {data && <div className="profile-catalog-grid">{data.items.map(item => <button className="profile-catalog-item"
       key={item.id} type="button" onClick={() => openListing(item)}>
       <img src={listingPhoto(item)} alt="" loading="lazy" />
-      <span><strong>{item.title}</strong><b>{listingPrice(item)}</b></span>
+      <span><strong>{item.title}</strong><span className="storefront-item-meta"><b>{listingPrice(item)}</b>
+        {!services && <small>{item.condition}</small>}</span></span>
     </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></>}
     {data?.next && !message && <button className="secondary market-more" onClick={more} disabled={loadingMore}>
       {loadingMore ? 'Advertenties laden…' : 'Meer advertenties'}
     </button>}
+    {data && !data.next && !userId && registerSeller && <aside className="storefront-register">
+      <h2>Wil je ook zo’n webshop opzetten?</h2>
+      {data.sellerIntakeLimited && <p>Beperkt aantal plekken beschikbaar.</p>}
+      <button type="button" className="primary" onClick={registerSeller}>Registreer gratis</button>
+    </aside>}
+    {ownsProfile && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
+      onChange={() => setCategoryRevision(value => value + 1)} />}
     {contact && userId && <Chat listingId={contact} sellerName={name} onClose={() => setContact(undefined)} />}
   </section>;
 }

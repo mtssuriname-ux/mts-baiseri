@@ -40,6 +40,7 @@ export type Listing = {
   payment: string;
   description: string;
   seller_note?: string;
+  storefront_category_id?: string | null;
 };
 
 export type DiscoverySort = 'recent' | 'popular' | 'deals' | 'personal';

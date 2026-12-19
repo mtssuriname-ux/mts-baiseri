@@ -1,3 +1,5 @@
+import { storefrontCategories } from '../server/storefront-categories.js';
+import { storefrontCategoryId } from '../src/marketplace.js';
 import { serviceArtwork } from '../src/serviceArtwork.js';
 import { profileAppearance, profilePhoto } from '../server/profile-appearance.js';
 import { businessDirectory, publicProfile } from '../server/business-profiles.js';
@@ -62,6 +64,10 @@ async function saveListing(request: Request, editing: boolean) {
     ((!service || payment) && !payments.includes(payment))) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }
+  const storefrontCategory = value('storefront_category_id') || null;
+  if (storefrontCategory && (!service || !storefrontCategoryId.test(storefrontCategory))) {
+    return fail('Kies een geldige categorie op je profiel.', 400);
+  }
   const ownerId = user.id;
   const targetRequest = editing ? '' : value('targetRequest');
   if (targetRequest && !uuid.test(targetRequest)) return fail('Zoekvraag niet gevonden.', 400);
@@ -71,6 +77,11 @@ async function saveListing(request: Request, editing: boolean) {
   if (description && description.length > 1000) return fail('Gebruik maximaal 1000 tekens voor extra details.', 400);
 
   const sql = database();
+  if (storefrontCategory) {
+    const [owned] = await sql`SELECT 1 FROM public.market_service_categories
+      WHERE user_id = ${ownerId}::uuid AND id = ${storefrontCategory}::uuid`;
+    if (!owned) return fail('Kies een dienstcategorie uit je eigen profiel.', 400);
+  }
   const [existing] = await sql`SELECT owner_id, photo_path, status FROM public.listings WHERE id = ${id}`;
   if (editing && (existing?.owner_id !== user.id || existing.status === 'removed')) {
     return fail('Advertentie niet gevonden.', 404);
@@ -104,6 +115,8 @@ async function saveListing(request: Request, editing: boolean) {
         price = ${price}, price_mode = ${priceMode}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
         district = ${district}, payment = ${payment}, description = COALESCE(${description}, description),
         seller_note = CASE WHEN ${service} THEN '' ELSE COALESCE(${sellerNote}, seller_note) END,
+        storefront_category_id = CASE WHEN ${service} AND NOT ${form.has('storefront_category_id')}
+          THEN storefront_category_id ELSE ${storefrontCategory}::uuid END,
         photo_digest = COALESCE(${digest}, photo_digest), photo_path = COALESCE(${photoPath}, photo_path)
       WHERE id = ${id} AND owner_id = ${ownerId} AND status <> 'removed'
         AND (${photoPath}::text IS NULL OR photo_path = ${existing?.photo_path ?? null})
@@ -114,8 +127,8 @@ async function saveListing(request: Request, editing: boolean) {
 
   function insertListing(photoPath: string) {
     return sql`
-      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, price_mode, negotiable, condition, district, payment, photo_path, photo_digest, description, seller_note)
-      SELECT ${id}::uuid, ${ownerId}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${priceMode}, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${photoPath}, ${digest}, COALESCE(${description}::text, ''), COALESCE(${sellerNote}::text, '')
+      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, price_mode, negotiable, condition, district, payment, photo_path, photo_digest, description, seller_note, storefront_category_id)
+      SELECT ${id}::uuid, ${ownerId}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${priceMode}, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${photoPath}, ${digest}, COALESCE(${description}::text, ''), COALESCE(${sellerNote}::text, ''), ${storefrontCategory}::uuid
       WHERE ${targetMatches}
       ON CONFLICT (id) DO NOTHING RETURNING id
     `;
@@ -155,7 +168,7 @@ async function saveListing(request: Request, editing: boolean) {
   if (editing) {
     // Keep both blobs if the database outcome is unknown. Either may still be referenced.
     const updated = await updateListing(blob.pathname).catch(async error => {
-      if (error?.code==='23505' || error?.code==='PBA03') await del(blob.pathname).catch(()=>{});
+      if (error?.code==='23505' || error?.code==='PBA03' || error?.constraint==='listing_storefront_category_owner') await del(blob.pathname).catch(()=>{});
       throw error;
     });
     if (!updated) {
@@ -249,6 +262,7 @@ export default {
         return response;
       }
       if (action === 'profile') return await profile(request, database());
+      if (action === 'storefront-categories') return await storefrontCategories(request, database());
       if (action === 'profile-appearance') return await profileAppearance(request, database());
       if (action === 'push') return await pushSettings(request, database());
       if (action === 'opportunities') return await opportunities(request, url, database());
@@ -315,7 +329,7 @@ export default {
         const user = await currentUser(request);
         if (!user) return fail('Log in om je advertenties te bekijken.', 401);
         return json(await sql`
-          ${listingWithSeller(sql)}
+          ${listingWithSeller(sql, true)}
           WHERE l.owner_id = ${user.id} AND l.status <> 'removed'
             AND (NOT ${url.searchParams.get('attach') === '1'} OR (l.status = 'active' AND NOT l.is_example))
           ORDER BY l.created_at DESC LIMIT ${url.searchParams.get('attach') === '1' ? 150 : 50}
@@ -337,7 +351,7 @@ export default {
         const id = url.searchParams.get('id') ?? '';
         if (!uuid.test(id)) return fail('Advertentie niet gevonden.', 404);
         const [listing] = await sql`
-          ${listingWithSeller(sql)}
+          ${listingWithSeller(sql, true)}
           WHERE l.id = ${id} AND l.owner_id = ${user.id} AND l.status <> 'removed'
         `;
         return listing ? json(listing) : fail('Advertentie niet gevonden.', 404);
@@ -366,6 +380,8 @@ export default {
       `);
     } catch (error) {
       if (error instanceof Error && 'code' in error) {
+        if (error.code === '23503' && 'constraint' in error && error.constraint === 'listing_storefront_category_owner')
+          return fail('Deze dienstcategorie is niet meer beschikbaar. Kies een andere categorie.', 409);
         if (error.code==='PBA03') return fail('Deze verkoop staat vast. Bekijk het gesprek bij Meldingen.',409);
         if (error.code==='PBA04') return fail('Maximaal 10 advertenties per 10 minuten. Probeer straks opnieuw.',429);
         if (error.code==='PBA05') return fail('Te veel berichten in één minuut. Wacht even en probeer opnieuw.',429);

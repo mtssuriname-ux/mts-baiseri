@@ -220,14 +220,24 @@ Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Open Profiel om je openbare profiel te zien. Op een advertentie kun je ook op de naam van de aanbieder tikken.
 2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
-3. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen SukuFeni-account nodig om het profiel te bekijken.
-4. Kies Stuur bericht om in SukuFeni over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
-5. Tik op een profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
+3. Typ in Zoek producten bij deze verkoper of Zoek diensten bij deze verkoper om binnen het profiel te zoeken. Wis zoekterm maakt het zoekveld leeg.
+4. Kies bij Producten voor Alles, Nieuw of Gebruikt. Bij Diensten kun je de categorieën van de verkoper kiezen. Veeg de rij opzij als er meer tabs zijn. Kies Alles om het filter te wissen.
+5. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen SukuFeni-account nodig om het profiel te bekijken.
+6. Kies Stuur bericht om in SukuFeni over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
+7. Tik op een profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
+8. Kies Registreer gratis onder het aanbod om een eigen SukuFeni-account aan te maken. Na het inloggen opent je eigen Profiel.
+
+## Dienstcategorieën op je profiel <!-- storefront-categories -->
+1. Log in, open je eigen Profiel en kies Diensten. Tik op Categorieën beheren.
+2. Vul Nieuwe categorie in en kies Categorie toevoegen. Je ziet Categorie toegevoegd zodra de categorie is opgeslagen.
+3. Kies Wijzigen naast een bestaande categorie en tik op Categorie opslaan. Als opslaan mislukt, lees de foutmelding en probeer het opnieuw.
+4. Kies bij het toevoegen of bewerken van een dienst een Categorie op je profiel. Kies Geen categorie om de indeling te wissen.
+5. Sla de dienst op of plaats de advertentie. Kopers zien de categorie op jouw profiel zodra er minstens één actieve dienst in staat.
 
 ## Profielfoto en omslag <!-- profile-appearance -->
 1. Kies via Profiel bewerken voor Profielfoto en omslag. Tik naast een afbeelding op Wijzigen en kies een foto.
 2. Voeg eventueel een korte bio toe. Je foto, omslag en bio zijn openbaar zodra je opslaat.
-3. Tik op Profiel opslaan. Gebruik Bekijk openbaar profiel om het resultaat te zien.
+3. Tik op Profiel opslaan. Zodra je wijzigingen zijn opgeslagen, ga je terug naar Profiel bewerken. Kies Terug naar profiel bewerken als je zonder opslaan wilt teruggaan.
 
 ## Foto bijsnijden <!-- profile-crop -->
 1. Sleep de afbeelding om het belangrijkste deel in het kader te zetten. Kies bij een eerder bijgesneden omslag opnieuw je originele foto als je meer van de boven- en onderkant wilt tonen.

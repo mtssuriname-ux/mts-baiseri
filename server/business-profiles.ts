@@ -1,6 +1,6 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
-import { districts, type Listing } from '../src/catalog.js';
-import { businessWhatsAppNumber, profileHandle, type BusinessInfo } from '../src/marketplace.js';
+import { conditions, districts } from '../src/catalog.js';
+import { businessWhatsAppNumber, profileHandle, storefrontCategoryId, type BusinessInfo } from '../src/marketplace.js';
 import { listingWithSeller } from './listing-names.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -94,8 +94,14 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
   const username = (url.searchParams.get('username') ?? '').toLowerCase();
   const kind = url.searchParams.get('kind') ?? 'products';
   const after = url.searchParams.get('after');
+  const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+  const condition = url.searchParams.get('condition') ?? '';
+  const categoryId = url.searchParams.get('serviceCategory') || null;
+  const services = kind === 'services';
   if (!profileHandle.test(username)) return json({ message: 'Profiel niet gevonden.' }, 404);
-  if (!['products', 'services'].includes(kind) || (after && !uuid.test(after))) {
+  if (!['products', 'services'].includes(kind) || (after && !uuid.test(after)) ||
+      (condition && (services || !conditions.includes(condition))) ||
+      (categoryId && (!services || !storefrontCategoryId.test(categoryId)))) {
     return json({ message: 'Controleer de zoekfilters.' }, 400);
   }
   const [row] = await sql`
@@ -112,15 +118,34 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
     WHERE n.username=${username} AND ${available(sql)}
   `;
   if (!row) return json({ message: 'Profiel niet gevonden.' }, 404);
-  const rows = await sql`
-    ${listingWithSeller(sql)}
-    WHERE l.owner_id=${row.owner_id} AND l.status='active' AND NOT l.is_example
-      AND (l.category='Diensten') = ${kind === 'services'} AND (${after}::uuid IS NULL OR l.id < ${after}::uuid)
-    ORDER BY l.id DESC LIMIT ${limit + 1}
-  ` as Listing[];
+  const scope = sql`l.owner_id=${row.owner_id} AND l.status='active' AND NOT l.is_example`;
+  const filters = sql`${scope}
+    AND (l.category='Diensten') = ${services}
+    AND (${condition} = '' OR l.condition = ${condition})
+    AND (${categoryId}::uuid IS NULL OR l.storefront_category_id = ${categoryId}::uuid)
+    AND (${q} = '' OR public.market_search_matches(CASE WHEN l.category='Diensten'
+      THEN concat_ws(' ', l.title, l.description)
+      ELSE concat_ws(' ', l.title, l.category, l.subcategory, l.description) END, ${q}, true))`;
+  const [rows, [count], serviceCategories] = await Promise.all([
+    sql`
+      ${listingWithSeller(sql)}
+      WHERE ${filters} AND (${after}::uuid IS NULL OR l.id < ${after}::uuid)
+      ORDER BY l.id DESC LIMIT ${limit + 1}
+    `,
+    sql`SELECT count(*)::int AS total FROM public.listings l WHERE ${filters}`,
+    services ? sql`
+      SELECT c.id, c.name FROM public.market_service_categories c
+      WHERE c.user_id = ${row.owner_id}::uuid AND EXISTS (
+        SELECT 1 FROM public.listings l WHERE ${scope} AND l.storefront_category_id = c.id
+      )
+      ORDER BY lower(c.name), c.id
+    ` : [],
+  ]);
   return json({
     username: row.username, district: row.district, business: row.business, contact_listing: row.contact_listing,
     appearance: { bio: row.bio, avatar: row.avatar, cover: row.cover, revision: row.revision },
     items: rows.slice(0, limit), next: rows.length > limit ? rows[limit - 1].id : null,
+    total: count.total, serviceCategories,
+    sellerIntakeLimited: process.env.BAISERI_SELLER_INTAKE_LIMITED === 'true',
   });
 }
