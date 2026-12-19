@@ -17,13 +17,13 @@
 .market-results { display: grid; }
 .market-row { width: 100%; display: flex; align-items: center; gap: 9px; min-height: 82px; padding: 9px 7px; background: transparent; border: 0; border-bottom: 1px solid #d3ded2; color: inherit; text-decoration: none; text-align: left; }
 .market-row > img, .market-tile { width: 65px; height: 60px; border-radius: 8px; flex: none; object-fit: cover; }
-.market-tile, .market-avatar { display: grid; place-items: center; background: #e2eee3; color: var(--green); }
-.market-tile svg, .market-avatar svg { width: 25px; }
+.market-tile { display: grid; place-items: center; background: #e2eee3; color: var(--green); }
+.market-tile svg { width: 25px; }
 .market-row-text { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .market-row strong, .market-row small, .market-row b { display: block; }
 .market-row strong { font-size: .9rem; line-height: 1.2; }
 .market-row b, .market-row > svg { color: var(--green); }
-.market-row small, .market-profile-heading small, .market-choices small { color: #426052; font-size: .74rem; line-height: 1.2; margin-top: 3px; }
+.market-row small, .market-choices small { color: #426052; font-size: .74rem; line-height: 1.2; margin-top: 3px; }
 .market-row b { margin-top: 3px; font-size: .84rem; }
 .market-row > svg { width: 16px; flex: none; }
 .market-more { margin-top: 11px; }
@@ -47,20 +47,78 @@
 .market-confirm { font-size: .8rem; line-height: 1.25; }
 .market-confirm input { flex: none; }
 .market-crumb { margin: 0 0 8px; color: var(--green); font-size: .82rem; }
-.market-profile-heading { display: flex; align-items: center; gap: 11px; margin: 8px 0 15px; }
-.market-profile-heading h1 { margin: 3px 0; font-size: clamp(1.16rem, 5.5vw, 1.42rem); letter-spacing: -.025em; }
-.market-avatar { width: 55px; height: 55px; border-radius: 50%; flex: none; }
 .market-role { display: inline-block; color: var(--green); background: #eef4eb; border-radius: 5px; padding: 2px 5px; font-weight: 700; font-size: .72rem; }
-.market-contacts, .market-profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-.market-contacts { gap: 4px 12px; margin-bottom: 10px; font-size: .82rem; }
-.market-contacts a { color: var(--green); display: inline-flex; align-items: center; gap: 4px; min-height: 36px; }
-.market-contacts svg { width: 16px; height: 16px; }
-.market-profile-actions .primary { width: auto; flex: 1; }
-.market-profile-actions .secondary { min-height: 48px; }
-.market-profile-actions svg { width: 18px; height: 18px; }
-.market-profile-url { font-size: .72rem; margin: 6px 0 14px; color: #426052; }
 .market-compact.top .brand { padding-block: 3px; }
 .market-compact.top .brand > button { font-size: 1.48rem; }
 .market-compact.top .brand > button .mark { width: 34px; height: 34px; }
 
 .market-compact.top .top-actions { display: none; }
+
+.profile-cover {
+  position: relative; isolation: isolate; height: clamp(112px, 34vw, 155px);
+  margin: -12px -18px 39px; background-color: #1c684e;
+  background-image: radial-gradient(ellipse at 78% 3%, #eebe535e 0 6%, transparent 7%),
+    repeating-linear-gradient(130deg, transparent 0 25px, #ffffff10 26px 27px, transparent 28px 41px);
+}
+.profile-cover-business { background-color: #104832; }
+.profile-cover-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.profile-cover-avatar {
+  position: absolute; display: grid; place-items: center; width: 72px; height: 72px;
+  bottom: -27px; left: 18px; border: 4px solid var(--cream); border-radius: 50%; overflow: hidden;
+  color: #24391d; background: var(--yellow); font-size: 1.55rem; font-weight: 700;
+}
+.profile-cover-business .profile-cover-avatar { color: #fff5d5; background: var(--green); }
+.profile-avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.profile-cover-action { position: absolute; top: 10px; right: 10px; }
+.profile-cover-action button { min-height: 44px; font-size: .83rem; padding-inline: .55rem; }
+.profile-cover-action svg { width: 16px; height: 16px; }
+.profile-storefront-identity h1 { margin: 5px 0 2px; font-size: clamp(1.34rem, 6vw, 1.82rem); letter-spacing: -.025em; }
+.profile-storefront-identity small, .profile-media-row small { display: block; color: #426052; font-size: .79rem; }
+.profile-storefront-identity p { margin: 7px 0 0; font-size: .9rem; white-space: pre-wrap; }
+.profile-storefront-message { min-height: 48px; font-size: .94rem; margin-top: 12px; }
+.profile-storefront-message svg, .profile-contact-buttons svg { width: 17px; height: 17px; flex: none; }
+.profile-contact-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.profile-contact-buttons .secondary {
+  flex: 1 1 82px; min-height: 44px; padding: 5px 6px; gap: 5px;
+  font-size: .78rem; line-height: 1.1; text-decoration: none; border-width: 1px;
+}
+.profile-contact-buttons b { font-size: 1.12rem; }
+.profile-storefront-tabs { margin-top: 14px; padding-top: 9px; border-top: 1px solid #d3ded2; }
+.profile-catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin-top: 8px; }
+.profile-catalog-item {
+  display: flex; flex-direction: column; align-items: stretch; text-align: left;
+  background: #fff; color: inherit; border: 1px solid #d3ded2; border-radius: 11px; overflow: hidden; padding: 0;
+}
+.profile-catalog-item img { display: block; aspect-ratio: 2 / 1; width: 100%; object-fit: cover; }
+.profile-catalog-item > span { display: grid; gap: 3px; padding: 7px 9px; overflow-wrap: anywhere; }
+.profile-catalog-item strong, .profile-catalog-item b { font-size: .85rem; line-height: 1.2; }
+.profile-catalog-item b { color: var(--green); }
+.profile-appearance-link { margin-bottom: 14px; }
+.profile-appearance-editor .profile-cover { margin: 0 0 38px; border-radius: 13px; }
+.profile-appearance-editor .profile-cover-photo { border-radius: inherit; }
+.profile-appearance-editor form { gap: 10px; }
+.profile-appearance-editor form > a { min-height: 46px; text-decoration: none; }
+.profile-appearance-editor form > .primary, .profile-crop-dialog > .primary { min-height: 48px; font-size: .95rem; }
+.profile-media-row { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #d3ded2; }
+.profile-media-row > div { flex: 1; min-width: 0; font-size: .9rem; }
+.profile-media-row svg, .profile-appearance-editor form > a svg { width: 18px; height: 18px; flex: none; }
+.profile-media-row > svg { color: var(--green); }
+.profile-file-button { position: relative; display: flex; gap: 5px; padding: 6px; font-size: .78rem; cursor: pointer; min-height: 44px; }
+.profile-file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.profile-file-button:focus-within { outline: 3px solid #2165a7; outline-offset: 3px; }
+.profile-media-row > .text-button { padding: 3px 5px; min-width: 40px; }
+.profile-crop-dialog { width: min(92vw, 560px); max-height: 90dvh; border: 1px solid #a6b9aa; border-radius: 14px; padding: 15px; background: var(--cream); color: inherit; }
+.profile-crop-dialog::backdrop { background: #0e291cb8; }
+.profile-crop-title { display: flex; align-items: center; gap: 4px; }
+.profile-crop-title h2 { flex: 1; margin: 0; }
+.profile-crop-title > button { min-width: 42px; padding: 3px; }
+.profile-crop-window { position: relative; overflow: hidden; background: #d3ded2; border-radius: 9px; touch-action: none; cursor: grab; }
+.profile-crop-window img { position: absolute; max-width: none; pointer-events: none; }
+.profile-crop-window::after { content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 33%, #fff8 33% 33.33%); pointer-events: none; }
+.profile-crop-controls { display: grid; gap: 2px; margin: 7px 0; }
+.profile-crop-controls label { display: flex; align-items: center; justify-content: space-between; font-size: .79rem; }
+.profile-crop-controls input[type=range] { width: 62%; min-height: 36px; border: 0; padding: 0; accent-color: var(--green); background: transparent; }
+.seller-note { padding: .7rem .8rem; border-radius: 12px; background: #eef4eb; }
+.seller-note h2 { margin-top: 0; }
+.seller-note .listing-description { margin-bottom: 0; }

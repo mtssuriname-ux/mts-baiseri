@@ -778,6 +778,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>)}</dl>
     </section>
     {open.description && <section className="listing-copy"><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
+    {open.seller_note && <section className="listing-copy seller-note"><h2>Notitie van de verkoper</h2>
+      <p className="listing-description">{open.seller_note}</p></section>}
     </>}
     </ListingMedia>
     </div>

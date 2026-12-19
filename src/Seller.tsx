@@ -19,7 +19,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
     price: listing.price ?? '', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
-    district: listing.district, payment: listing.payment, description: listing.description,
+    district: listing.district, payment: listing.payment, description: listing.description, seller_note: listing.seller_note ?? '',
   } } : {
     id: crypto.randomUUID(), step: photoOffer?.photo ? 2 : 1, photo: photoOffer?.photo,
     fields: photoOffer ? {
@@ -258,6 +258,12 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       {(listing || (service && step === 3)) && <label>{service ? 'Wat houdt je dienst in?' : 'Extra details (optioneel)'}
         <textarea rows={4} maxLength={1000} value={fields.description ?? ''}
           placeholder={service ? 'Beschrijf wat je doet, wat bij de prijs hoort en waar je werkt' : 'Bijvoorbeeld merk, maat, accessoires of beschadigingen'} onChange={event => update('description', event.target.value)} />
+      </label>}
+      {step === 3 && <label>Notitie voor de koper (optioneel)
+        <textarea rows={3} maxLength={1000} value={fields.seller_note ?? ''}
+          placeholder="Bijvoorbeeld schade, wat erbij zit of wanneer je bereikbaar bent"
+          onChange={event => update('seller_note', event.target.value)} />
+        <small className="field-hint">De koper ziet deze notitie op je advertentie, onder Productdetails.</small>
       </label>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy || (!listing && !photo)}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>

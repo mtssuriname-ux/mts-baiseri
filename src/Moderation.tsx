@@ -9,6 +9,7 @@ type Report = {
   reporter_id: string;
   title: string;
   description: string;
+  seller_note?: string;
   status: string;
   reason: keyof typeof reasons;
   details: string;
@@ -66,6 +67,7 @@ export function Moderation() {
       <article className="offer-form">
         <strong>{report.title}</strong>
         {report.description && <p className="listing-description">{report.description}</p>}
+        {report.seller_note && <p className="listing-description"><strong>Notitie van de verkoper</strong><br />{report.seller_note}</p>}
         <span>{reasons[report.reason]} · {new Date(report.created_at).toLocaleDateString('nl-SR')}</span>
         {report.details && <p className="listing-description">{report.details}</p>}
         {report.decision ? <small>
