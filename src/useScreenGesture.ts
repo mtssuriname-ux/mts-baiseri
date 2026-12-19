@@ -36,10 +36,10 @@ export function useScreenGesture({ refresh, swipe }: {
       if (canSwipe.current && Math.abs(x) >= 8 && Math.abs(x) > Math.abs(y) * 1.3) {
         const slide = element!.querySelector<HTMLElement>('.listing-slide');
         if (slide && !element!.hasAttribute('data-dragging')) setCarouselPivot(slide);
-        // With a bottom pivot, clockwise rotation moves the top edge to the left.
+        // A clockwise turn about the bottom pivot moves the card to the right.
         const pivot = Math.min(innerHeight, document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight);
         const lever = Math.max(160, pivot - origin.y);
-        dragAngle.current = Math.max(-24, Math.min(24, -Math.atan2(x, lever) * 180 / Math.PI));
+        dragAngle.current = Math.max(-24, Math.min(24, Math.atan2(x, lever) * 180 / Math.PI));
         element!.setAttribute('data-dragging', '');
         element!.style.setProperty('--listing-tilt', `${dragAngle.current}deg`);
       }
@@ -80,7 +80,7 @@ export function useScreenGesture({ refresh, swipe }: {
       } else if (swipe && Math.abs(x) >= 55 && Math.abs(x) > Math.abs(y) * 1.5) {
         ignoreClickUntil.current = Date.now() + 350;
         const direction = x < 0 ? 1 : -1;
-        swipe(direction, Math.sign(releaseAngle) === direction ? releaseAngle : 0);
+        swipe(direction, Math.sign(releaseAngle) === -direction ? releaseAngle : 0);
       }
       resetDrag();
     },
