@@ -40,7 +40,7 @@
 .scan-list b { grid-column: 2; color: var(--green); font-size: .94rem; }
 .scan-requests button { font-size: .9rem; }
 .scan-general-offer { justify-self: start; }
-.home-photo-scan { width: 100%; margin-block: 12px 0; }
+.search-photo-scan { justify-self: start; margin-block: .15rem .2rem; font-size: .9rem; }
 @media (min-width: 420px) {
   .scan-list a { grid-template-columns: 44px minmax(0,1fr) auto; }
   .scan-list b { grid-column: auto; }

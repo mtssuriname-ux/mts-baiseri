@@ -444,9 +444,9 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   </section>;
 }
 
-function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection }: {
+function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests, trail, filters = initialDiscovery, preview, previewCollection, mineSelection, openPhotoScan }: {
   mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
-  filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string;
+  filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string; openPhotoScan?: (filters: DiscoveryFilters) => void;
 }) {
   const browse = !mine && !savedSelection && !preview;
   const [query, setQuery] = useState(filters.q);
@@ -751,6 +751,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           </li>)}
         </ul>}
       </div>
+      {openPhotoScan && <button type="button" className="secondary search-photo-scan"
+        onClick={() => openPhotoScan({ ...params, q: query.trim() })}><ScanLine size={19} aria-hidden /> Foto scannen</button>}
       <div className="discovery-chips" aria-label="Categorie">
         {[{ category: '', label: 'Alles' }, ...categoryShortcuts].map(({ category, label }) => <button type="button"
           key={label} aria-pressed={params.category === category} onClick={() => search({ ...params, q: query.trim(), category })}>{label}</button>)}
@@ -961,7 +963,7 @@ function App() {
     }
   }
 
-  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' || page === 'photo-scan' ? 'home' : page;
+  const active = page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? 'home' : page === 'photo-scan' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
@@ -1002,7 +1004,6 @@ function App() {
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
           <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>Verdien met Verkoopkansen</strong></button>
-          <button className="secondary home-photo-scan" onClick={() => go('photo-scan')}><ScanLine size={20} aria-hidden /> Foto scannen</button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
@@ -1025,6 +1026,7 @@ function App() {
         </>}
         {page === 'search' && !sharedId && <>
           <div hidden={authDialog}><Listings key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
+            openPhotoScan={filters => { go('photo-scan'); setSearchFilters(filters); }}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account
             onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
@@ -1033,7 +1035,7 @@ function App() {
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
         {page === 'mine' && <><Listings mine mineSelection={mineSelection} userId={user?.id} trail={[homeCrumb, profileCrumb, { label: 'Mijn advertenties' }]} /></>}
         {page === 'photo-scan' && <>
-          <Breadcrumb trail={[homeCrumb,{label:'Foto scannen'}]} />
+          <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
         {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go('mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
