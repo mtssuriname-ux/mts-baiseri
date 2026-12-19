@@ -16,12 +16,12 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Foto scannen · Vraagprijs en verkoopkansen <!-- photo-scan -->
 1. Open Zoeken en tik onder de zoekbalk op Foto scannen. Tik op Maak een foto of Kies een foto van iets dat je mag aanbieden. De herkenning gebeurt op je apparaat.
-2. Controleer welk artikel BaiSeri herkent. Vul zo nodig zelf merk of model in en pas de categorie aan.
+2. Controleer welk artikel BaiSeri herkent. Vul zo nodig merk of model in en pas de categorie aan. Je kunt bijvoorbeeld zoeken op HDD, harddisk of hard disk drive.
 3. Kies Check prijs en vraag. Je ziet vergelijkbare vraagprijzen in SRD en hoeveel kopers een zoekvraag hebben die mogelijk past. Soms zijn er te weinig vergelijkbare advertenties voor een prijsindicatie.
 4. Tik bij een passende zoekvraag op Bied aan bij deze zoekvraag. Controleer je foto en de gegevens, vul de prijs in en plaats de advertentie. Kopers zien het aanbod met foto bij Passende advertenties als het aan hun zoekvraag voldoet.
 
 ## Zoeken · Vind een artikel <!-- search -->
-1. Vul een zoekwoord in, bijvoorbeeld fiets. Tik op het vergrootglas.
+1. Vul een zoekwoord in, bijvoorbeeld fiets. Tik op het vergrootglas. Bekende afkortingen zoals HDD en hun volledige naam leveren dezelfde producten op.
 2. Open Meer filters en kies een categorie of collectie, bijvoorbeeld Onder SRD 500.
 3. Tik op een artikel voor de details. Zie je Laat het me weten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
 4. Tik onder de zoekbalk op Foto scannen om een artikel te herkennen, vraagprijzen te vergelijken en passende zoekvragen te vinden.
