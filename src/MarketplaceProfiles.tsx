@@ -1,11 +1,12 @@
-import { Building2, ChevronRight, Globe2, MessageCircle, Phone, Share2, UserRound, Wrench } from 'lucide-react';
+import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
+import { Building2, ChevronRight, Globe2, MessageCircle, Phone, Share2, Wrench } from 'lucide-react';
 import { useEffect, useState, type Ref } from 'react';
 import type { Listing } from './catalog';
 import { Chat } from './Chat';
 import { call, errorText } from './client';
 import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
-import { listingPrice, publicProfilePath, type BusinessInfo, type SearchType } from './marketplace';
+import { listingPrice, publicProfilePath, type BusinessInfo, type ProfileAppearanceData, type SearchType } from './marketplace';
 
 const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
 const canonical = 'https://baiseri.mtswebapps.com';
@@ -114,7 +115,7 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
   </section>;
 }
 
-type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string };
+type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData };
 
 export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing }: {
   username: string; ownUsername?: string; userId?: string; signIn: () => void; openListing: (listing: Listing) => void;
@@ -143,29 +144,36 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   return <section className="market-public-profile" data-guide="public-profile">
     {!header && message ? <><h1>Profiel</h1><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></> :
     !header ? <p role="status">Profiel laden…</p> : <>
-      <div className="market-profile-heading">
-        <span className="market-avatar">{business ? <Building2 aria-hidden /> : <UserRound aria-hidden />}</span>
-        <div><span className="market-role">{business ? 'Bedrijf' : 'Particulier'}</span>
-          <h1>{name}</h1><small>@{header.username}{header.district && ' · ' + header.district}</small></div>
+      <ProfileCover name={name} company={!!business}
+        avatar={header.appearance?.avatar ? profilePhotoUrl(username, 'avatar', header.appearance.revision) : undefined}
+        cover={header.appearance?.cover ? profilePhotoUrl(username, 'cover', header.appearance.revision) : undefined}
+        action={<button type="button" className="secondary" onClick={() => void share()}><Share2 aria-hidden /> Delen</button>} />
+      <div className="profile-storefront-identity">
+        <span className="market-role">{business ? 'Bedrijf' : 'Particulier'}</span>
+        <h1>{name}</h1><small>@{header.username}{header.district && ' · ' + header.district}</small>
+        {header.appearance?.bio && <p>{header.appearance.bio}</p>}
       </div>
-      {business && <div className="market-contacts">
-        {business.phone && <a href={'tel:' + business.phone.replace(/[^+\d]/g, '')}><Phone aria-hidden />{business.phone}</a>}
-        {business.website && <a href={business.website} target="_blank" rel="noopener noreferrer"><Globe2 aria-hidden />Website</a>}
-        {business.facebook && <a href={business.facebook} target="_blank" rel="noopener noreferrer"><b aria-hidden>f</b>Facebook</a>}
+      {header.contact_listing && ownUsername !== username && <button type="button" className="primary profile-storefront-message"
+        onClick={() => { setContact(header.contact_listing); if (!userId) signIn(); }}>
+        <MessageCircle aria-hidden /> Stuur bericht
+      </button>}
+      {business && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
+        {business.phone && <a className="secondary" href={'tel:' + business.phone.replace(/[^+\d]/g, '')}
+          aria-label={'Bellen ' + business.phone}><Phone aria-hidden /> Bellen</a>}
+        {business.website && <a className="secondary" href={business.website} target="_blank" rel="noopener noreferrer"><Globe2 aria-hidden /> Website</a>}
+        {business.facebook && <a className="secondary" href={business.facebook} target="_blank" rel="noopener noreferrer"><b aria-hidden>f</b> Facebook</a>}
       </div>}
-      <div className="market-profile-actions">
-        {header.contact_listing && ownUsername !== username && <button type="button" className="primary"
-          onClick={() => { setContact(header.contact_listing); if (!userId) signIn(); }}><MessageCircle aria-hidden /> Stuur bericht</button>}
-        <button type="button" className="secondary" onClick={() => void share()}><Share2 aria-hidden /> Delen</button>
-      </div>
-      <p className="market-profile-url">{shareUrl.replace(/^https:\/\//, '')}</p>
       {shareStatus && <p role="status">{shareStatus}</p>}
       {showLink && <label>Profiellink<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
-    <MarketplaceTabs value={kind} onChange={setKind} />
+    <div className="profile-storefront-tabs"><MarketplaceTabs value={kind} onChange={setKind} /></div>
     {header && !data && !message && <p role="status">Advertenties laden…</p>}
     {data?.items.length === 0 && <p className="empty">{kind === 'services' ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.'}</p>}
-    {data && <div className="market-results">{data.items.map(item => <ListingRow key={item.id} item={item} open={() => openListing(item)} />)}</div>}
+    {data && <div className="profile-catalog-grid">{data.items.map(item => <button className="profile-catalog-item"
+      key={item.id} type="button" onClick={() => openListing(item)}>
+      <img src={listingPhoto(item)} alt="" loading="lazy" />
+      <span><strong>{item.title}</strong><b>{listingPrice(item)}</b></span>
+    </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></>}
     {data?.next && !message && <button className="secondary market-more" onClick={more} disabled={loadingMore}>
       {loadingMore ? 'Advertenties laden…' : 'Meer advertenties'}

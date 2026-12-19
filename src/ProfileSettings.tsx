@@ -1,3 +1,4 @@
+import { ProfileAppearanceEditor } from './ProfileAppearance';
 import { say } from './Seri';
 import { useEffect, useState, type FormEvent } from 'react';
 import { districts } from './catalog';
@@ -11,6 +12,7 @@ export type ProfileDetails = { name: string; username: string; district: string;
 export function ProfileSettings({ profile, email, onSave }: {
   profile: ProfileDetails; email: string; onSave: (profile: ProfileDetails) => void;
 }) {
+  const [editAppearance, setEditAppearance] = useState(false);
   const [username, setUsername] = useState(profile.username);
   const [district, setDistrict] = useState(profile.district);
   const [isBusiness, setIsBusiness] = useState(!!profile.business);
@@ -42,8 +44,14 @@ export function ProfileSettings({ profile, email, onSave }: {
     }
   }
 
+  if (editAppearance && profile.username) return <ProfileAppearanceEditor username={profile.username}
+    name={profile.business?.business_name ?? profile.username} company={!!profile.business}
+    onBack={() => setEditAppearance(false)} />;
+
   return <section>
     <h1>Profiel bewerken</h1>
+    {profile.username && <button type="button" className="secondary profile-appearance-link"
+      onClick={() => setEditAppearance(true)}>Profielfoto en omslag</button>}
     <form onSubmit={save}>
       <label>Openbare gebruikersnaam<input autoComplete="username" autoCapitalize="none" spellCheck={false}
         required minLength={3} maxLength={24} pattern={'[A-Za-z][A-Za-z0-9_\\-]{1,22}[A-Za-z0-9]'} value={username}

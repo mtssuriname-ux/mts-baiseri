@@ -16,7 +16,7 @@ export async function moderation(request: Request, url: URL, sql: NeonQueryFunct
     const reviewed = url.searchParams.get('reviewed') === '1';
     return json(await sql`
       SELECT r.listing_id, r.reporter_id, r.reason, r.details, r.created_at, r.decision,
-        r.reviewed_at, r.reviewed_by, l.title, l.description, l.status
+        r.reviewed_at, r.reviewed_by, l.title, l.description, l.seller_note, l.status
       FROM public.listing_reports r JOIN public.listings l ON l.id = r.listing_id
       WHERE (r.decision IS NOT NULL) = ${reviewed}
       ORDER BY CASE WHEN ${reviewed} THEN -extract(epoch FROM r.reviewed_at) ELSE extract(epoch FROM r.created_at) END,

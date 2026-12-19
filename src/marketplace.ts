@@ -13,3 +13,7 @@ export function listingPrice(listing: { price: string | null; price_mode?: Price
   const amount = Number(listing.price).toLocaleString('nl-NL');
   return (listing.price_mode === 'from' ? 'Vanaf ' : '') + 'SRD ' + amount;
 }
+
+export type ProfileImageKind = 'avatar' | 'cover';
+export type ProfileAppearanceData = { bio: string; avatar: boolean; cover: boolean; revision: number };
+export const profileImageDimensions = { avatar: [320, 320], cover: [1050, 350] } as const;

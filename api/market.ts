@@ -1,3 +1,4 @@
+import { profileAppearance, profilePhoto } from '../server/profile-appearance.js';
 import { businessDirectory, publicProfile } from '../server/business-profiles.js';
 import { photoMarket } from '../server/photo-market.js';
 import { adminDashboard, profileDashboard } from '../server/admin-dashboard.js';
@@ -64,6 +65,8 @@ async function saveListing(request: Request, editing: boolean) {
   const targetRequest = editing ? '' : value('targetRequest');
   if (targetRequest && !uuid.test(targetRequest)) return fail('Zoekvraag niet gevonden.', 400);
   const description = form.has('description') ? value('description').replace(/\r\n?/g, '\n') : null;
+  const sellerNote = !service && form.has('seller_note') ? value('seller_note').replace(/\r\n?/g, '\n') : null;
+  if (sellerNote && sellerNote.length > 1000) return fail('Gebruik maximaal 1000 tekens voor de notitie.', 400);
   if (description && description.length > 1000) return fail('Gebruik maximaal 1000 tekens voor extra details.', 400);
 
   const sql = database();
@@ -99,6 +102,7 @@ async function saveListing(request: Request, editing: boolean) {
       UPDATE public.listings SET title = ${title}, category = ${category}, subcategory = ${subcategory},
         price = ${price}, price_mode = ${priceMode}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
         district = ${district}, payment = ${payment}, description = COALESCE(${description}, description),
+        seller_note = CASE WHEN ${service} THEN '' ELSE COALESCE(${sellerNote}, seller_note) END,
         photo_digest = COALESCE(${digest}, photo_digest), photo_path = COALESCE(${photoPath}, photo_path)
       WHERE id = ${id} AND owner_id = ${ownerId} AND status <> 'removed'
         AND (${photoPath}::text IS NULL OR photo_path = ${existing?.photo_path ?? null})
@@ -109,8 +113,8 @@ async function saveListing(request: Request, editing: boolean) {
 
   function insertListing(photoPath: string) {
     return sql`
-      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, price_mode, negotiable, condition, district, payment, photo_path, photo_digest, description)
-      SELECT ${id}::uuid, ${ownerId}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${priceMode}, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${photoPath}, ${digest}, COALESCE(${description}::text, '')
+      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, price_mode, negotiable, condition, district, payment, photo_path, photo_digest, description, seller_note)
+      SELECT ${id}::uuid, ${ownerId}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${priceMode}, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${photoPath}, ${digest}, COALESCE(${description}::text, ''), COALESCE(${sellerNote}::text, '')
       WHERE ${targetMatches}
       ON CONFLICT (id) DO NOTHING RETURNING id
     `;
@@ -267,6 +271,8 @@ export default {
       const sql = database();
       if (action === 'business-directory') return await businessDirectory(request, url, sql);
       if (action === 'public-profile') return await publicProfile(request, url, sql);
+      if (action === 'profile-appearance') return await profileAppearance(request, sql);
+      if (action === 'profile-photo') return await profilePhoto(request, url, sql);
       if (action === 'marketplace-stats') {
         const [counts] = await sql`
           SELECT

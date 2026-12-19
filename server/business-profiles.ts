@@ -96,12 +96,15 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
   }
   const [row] = await sql`
     SELECT n.owner_id, n.username, p.district,
+      coalesce(a.bio, '') AS bio, a.avatar_path IS NOT NULL AS avatar,
+      a.cover_path IS NOT NULL AS cover, coalesce(a.revision, 0) AS revision,
       CASE WHEN b.user_id IS NOT NULL THEN json_build_object(
         'business_name', b.business_name, 'phone', b.phone, 'facebook', b.facebook, 'website', b.website
       ) END AS business,
       (SELECT l.id FROM public.listings l WHERE l.owner_id=n.owner_id AND l.status='active'
         AND NOT l.is_example ORDER BY l.created_at DESC, l.id DESC LIMIT 1) AS contact_listing
     ${publicUsers(sql)}
+    LEFT JOIN public.market_profile_appearance a ON a.user_id=u.id
     WHERE n.username=${username} AND ${available(sql)}
   `;
   if (!row) return json({ message: 'Profiel niet gevonden.' }, 404);
@@ -113,6 +116,7 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
   ` as Listing[];
   return json({
     username: row.username, district: row.district, business: row.business, contact_listing: row.contact_listing,
+    appearance: { bio: row.bio, avatar: row.avatar, cover: row.cover, revision: row.revision },
     items: rows.slice(0, limit), next: rows.length > limit ? rows[limit - 1].id : null,
   });
 }

@@ -39,6 +39,7 @@ export type Listing = {
   district: string;
   payment: string;
   description: string;
+  seller_note?: string;
 };
 
 export type DiscoverySort = 'recent' | 'popular' | 'deals' | 'personal';

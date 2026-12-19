@@ -37,7 +37,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Tik op het hartje om een artikel te bewaren. Log in als daarom wordt gevraagd.
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
-5. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het BaiSeri-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
+5. Kijk onder Productdetails en Extra details voor Notitie van de verkoper, bijvoorbeeld over schade of wanneer je het beste kunt bellen.
+6. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het BaiSeri-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
 
 ## Voorbeeld of testadvertentie <!-- example -->
 1. Bekijk de foto en de productdetails om te ontdekken hoe een advertentie eruitziet.
@@ -64,7 +65,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 4. Kies Voorbeeld bekijken om je dienst te controleren voordat je die plaatst.
 
 ## Verkopen · Publiceer je advertentie <!-- publish -->
-1. Kies voor een product de conditie, het district en de betaalmethode. Controleer de foto en de prijs.
+1. Kies voor een product de conditie, het district en de betaalmethode. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
 2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
 3. Tik op Plaats advertentie. Je kunt de advertentie daarna beheren via Mijn advertenties.
 
@@ -212,5 +213,15 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Kies Bekijk je openbare profiel via Profiel. Op een advertentie kun je ook op de naam van de aanbieder tikken.
 2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
-3. Tik op Delen om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
+3. Tik op Delen boven op de omslag om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
 4. Kies Stuur bericht om in BaiSeri over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
+
+## Profielfoto en omslag <!-- profile-appearance -->
+1. Kies via Profiel bewerken voor Profielfoto en omslag. Tik naast een afbeelding op Wijzigen en kies een foto.
+2. Voeg eventueel een korte bio toe. Je foto, omslag en bio zijn openbaar zodra je opslaat.
+3. Tik op Profiel opslaan. Gebruik Bekijk openbaar profiel om het resultaat te zien.
+
+## Foto bijsnijden <!-- profile-crop -->
+1. Sleep de afbeelding om het belangrijkste deel in het kader te zetten.
+2. Gebruik Zoom, Horizontaal en Verticaal om de uitsnede precies te kiezen.
+3. Tik op Gebruik deze foto en daarna op Profiel opslaan om het resultaat te publiceren.

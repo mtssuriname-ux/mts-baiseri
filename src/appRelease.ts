@@ -7,9 +7,9 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies bij Verkopen of je een product of een dienst wilt plaatsen.',
-    'Zoek met één zoekbalk naar producten, diensten en bedrijven.',
-    'Deel je openbare profiel. Ondernemers kunnen daarop hun zakelijke gegevens zichtbaar maken.',
+    'Geef je openbare profiel een omslagfoto, profielfoto of logo en een korte bio.',
+    'Zakelijke contactacties hebben nu duidelijke knoppen.',
+    'Voeg bij een product een openbare notitie voor de koper toe. Die verschijnt onder Productdetails en Extra details.',
   ],
 };
 
