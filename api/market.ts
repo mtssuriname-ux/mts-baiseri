@@ -248,6 +248,7 @@ export default {
         return response;
       }
       if (action === 'profile') return await profile(request, database());
+      if (action === 'profile-appearance') return await profileAppearance(request, database());
       if (action === 'push') return await pushSettings(request, database());
       if (action === 'opportunities') return await opportunities(request, url, database());
       if (action === 'notifications') {
@@ -271,7 +272,6 @@ export default {
       const sql = database();
       if (action === 'business-directory') return await businessDirectory(request, url, sql);
       if (action === 'public-profile') return await publicProfile(request, url, sql);
-      if (action === 'profile-appearance') return await profileAppearance(request, sql);
       if (action === 'profile-photo') return await profilePhoto(request, url, sql);
       if (action === 'marketplace-stats') {
         const [counts] = await sql`
