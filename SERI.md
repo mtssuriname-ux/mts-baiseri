@@ -222,6 +222,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
 3. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
 4. Kies Stuur bericht om in BaiSeri over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
+5. Tik op een profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
 
 ## Profielfoto en omslag <!-- profile-appearance -->
 1. Kies via Profiel bewerken voor Profielfoto en omslag. Tik naast een afbeelding op Wijzigen en kies een foto.

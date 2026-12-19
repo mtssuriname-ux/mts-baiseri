@@ -1,3 +1,4 @@
+import { usePhotoViewer } from './PhotoViewer';
 import { Check, Crop, ImagePlus, Pencil, Share2, Trash2, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { call, endpoint, errorText, preparePhoto } from './client';
@@ -9,21 +10,33 @@ const labels = { avatar: 'Profielfoto of logo', cover: 'Omslagfoto' };
 export const profilePhotoUrl = (username: string, kind: ProfileImageKind, revision: number) =>
   endpoint('profile-photo', { username, kind, v: String(revision) });
 
-function ProfileImage({ src, className }: { src: string; className: string }) {
+function ProfileImage({ src, className, label, onOpen }: {
+  src: string; className: string; label: string; onOpen?: (trigger: HTMLElement) => void;
+}) {
   const [failed, setFailed] = useState(false);
-  return failed ? null : <img className={className} src={src} alt="" onError={() => setFailed(true)} />;
+  if (failed) return null;
+  if (!onOpen) return <img className={className} src={src} alt="" onError={() => setFailed(true)} />;
+  return <button type="button" className={className + ' profile-photo-trigger'} aria-label={label + ' vergroten'}
+    onClick={event => onOpen(event.currentTarget)}>
+    <img src={src} alt="" onError={() => setFailed(true)} />
+  </button>;
 }
 
-export function ProfileCover({ name, company, avatar, cover, action }: {
-  name: string; company?: boolean; avatar?: string; cover?: string; action?: ReactNode;
+export function ProfileCover({ name, company, avatar, cover, action, expandable = false }: {
+  name: string; company?: boolean; avatar?: string; cover?: string; action?: ReactNode; expandable?: boolean;
 }) {
+  const { open, viewer } = usePhotoViewer();
   const letters = name.trim().split(/\s+/).slice(0, company ? 2 : 1).map(word => Array.from(word)[0]).join('').toUpperCase();
   return <div className={'profile-cover' + (company ? ' profile-cover-business' : '')}>
-    {cover && <ProfileImage key={cover} className="profile-cover-photo" src={cover} />}
-    <span className="profile-cover-avatar" aria-hidden="true">{letters || <UserRound aria-hidden />}
-      {avatar && <ProfileImage key={avatar} className="profile-avatar-photo" src={avatar} />}
+    {cover && <ProfileImage key={cover} className="profile-cover-photo" src={cover} label="Omslagfoto"
+      onOpen={expandable ? trigger => open(cover, 'Omslagfoto van ' + name, trigger) : undefined} />}
+    <span className="profile-cover-avatar">
+      <span aria-hidden="true">{letters || <UserRound />}</span>
+      {avatar && <ProfileImage key={avatar} className="profile-avatar-photo" src={avatar} label="Profielfoto"
+        onOpen={expandable ? trigger => open(avatar, 'Profielfoto van ' + name, trigger) : undefined} />}
     </span>
     {action && <div className="profile-cover-action">{action}</div>}
+    {viewer}
   </div>;
 }
 

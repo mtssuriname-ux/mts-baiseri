@@ -1,5 +1,5 @@
 body .bottom { display:flex; justify-content:center; align-items:center; }
-body .bottom .tab-track { margin:0; width:min(640px, calc(100% - 52px)); }
+body .bottom .tab-track { margin:0; width:min(640px, 100%); }
 button.seri-help, .bottom button.seri-help, .photo-viewer-controls button.seri-help {
   display:grid; place-items:center; position:relative; width:50px; height:52px; min-height:44px;
   flex:none; padding:0; margin:0; border:none; background:transparent;
@@ -53,3 +53,7 @@ dialog.meet-seri {
 }
 body:has(.meet-seri[open]) .bottom .seri-help { visibility:hidden; }
 body:has(.meet-seri[open]) { overflow:hidden; }
+
+body .bottom .floating-seri { position:absolute; right:12px; bottom:calc(100% + 8px); width:auto; margin:0; }
+body .bottom .floating-seri .seri-help { border:1px solid #bed5c8; border-radius:14px; background:var(--cream); }
+body:has(.seri) .floating-seri { display:none; }

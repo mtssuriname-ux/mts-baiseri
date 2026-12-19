@@ -166,7 +166,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   return <section className="market-public-profile" data-guide="public-profile">
     {!header && message ? <><h1>Profiel</h1><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></> :
     !header ? <p role="status">Profiel laden…</p> : <>
-      <ProfileCover name={name} company={!!business}
+      <ProfileCover name={name} company={!!business} expandable
         avatar={header.appearance?.avatar ? profilePhotoUrl(username, 'avatar', header.appearance.revision) : undefined}
         cover={header.appearance?.cover ? profilePhotoUrl(username, 'cover', header.appearance.revision) : undefined}
         action={<>

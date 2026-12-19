@@ -6,7 +6,7 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['Foto toevoegen staat bovenaan bij diensten. Zonder foto zie je de illustratie van de dienstencategorie.'],
+  changes: ['Vergroot profielfoto’s en omslagfoto’s. Seri staat nu boven de onderste navigatiebalk.'],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;

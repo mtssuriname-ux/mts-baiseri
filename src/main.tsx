@@ -1242,7 +1242,7 @@ function App() {
       open={openAlerts} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>
-    </button>)}</div><Guide moderator={page === 'moderation'} /></nav>
+    </button>)}</div><div className="floating-seri"><Guide moderator={page === 'moderation'} /></div></nav>
   </>;
 }
 
