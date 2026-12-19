@@ -784,9 +784,6 @@ textarea {
 .delete-confirm { background: #a12520; color: white; border: 2px solid #a12520; font-weight: 700; }
 
 .discovery-intro { margin: -10px 0 18px; color: #365344; }
-.home-request-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.home-request-actions > button { flex: 1 1 160px; min-height: 44px; }
-.home-request-actions > .primary { width: auto; }
 .discovery-home { display: grid; margin-block: 26px 0; min-width: 0; }
 .discovery-home > :is(.discovery-shelf, .discovery-categories) {
   --band: #f3f8f3;

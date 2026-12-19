@@ -1145,13 +1145,10 @@ function App() {
       <div hidden={!!publicUsername} className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
-          <h1>Zoek je iets? Vraag het op SukuFeni.</h1>
-          <p className="discovery-intro">Vind producten en diensten in Suriname. Staat wat je zoekt er nog niet tussen? Plaats een zoekvraag en laat verkopers met een passend aanbod reageren.</p>
-          <div className="home-request-actions">
-            <button className="primary" type="button" onClick={() => go('new-request')}>Plaats een zoekvraag</button>
-            <button className="secondary" type="button" onClick={() => go('search')}>Bekijk het aanbod</button>
-          </div>
-          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Plaats een advertentie of bundel je aanbod op je eigen verkopersprofiel.</small></span></button>
+          <h1>Zoek je iets?</h1>
+          <p className="discovery-intro">Vraag het op SukuFeni. Verkopers kunnen reageren.</p>
+          <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
+          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
           <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>Verdien met Verkoopkansen</strong></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>

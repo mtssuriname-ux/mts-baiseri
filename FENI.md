@@ -3,12 +3,11 @@
 Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Feni een beschikbare knop of een veld aan. Je voert de actie zelf uit.
 
 ## Home · Waar wil je beginnen? <!-- home -->
-1. Tik op Plaats een zoekvraag om te vertellen wat je zoekt. Verkopers kunnen een passend aanbod doen.
-2. Tik op Bekijk het aanbod om producten, diensten en bedrijven te zoeken.
-3. Heb je iets liggen? Kies Ik wil verkopen en selecteer Een product of Een dienst.
-4. Tik op Verdien met Verkoopkansen om te zien waar mensen al naar zoeken. Misschien heb jij het in huis!
-5. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
-6. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
+1. Tik op Ik zoek iets om producten, diensten en bedrijven te zoeken. Vind je niets? Kies Plaats een zoekvraag als die knop bij je zoekresultaten verschijnt.
+2. Kies Ik wil verkopen om een product of dienst aan te bieden.
+3. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
+4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
+5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
 
 ## Wat is nieuw in SukuFeni? <!-- app-release -->
 1. Tik bovenaan op het belletje om de nieuwste wijzigingen terug te lezen. Bij een nieuwe versie verschijnt de uitleg automatisch op Home.

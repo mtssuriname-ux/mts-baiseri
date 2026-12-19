@@ -21,7 +21,7 @@ const topics = source.split(/^## /m).slice(1).map(block => {
 
 // Only point to visible controls. Never trigger a transaction or submit a form.
 const targets: Record<string, string[]> = {
-  home: ['.home-request-actions .primary', '.home-request-actions .secondary', '.home-action.sell', '.opportunities'],
+  home: ['.home-action.buy', '.home-action.sell', '.opportunities'],
   'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', '.request-confirmation button'],
   'app-release': ['', '.release-actions button:last-child', '.release-close'],
   search: ['.market-query input', '.market-tabs button', '.market-search-tools select', '.market-scan', '.request-offer button[type=submit]'],
