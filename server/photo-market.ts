@@ -26,7 +26,7 @@ export async function photoMarket(request: Request, url: URL, sql: NeonQueryFunc
         AND l.owner_id IS DISTINCT FROM ${viewer?.id ?? null}::text
         AND EXISTS (
           SELECT FROM unnest(${terms}::text[]) word(term)
-          WHERE to_tsvector('simple',concat_ws(' ',l.title,l.subcategory)) @@ plainto_tsquery('simple',word.term)
+          WHERE public.market_search_matches(concat_ws(' ',l.title,l.subcategory),word.term)
         )
       ORDER BY l.created_at DESC,l.id DESC LIMIT 30
     ), matches AS (
@@ -39,10 +39,9 @@ export async function photoMarket(request: Request, url: URL, sql: NeonQueryFunc
         AND (
           EXISTS (
             SELECT FROM unnest(${terms}::text[]) word(term)
-            WHERE to_tsvector('simple',r.query) @@ plainto_tsquery('simple',word.term)
+            WHERE public.market_search_matches(r.query,word.term)
           )
-          OR (numnode(plainto_tsquery('simple',r.query))>0
-            AND to_tsvector('simple',${query}) @@ plainto_tsquery('simple',r.query))
+          OR public.market_search_matches(${query},r.query)
         )
     )
     SELECT

@@ -333,7 +333,7 @@ export default {
         ${listingWithSeller(sql)}
         WHERE l.status = 'active' AND (${district} = '' OR l.district = ${district})
           AND (${category} = '' OR l.category = ${category})
-          AND (${search} = '' OR strpos(lower(concat_ws(' ', l.title, l.category, l.subcategory)), lower(${search})) > 0)
+          AND (${search} = '' OR public.market_search_matches(concat_ws(' ', l.title, l.category, l.subcategory), ${search}, true))
         ORDER BY l.created_at DESC LIMIT 50
       `);
     } catch (error) {

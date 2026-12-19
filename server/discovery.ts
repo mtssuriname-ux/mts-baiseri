@@ -85,7 +85,7 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
       FROM (${source}) l
       WHERE (${district} = '' OR l.district = ${district})
         AND (${category} = '' OR l.category = ${category})
-        AND (${q} = '' OR strpos(lower(concat_ws(' ', l.title, l.category, l.subcategory)), lower(${q})) > 0)
+        AND (${q} = '' OR public.market_search_matches(concat_ws(' ', l.title, l.category, l.subcategory), ${q}, true))
         AND (${sort} <> 'deals' OR l.price < 500)
         ${interest}
     )
