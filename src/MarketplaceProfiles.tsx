@@ -1,6 +1,6 @@
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
 import { Building2, ChevronRight, Globe2, MessageCircle, Phone, Share2, Wrench } from 'lucide-react';
-import { useEffect, useState, type Ref } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import type { Listing } from './catalog';
 import { Chat } from './Chat';
 import { call, errorText } from './client';
@@ -117,8 +117,8 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
 
 type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData };
 
-export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing }: {
-  username: string; ownUsername?: string; userId?: string; signIn: () => void; openListing: (listing: Listing) => void;
+export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, openListing, ownerActions }: {
+  username: string; ownUsername?: string; userId?: string; signIn?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode;
 }) {
   const [kind, setKind] = useState<SearchType>('products');
   const [contact, setContact] = useState<string>();
@@ -154,7 +154,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         {header.appearance?.bio && <p>{header.appearance.bio}</p>}
       </div>
       {header.contact_listing && ownUsername !== username && <button type="button" className="primary profile-storefront-message"
-        onClick={() => { setContact(header.contact_listing); if (!userId) signIn(); }}>
+        onClick={() => { setContact(header.contact_listing); if (!userId) signIn?.(); }}>
         <MessageCircle aria-hidden /> Stuur bericht
       </button>}
       {business && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
@@ -166,6 +166,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       {shareStatus && <p role="status">{shareStatus}</p>}
       {showLink && <label>Profiellink<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
+    {userId && ownUsername === username && ownerActions}
     <div className="profile-storefront-tabs"><MarketplaceTabs value={kind} onChange={setKind} /></div>
     {header && !data && !message && <p role="status">Advertenties laden…</p>}
     {data?.items.length === 0 && <p className="empty">{kind === 'services' ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.'}</p>}
