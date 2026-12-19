@@ -1,6 +1,6 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { districts, type Listing } from '../src/catalog.js';
-import { profileHandle, type BusinessInfo } from '../src/marketplace.js';
+import { businessWhatsAppNumber, profileHandle, type BusinessInfo } from '../src/marketplace.js';
 import { listingWithSeller } from './listing-names.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -19,16 +19,17 @@ function publicUrl(value: string, facebook: boolean) {
 export function readBusiness(value: unknown): BusinessInfo | null {
   if (!value || typeof value !== 'object') return null;
   const data = value as Record<string, unknown>;
-  if (data.confirmed !== true) return null;
+  if (data.confirmed !== true || (data.enable_whatsapp !== undefined && typeof data.enable_whatsapp !== 'boolean')) return null;
   const keys = ['business_name', 'phone', 'facebook', 'website'] as const;
   if (keys.some(key => typeof data[key] !== 'string')) return null;
   const [business_name, phone, facebook, website] = keys.map(key => (data[key] as string).trim());
   const digits = phone.replace(/\D/g, '');
   if (business_name.length < 2 || business_name.length > 80 ||
       (phone && (!/^\+?[\d ()-]{6,23}$/.test(phone) || digits.length < 6 || digits.length > 15)) ||
+      (data.enable_whatsapp === true && !businessWhatsAppNumber(phone)) ||
       facebook.length > 300 || website.length > 300) return null;
   try {
-    const result = { business_name, phone, facebook: publicUrl(facebook, true), website: publicUrl(website, false) };
+    const result = { business_name, phone, whatsapp_enabled: data.enable_whatsapp as boolean | undefined, facebook: publicUrl(facebook, true), website: publicUrl(website, false) };
     return result.facebook.length > 300 || result.website.length > 300 ? null : result;
   } catch {
     return null;
@@ -40,10 +41,13 @@ export const businessError = 'Controleer de bedrijfsnaam, het contactnummer, de 
 export function saveBusiness(sql: Sql, owner: string, business: BusinessInfo | null) {
   if (!business) return sql`DELETE FROM public.market_business_profiles WHERE user_id = ${owner}::uuid`;
   return sql`
-    INSERT INTO public.market_business_profiles (user_id, business_name, phone, facebook, website)
-    VALUES (${owner}::uuid, ${business.business_name}, ${business.phone}, ${business.facebook}, ${business.website})
+    INSERT INTO public.market_business_profiles (user_id, business_name, phone, facebook, website, whatsapp_enabled)
+    VALUES (${owner}::uuid, ${business.business_name}, ${business.phone}, ${business.facebook}, ${business.website},
+      coalesce(${business.whatsapp_enabled ?? null}::boolean, false))
     ON CONFLICT (user_id) DO UPDATE SET business_name=EXCLUDED.business_name, phone=EXCLUDED.phone,
-      facebook=EXCLUDED.facebook, website=EXCLUDED.website
+      facebook=EXCLUDED.facebook, website=EXCLUDED.website,
+      whatsapp_enabled=coalesce(${business.whatsapp_enabled ?? null}::boolean,
+        market_business_profiles.phone=EXCLUDED.phone AND market_business_profiles.whatsapp_enabled)
   `;
 }
 
@@ -99,7 +103,7 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
       coalesce(a.bio, '') AS bio, a.avatar_path IS NOT NULL AS avatar,
       a.cover_path IS NOT NULL AS cover, coalesce(a.revision, 0) AS revision,
       CASE WHEN b.user_id IS NOT NULL THEN json_build_object(
-        'business_name', b.business_name, 'phone', b.phone, 'facebook', b.facebook, 'website', b.website
+        'business_name', b.business_name, 'phone', b.phone, 'facebook', b.facebook, 'website', b.website, 'whatsapp_enabled', b.whatsapp_enabled
       ) END AS business,
       (SELECT l.id FROM public.listings l WHERE l.owner_id=n.owner_id AND l.status='active'
         AND NOT l.is_example ORDER BY l.created_at DESC, l.id DESC LIMIT 1) AS contact_listing

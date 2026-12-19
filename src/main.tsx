@@ -18,7 +18,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, ScanLine, ChevronDown, ChevronRight, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Search, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Ellipsis, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -65,10 +65,10 @@ const profileLinks = [
   { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
 
-function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, openAlerts }: {
+function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, openAlerts, accountEntry }: {
   id: string; email: string; navigate: (page: Page) => void;
   onLogout: () => void; openItem: (id: string) => void; counts: Record<string,number>;
-  openAlerts: (tab: typeof alertTabs[number]['id']) => void;
+  openAlerts: (tab: typeof alertTabs[number]['id']) => void; accountEntry: boolean;
 }) {
   const [moderator, setModerator] = useState(false);
   useEffect(() => {
@@ -77,37 +77,42 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
       .then(result => { if (!controller.signal.aborted) setModerator(result.allowed); }).catch(() => {});
     return () => controller.abort();
   }, []);
-  return <section className="profile owner-profile-management" data-guide="profile-management">
-    <h2>Profiel beheren</h2>
-    <div className="profile-account">
-      <span className="profile-avatar"><UserRound aria-hidden /></span>
-      <div><strong>E-mailadres voor inloggen</strong><small>{email}</small></div>
-    </div>
-    <button className="secondary profile-edit" type="button" onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
-    <button className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
-    <ProfileOverview openListings={() => navigate('mine')} openItem={openItem} openAdmin={() => navigate('admin-users')} />
-    <section className="profile-activity" aria-labelledby="profile-activity-title">
-      <h2 id="profile-activity-title">Activiteit</h2>
-      <ul className="profile-links">
-        {alertTabs.map(({ id, label, Icon }) => <li key={id}><button type="button" onClick={() => openAlerts(id)}>
+  return <section className="owner-profile-management" aria-label="Profiel beheren" data-guide="profile-management">
+    <button type="button" className="owner-menu-row" onClick={() => navigate('mine')}>
+      <Tag aria-hidden /><span>Mijn advertenties</span><ChevronRight aria-hidden />
+    </button>
+    <details className="owner-menu-group">
+      <summary className="owner-menu-row"><Bell aria-hidden /><span>Activiteit</span><ChevronDown aria-hidden /></summary>
+      <div className="owner-menu-panel">
+        {alertTabs.map(({ id, label, Icon }) => <button className="owner-menu-row" key={id} type="button" onClick={() => openAlerts(id)}>
           <Icon aria-hidden /><span>{label}</span>
-          {counts[id] > 0 ? <span className="profile-count" aria-label={counts[id]+' nieuw'}>{counts[id] > 99 ? '99+' : counts[id]}</span> : <ChevronRight aria-hidden />}
-        </button></li>)}
-      </ul>
-    </section>
-    <Verification email={email}/>
-    <ul className="profile-links">{profileLinks.map(({ page, label, Icon }) => <li key={page}>
-      <button type="button" onClick={() => navigate(page)}>
-        <Icon aria-hidden /><span>{label}</span><ChevronRight aria-hidden />
-      </button>
-    </li>)}{moderator && <li>
-      <button type="button" onClick={() => navigate('moderation')}>
-        <ShieldCheck aria-hidden /><span>Moderatie</span><ChevronRight aria-hidden />
-      </button>
-    </li>}</ul>
-    <Policies/>
-    <CloseAccount id={id}/>
-    <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> Uitloggen</button>
+          {counts[id] > 0 ? <b className="profile-count" aria-label={counts[id] + ' nieuw'}>{counts[id] > 99 ? '99+' : counts[id]}</b> : <ChevronRight aria-hidden />}
+        </button>)}
+      </div>
+    </details>
+    {profileLinks.map(({ page, label, Icon }) => <button key={page} type="button" className="owner-menu-row" onClick={() => navigate(page)}>
+      <Icon aria-hidden /><span>{label}</span><ChevronRight aria-hidden />
+    </button>)}
+    <details className="owner-menu-group">
+      <summary className="owner-menu-row"><ChartNoAxesColumn aria-hidden /><span>Statistieken en beheer</span><ChevronDown aria-hidden /></summary>
+      <div className="owner-menu-panel owner-menu-dashboard">
+        <ProfileOverview openListings={() => navigate('mine')} openItem={openItem} openAdmin={() => navigate('admin-users')} compact />
+        {moderator && <button type="button" className="owner-menu-row" onClick={() => navigate('moderation')}>
+          <ShieldCheck aria-hidden /><span>Moderatie</span><ChevronRight aria-hidden />
+        </button>}
+      </div>
+    </details>
+    <details className="owner-menu-group owner-account-group" open={accountEntry || undefined}>
+      <summary className="owner-menu-row"><Settings aria-hidden /><span>Accountinstellingen</span><ChevronDown aria-hidden /></summary>
+      <div className="owner-menu-panel owner-menu-account">
+        <p className="owner-login-email"><strong>E-mailadres voor inloggen</strong><br />{email}</p>
+        <Verification email={email} />
+        <button className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
+        <Policies />
+        <CloseAccount id={id} />
+        <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> Uitloggen</button>
+      </div>
+    </details>
   </section>;
 }
 
@@ -116,7 +121,7 @@ function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; chil
   return <div className="owner-profile-more" data-guide={expanded ? undefined : 'profile'}>
     <button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
       aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
-      Meer <ChevronDown aria-hidden />
+      <Ellipsis aria-hidden /> Meer <ChevronDown aria-hidden />
     </button>
     <div id="owner-profile-management" hidden={!expanded}>{expanded && children}</div>
   </div>;
@@ -151,7 +156,7 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
     }
     setBusy(true);
     try {
-      if (register) await call('register', post({ ...account, ...(businessAccount && { business: { ...business, confirmed } }) }));
+      if (register) await call('register', post({ ...account, ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
       else await call('login', post(details));
       const { user } = await call<{ user: User | null }>('session');
       if (user) { onUser(user); if (register) setTimeout(() => say("Welkom! Bevestig je e-mailadres via Profiel voor 50 extra plaatsen."), 250); }
@@ -1089,7 +1094,7 @@ function App() {
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
   const profileManagement = user && <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
     <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
-      openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} />
+      openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
   </ProfileMore>;
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
@@ -1106,7 +1111,7 @@ function App() {
     </div></header>
     {!compactMarketplace && <MarketplaceStats />}
     <main onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
-      {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onder Profiel → Meer voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
+      {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onder Profiel → Meer → Accountinstellingen voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       {publicUsername && <>
         {profileListing && !profileSignIn && <Listings preview={profileListing} userId={user?.id}
@@ -1217,9 +1222,10 @@ function App() {
           {!loaded ? <p role="status">Profiel laden…</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
-                userId={user.id} ownerActions={profileManagement} openListing={item => openOwnListing(item.id)} />
+                userId={user.id} ownerActions={profileManagement} editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />
               : <><h1>Profiel</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
-                  <p role="status">Openbaar profiel laden…</p>}{profileManagement}</>
+                  <p role="status">Openbaar profiel laden…</p>}
+                  <button className="secondary" type="button" onClick={() => go('profile-edit')}>Profiel bewerken</button>{profileManagement}</>
           ) : <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

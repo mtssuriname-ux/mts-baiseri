@@ -69,7 +69,7 @@
 }
 .profile-cover-business .profile-cover-avatar { color: #fff5d5; background: var(--green); }
 .profile-avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.profile-cover-action { position: absolute; top: 10px; right: 10px; }
+.profile-cover-action { position: absolute; top: 10px; right: 10px; display: flex; gap: 7px; }
 .profile-cover-action button { min-height: 44px; font-size: .83rem; padding-inline: .55rem; }
 .profile-cover-action svg { width: 16px; height: 16px; }
 .profile-storefront-identity h1 { margin: 5px 0 2px; font-size: clamp(1.34rem, 6vw, 1.82rem); letter-spacing: -.025em; }
@@ -78,11 +78,13 @@
 .profile-storefront-message { min-height: 48px; font-size: .94rem; margin-top: 12px; }
 .profile-storefront-message svg, .profile-contact-buttons svg { width: 17px; height: 17px; flex: none; }
 .profile-contact-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-.profile-contact-buttons .secondary {
-  flex: 1 1 82px; min-height: 44px; padding: 5px 6px; gap: 5px;
-  font-size: .78rem; line-height: 1.1; text-decoration: none; border-width: 1px;
+.profile-icon-button.secondary {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0;
+  border: 1px solid #a6c2ad; border-radius: 11px; background: var(--cream); color: var(--green); text-decoration: none;
 }
-.profile-contact-buttons b { font-size: 1.12rem; }
+.profile-icon-button.secondary svg { width: 19px; height: 19px; }
+.profile-pencil.secondary { color: var(--deep); background: var(--yellow); border-color: var(--yellow); }
+.profile-contact-buttons .profile-icon-button { background: #eef4eb; border-color: transparent; }
 .profile-storefront-tabs { margin-top: 14px; padding-top: 9px; border-top: 1px solid #d3ded2; }
 .profile-catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin-top: 8px; }
 .profile-catalog-item {
@@ -126,7 +128,23 @@
 .owner-profile-more { margin-top: .65rem; }
 .owner-profile-more-toggle { min-height: 44px; padding: .35rem .65rem; font-size: .84rem; }
 .owner-profile-more-toggle svg { width: 18px; height: 18px; }
-.owner-profile-more-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
-.owner-profile-management { margin-top: .6rem; padding: .7rem; border-radius: 12px; border: 1px solid #d3ded2; }
-.owner-profile-management > h2 { margin-top: 0; }
-.owner-profile-management .profile-account small { overflow-wrap: anywhere; }
+.owner-profile-more-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.owner-profile-management { margin-top: .45rem; border-block: 1px solid #d3ded2; }
+.owner-profile-management > * + * { border-top: 1px solid #e1e9df; }
+.owner-menu-row {
+  width: 100%; display: flex; align-items: center; gap: .55rem; min-height: 44px; padding: .3rem .35rem;
+  background: transparent; border: 0; color: var(--green); font-size: .85rem; font-weight: 700; text-align: left;
+}
+button.owner-menu-row { cursor: pointer; }
+.owner-menu-row span { flex: 1; }
+.owner-menu-row svg { width: 18px; height: 18px; flex: none; }
+.owner-menu-row > svg:last-child { width: 15px; }
+.owner-menu-group summary { list-style: none; cursor: pointer; }
+.owner-menu-group summary::-webkit-details-marker { display: none; }
+.owner-menu-group[open] > summary > svg:last-child { transform: rotate(180deg); }
+.owner-menu-panel { margin: 0 0 .3rem 1.35rem; border-left: 1px solid #d3ded2; padding-left: .35rem; }
+.owner-menu-panel .owner-menu-row { font-weight: 400; }
+.owner-menu-account { padding: .2rem .35rem; }
+.owner-menu-account > button, .owner-menu-account > details { margin-block: .1rem; }
+.owner-login-email { font-size: .83rem; margin-block: .35rem; overflow-wrap: anywhere; }
+.owner-menu-dashboard .profile-overview { margin: 0; padding: .3rem .2rem; }
