@@ -55,7 +55,7 @@
 .market-compact.top .top-actions { display: none; }
 
 .profile-cover {
-  position: relative; isolation: isolate; height: clamp(112px, 34vw, 155px);
+  position: relative; isolation: isolate; height: clamp(168px, 51vw, 232.5px);
   margin: -12px -18px 39px; background-color: #1c684e;
   background-image: radial-gradient(ellipse at 78% 3%, #eebe535e 0 6%, transparent 7%),
     repeating-linear-gradient(130deg, transparent 0 25px, #ffffff10 26px 27px, transparent 28px 41px);
