@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, MousePointer2, BookOpen } from 'lucide-react';
-import source from '../SERI.md?raw';
+import source from '../FENI.md?raw';
 import { Mascot } from './Mascot';
 import './guide.css';
 
 const tips = [
-  'Ik ben Seri! Bekijk wat mensen zoeken. Misschien heb jij het al in huis.',
+  'Ik ben Feni! Bekijk wat mensen zoeken. Misschien heb jij het al in huis.',
   'Een foto bij daglicht laat de kleur van je spullen beter zien.',
   'Zet de maten erbij. Zo weten kopers meteen of het past.',
   'Goed bezig! Kijk eens welke spullen je al maanden niet gebruikt.',
@@ -96,7 +96,7 @@ export function Guide({ screen, moderator = false }: { screen?: string; moderato
     window.setTimeout(() => el.classList.remove('seri-point'), 3500);
   }
   return <>
-    <button type="button" ref={trigger} className="seri-help" aria-label="Vraag Seri om hulp" aria-haspopup="dialog"
+    <button type="button" ref={trigger} className="seri-help" aria-label="Vraag Feni om hulp" aria-haspopup="dialog"
       onClick={() => {
         const id = trigger.current?.closest('dialog')?.querySelector('[data-guide="user-report"]') ? 'user-report' : screen ?? currentTopic();
         setTip(i => (i+1)%tips.length);
@@ -108,7 +108,7 @@ export function Guide({ screen, moderator = false }: { screen?: string; moderato
       onCancel={e => e.stopPropagation()}
       onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) dialog.current?.close(); }}>
       <div>
-        <header><Mascot mood="happy"/><strong>Seri helpt je</strong>
+        <header><Mascot mood="happy"/><strong>Feni helpt je</strong>
           <button aria-label="Sluit uitleg" onClick={() => dialog.current?.close()}><X/></button>
         </header>
         <section>
@@ -133,7 +133,7 @@ export function Guide({ screen, moderator = false }: { screen?: string; moderato
   </>;
 }
 
-export function SeriIntro({owner}:{owner:string}) {
+export function FeniIntro({owner}:{owner:string}) {
   const modal=useRef<HTMLDialogElement>(null);
   const key='seri-intro-v1:'+owner;
   useEffect(()=>{
@@ -164,11 +164,11 @@ export function SeriIntro({owner}:{owner:string}) {
   return createPortal(<dialog className="meet-seri" ref={modal} aria-labelledby="meet-title"
     onCancel={event=>{event.preventDefault();finish(false)}}>
     <div className="meet-card">
-      <h2 id="meet-title">Hoi, ik ben Seri! 👋</h2>
+      <h2 id="meet-title">Hoi, ik ben Feni! 👋</h2>
       <p>Even vastgelopen? Tik rechtsonder op mij. Ik laat je stap voor stap zien wat je op dit scherm kunt doen.</p>
       <div><button className="primary" onClick={()=>finish(true)}>Laat me zien</button>
       <button className="text-button" onClick={()=>finish(false)}>Begrepen!</button></div>
     </div>
-    <button className="meet-icon" aria-label="Vraag Seri om hulp" onClick={()=>finish(true)}><Mascot mood="happy"/></button>
+    <button className="meet-icon" aria-label="Vraag Feni om hulp" onClick={()=>finish(true)}><Mascot mood="happy"/></button>
   </dialog>,document.body);
 }

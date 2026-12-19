@@ -8,7 +8,7 @@ def signingAlias = 'baiseri'
 def signingFingerprint = '8bd8e58c50ad68506b49651fabbdb486506e30e5ec0e0af786bf9d1edffae369'
 if (signBaiSeri) {
     if (!signingPath || !signingPassword || !file(signingPath).isFile()) {
-        throw new GradleException('Supply the BaiSeri release keystore and password through the build environment.')
+        throw new GradleException('Supply the SukuFeni release keystore and password through the build environment.')
     }
     def keyStore = java.security.KeyStore.getInstance('PKCS12')
     file(signingPath).withInputStream { stream -> keyStore.load(stream, signingPassword.toCharArray()) }
@@ -16,7 +16,7 @@ if (signBaiSeri) {
     def actualFingerprint = certificate == null ? null : java.security.MessageDigest.getInstance('SHA-256')
         .digest(certificate.encoded).encodeHex().toString()
     if (actualFingerprint != signingFingerprint || !keyStore.isKeyEntry(signingAlias)) {
-        throw new GradleException('The keystore does not match the BaiSeri release signing certificate.')
+        throw new GradleException('The keystore does not match the SukuFeni release signing certificate.')
     }
 }
 

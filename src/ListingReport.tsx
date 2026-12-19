@@ -1,4 +1,4 @@
-import { say } from './Seri';
+import { say } from './Feni';
 import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import { call, errorText, post } from './client';

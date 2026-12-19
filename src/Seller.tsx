@@ -1,6 +1,6 @@
 import { serviceArtwork } from './serviceArtwork';
 import { SellerSlots } from './Slots';
-import { say } from './Seri';
+import { say } from './Feni';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Box, Camera, ChevronRight, ImagePlus, Wrench } from 'lucide-react';

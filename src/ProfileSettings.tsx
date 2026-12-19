@@ -1,6 +1,6 @@
 import { ImagePlus } from 'lucide-react';
 import { ProfileAppearanceEditor } from './ProfileAppearance';
-import { say } from './Seri';
+import { say } from './Feni';
 import { useEffect, useState, type FormEvent } from 'react';
 import { districts } from './catalog';
 import { call, errorText, post } from './client';

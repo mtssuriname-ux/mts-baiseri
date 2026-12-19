@@ -1,6 +1,6 @@
-# Op weg met Seri
+# Op weg met Feni
 
-Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Seri een beschikbare knop of een veld aan. Je voert de actie zelf uit.
+Tik op Feni voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Feni een beschikbare knop of een veld aan. Je voert de actie zelf uit.
 
 ## Home · Waar wil je beginnen? <!-- home -->
 1. Tik op Ik zoek iets om advertenties te bekijken.
@@ -9,14 +9,14 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
 
-## Wat is nieuw in BaiSeri? <!-- app-release -->
+## Wat is nieuw in SukuFeni? <!-- app-release -->
 1. Tik bovenaan op het belletje om de nieuwste wijzigingen terug te lezen. Bij een nieuwe versie verschijnt de uitleg automatisch op Home.
 2. Kies Begrepen als je klaar bent. Staat er Nu vernieuwen? Dan kun je de nieuwste webversie meteen openen.
 3. Kies Later of tik op het kruisje om verder te gaan. Via het belletje kun je het overzicht altijd weer openen.
 
 ## Foto scannen · Vraagprijs en verkoopkansen <!-- photo-scan -->
 1. Open Zoeken en tik onder de zoekbalk op Foto scannen. Tik op Maak een foto of Kies een foto van iets dat je mag aanbieden. De herkenning gebeurt op je apparaat.
-2. Controleer welk artikel BaiSeri herkent. Vul zo nodig merk of model in en pas de categorie aan. Je kunt bijvoorbeeld zoeken op HDD, harddisk of hard disk drive.
+2. Controleer welk artikel SukuFeni herkent. Vul zo nodig merk of model in en pas de categorie aan. Je kunt bijvoorbeeld zoeken op HDD, harddisk of hard disk drive.
 3. Kies Check prijs en vraag. Je ziet vergelijkbare vraagprijzen in SRD en hoeveel kopers een zoekvraag hebben die mogelijk past. Soms zijn er te weinig vergelijkbare advertenties voor een prijsindicatie.
 4. Tik bij een passende zoekvraag op Bied aan bij deze zoekvraag. Controleer je foto en de gegevens, vul de prijs in en plaats de advertentie. Kopers zien het aanbod met foto bij Passende advertenties als het aan hun zoekvraag voldoet.
 
@@ -29,7 +29,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Filters · Verfijn je zoekopdracht <!-- filters -->
 1. Kies een categorie om alleen relevante artikelen te zien.
-2. Kies bij Collectie bijvoorbeeld Populair op BaiSeri of Nieuw binnen. De lijst past zich aan.
+2. Kies bij Collectie bijvoorbeeld Populair op SukuFeni of Nieuw binnen. De lijst past zich aan.
 3. Kies Alle categorieën en Nieuw binnen om weer breder te zoeken.
 
 ## Advertentie · Kopen of bewaren <!-- listing -->
@@ -38,7 +38,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Kies Stuur bericht voor een vraag of Doe een bod om te onderhandelen. Bij je eigen artikel of een inactieve advertentie ontbreken deze knoppen.
 4. Klopt er iets niet? Kies Meld advertentie als die optie zichtbaar is.
 5. Kijk onder Productdetails en Extra details voor Notitie van de verkoper, bijvoorbeeld over schade of wanneer je het beste kunt bellen.
-6. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het BaiSeri-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
+6. Kies Deel advertentie om de openbare link te versturen. WhatsApp en andere apps die linkvoorbeelden tonen, kunnen de foto met het SukuFeni-logo, de titel, prijs en een korte omschrijving laten zien. Ontvangers kunnen de advertentie bekijken en een gratis account maken om te reageren.
 
 ## Voorbeeld of testadvertentie <!-- example -->
 1. Bekijk de foto en de productdetails om te ontdekken hoe een advertentie eruitziet.
@@ -55,7 +55,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Verkopen · Begin met een foto <!-- sell -->
 1. Tik op Ik wil verkopen en kies Een product of Een dienst.
-2. Kies voor een product een scherpe foto en tik op Verder. Bij een dienst staat Foto toevoegen bovenaan. Zonder foto toont BaiSeri een illustratie van je dienstencategorie.
+2. Kies voor een product een scherpe foto en tik op Verder. Bij een dienst staat Foto toevoegen bovenaan. Zonder foto toont SukuFeni een illustratie van je dienstencategorie.
 3. Wil je later doorgaan? Kies Bewaar als concept. Open je concept weer via Ik wil verkopen.
 
 ## Verkopen · Naam en prijs <!-- details -->
@@ -122,14 +122,14 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Inloggen <!-- login -->
 1. Vul je e-mailadres en wachtwoord in. Tik op Log in.
-2. Nieuw bij BaiSeri? Tik op Maak een account.
+2. Nieuw bij SukuFeni? Tik op Maak een account.
 3. Je kunt ook zonder account via Home advertenties bekijken.
-4. Geen toegang? Kies Wachtwoord vergeten? om een herstelcode per e-mail te ontvangen. Onder het formulier staan Privacy bij BaiSeri en Gebruiksvoorwaarden.
+4. Geen toegang? Kies Wachtwoord vergeten? om een herstelcode per e-mail te ontvangen. Onder het formulier staan Privacy bij SukuFeni en Gebruiksvoorwaarden.
 
 ## Account aanmaken <!-- register -->
 1. Vul je officiële naam en e-mailadres in. Kies een openbare gebruikersnaam en een wachtwoord van minstens acht tekens.
 2. Kies Particulier of Ondernemer / professional en tik op Verder.
-3. Vul als ondernemer je bedrijfsnaam in. Voeg eventueel een zakelijk contactnummer, Facebookpagina of website toe. Vink aan dat BaiSeri deze bedrijfsgegevens openbaar mag tonen.
+3. Vul als ondernemer je bedrijfsnaam in. Voeg eventueel een zakelijk contactnummer, Facebookpagina of website toe. Vink aan dat SukuFeni deze bedrijfsgegevens openbaar mag tonen.
 4. Lees de privacyinformatie en voorwaarden onderaan, bevestig je akkoord en kies Account aanmaken.
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
@@ -144,7 +144,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 2. Klap Activiteit open voor Gesprekken, Passende advertenties en Verkoopkansen.
 3. Klap Statistieken en beheer open voor cijfers en, als je rechten hebt, Beheerdashboard of Moderatie.
 4. Klap Accountinstellingen open voor verificatie, uitloggen en Account verwijderen.
-5. Kies Maak kennis met Seri onder Accountinstellingen om de uitleg opnieuw te bekijken.
+5. Kies Maak kennis met Feni onder Accountinstellingen om de uitleg opnieuw te bekijken.
 
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
@@ -174,7 +174,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Mijn zoekvragen <!-- requests -->
 1. Bekijk de status van je zoekvraag. Kies Verleng met 30 dagen als die optie beschikbaar is.
-2. Al geslaagd? Kies Ik heb het gevonden. Seri viert het met je. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
+2. Al geslaagd? Kies Ik heb het gevonden. Feni viert het met je. Wil je stoppen met zoeken? Kies Sluit zoekvraag.
 3. Voor een nieuwe zoekvraag ga je naar Zoeken. Gebruik Laat het me weten wanneer die knop verschijnt.
 4. Vink Toon mijn gebruikersnaam aan ingelogde gebruikers aan om je gebruikersnaam bij die zoekvraag te tonen. Vink het uit om je gebruikersnaam daar te verbergen.
 
@@ -203,7 +203,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Verkoop afronden <!-- deal -->
 1. Verkoper? Open het gesprek met de juiste koper en kies Verkoop afronden. Controleer de naam. Kies Overdracht bevestigen pas na betaling en overdracht. Bij een geaccepteerd bod moet je dat gesprek gebruiken.
-2. Koper? Controleer het artikel en kies Ontvangst bevestigen na de overdracht. De verkoop telt nu mee voor de verkoper. BaiSeri controleert de betaling zelf niet.
+2. Koper? Controleer het artikel en kies Ontvangst bevestigen na de overdracht. De verkoop telt nu mee voor de verkoper. SukuFeni controleert de betaling zelf niet.
 3. Gaat de deal niet door? Kies Verkoop ging niet door of Aanvraag intrekken. Het artikel blijft op verkocht totdat de verkoper het opnieuw activeert.
 4. Een bevestigde verkoop is definitief. Je kunt de advertentie verwijderen, maar niet opnieuw activeren.
 
@@ -220,8 +220,8 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Open Profiel om je openbare profiel te zien. Op een advertentie kun je ook op de naam van de aanbieder tikken.
 2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
-3. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
-4. Kies Stuur bericht om in BaiSeri over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
+3. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen SukuFeni-account nodig om het profiel te bekijken.
+4. Kies Stuur bericht om in SukuFeni over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
 5. Tik op een profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
 
 ## Profielfoto en omslag <!-- profile-appearance -->

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
-import { say } from './Seri';
+import { say } from './Feni';
 
 type Slots = {used:number; capacity:number; verified:boolean; pending:boolean; declined:boolean};
 type Review = Slots & {owner:string; name:string; requested:string};

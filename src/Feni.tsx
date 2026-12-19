@@ -13,7 +13,7 @@ export function say(text: string, mood: Mood = 'happy', tab?: Inbox) {
   events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text, mood, tab } }));
 }
 
-export function Seri({ userId, onCounts, open }: {
+export function Feni({ userId, onCounts, open }: {
   userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox) => void;
 }) {
   const [queue, setQueue] = useState<Note[]>([]);
@@ -82,7 +82,7 @@ export function Seri({ userId, onCounts, open }: {
       } as CSSProperties}/>)}
     </div>}
     {note && <div className="seri-msg">
-      <div role="status"><strong>Seri</strong>{note.text}</div>
+      <div role="status"><strong>Feni</strong>{note.text}</div>
       {note.tab && <button onClick={() => { dismiss(); open(note.tab!); }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab==='opportunities'?'verkoopkansen':'matches'}</button>}
       <button className="seri-close" aria-label="Sluit melding" onClick={dismiss}><X size={18}/></button>
     </div>}

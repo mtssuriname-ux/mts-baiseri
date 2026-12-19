@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { get } from '@vercel/blob';
 import sharp from 'sharp';
-import { baiSeriUrl, listingLink } from '../src/listingLink.js';
+import { marketplaceUrl, listingLink } from '../src/listingLink.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const icon = '/icons/baiseri-512.png';
@@ -38,13 +38,13 @@ async function listingImage(path: string) {
 const appShell = readFile(join(process.cwd(), 'dist', 'index.html'), 'utf8').catch(() => null);
 
 async function listingPage(id: string, listing?: PublicListing) {
-  const title = listing ? listing.title + ' | BaiSeri' : 'Advertentie op BaiSeri';
+  const title = listing ? listing.title + ' | SukuFeni' : 'Advertentie op SukuFeni';
   const details = listing?.description.replace(/\s+/g, ' ').trim() ?? '';
   const excerpt = [...details].length > 130 ? [...details].slice(0, 129).join('').trimEnd() + '…' : details;
   const description = listing
     ? [listingPrice(listing), listing.district, excerpt].filter(Boolean).join(' · ')
-    : 'Bekijk de advertentie op BaiSeri, de online marktplaats voor Suriname.';
-  const imageUrl = new URL(icon, baiSeriUrl);
+    : 'Bekijk de advertentie op SukuFeni, de online marktplaats voor Suriname.';
+  const imageUrl = new URL(icon, marketplaceUrl);
   const hasPhoto = !!listing && !listing.photo_path.startsWith('service-no-photo/');
   if (listing && hasPhoto) {
     imageUrl.pathname = '/api/share';
@@ -53,7 +53,7 @@ async function listingPage(id: string, listing?: PublicListing) {
   }
   const metadata = [
     ['og:type', 'website'],
-    ['og:site_name', 'BaiSeri'],
+    ['og:site_name', 'SukuFeni'],
     ['og:url', listingLink(id)],
     ['og:title', title],
     ['og:description', description],
@@ -61,7 +61,7 @@ async function listingPage(id: string, listing?: PublicListing) {
     ['og:image:type', hasPhoto ? 'image/jpeg' : 'image/png'],
     ['og:image:width', String(hasPhoto ? imageWidth : 512)],
     ['og:image:height', String(hasPhoto ? imageHeight : 512)],
-    ['og:image:alt', listing ? listing.title : 'BaiSeri-logo'],
+    ['og:image:alt', listing ? listing.title : 'SukuFeni-logo'],
   ].map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`).join('\n');
   const head = `<title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
@@ -74,7 +74,7 @@ ${metadata}`;
     : `<!doctype html><html lang="nl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="${icon}">${head}</head><body>
-<a href="${target}">Open advertentie op BaiSeri</a>
+<a href="${target}">Open advertentie op SukuFeni</a>
 <script>location.replace(${JSON.stringify(target)})</script></body></html>`;
   return new Response(html, { headers: { ...noStore, 'content-type': 'text/html; charset=utf-8' } });
 }
@@ -100,7 +100,7 @@ export default {
       const bytes = await listingImage(listing.photo_path);
       if (bytes) return new Response(bytes, { headers: { ...noStore, 'content-type': 'image/jpeg' } });
     } catch (error) {
-      console.error('BaiSeri share preview failed', error instanceof Error ? error.name : 'UnknownError');
+      console.error('SukuFeni share preview failed', error instanceof Error ? error.name : 'UnknownError');
       if (image === null) return listingPage(id);
     }
     return new Response(null, { status: 302, headers: { ...noStore, location: icon } });

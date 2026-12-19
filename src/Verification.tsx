@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
-import { say } from './Seri';
+import { say } from './Feni';
 
 type Status = { email:boolean; phone:boolean; whatsapp:boolean };
 export function Verification({email}:{email:string}) {

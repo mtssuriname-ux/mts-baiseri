@@ -26,13 +26,13 @@ public class AlertJob extends JobService {
     static boolean allowed(Context c){
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         if(Build.VERSION.SDK_INT>=26){
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL,"BaiSeri",NotificationManager.IMPORTANCE_DEFAULT));
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL,"SukuFeni",NotificationManager.IMPORTANCE_DEFAULT));
             if(nm.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)return false;
         }
         return nm.areNotificationsEnabled();
     }
     static void show(Context c,String tab,String thread,String text,int id){
-        post(c, tab, thread, "BaiSeri", text, id);
+        post(c, tab, thread, "SukuFeni", text, id);
     }
 
     private static Icon statusIcon() {
@@ -75,7 +75,7 @@ public class AlertJob extends JobService {
             drawable.setBounds(0, 0, 128, 128);
             drawable.draw(new Canvas(logo));
         }
-        Notification publicVersion = builder(c).setSmallIcon(small).setContentTitle("BaiSeri")
+        Notification publicVersion = builder(c).setSmallIcon(small).setContentTitle("SukuFeni")
             .setContentText("Je hebt een nieuwe melding.").setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(tap).build();
         Notification alert = builder(c).setContentTitle(title).setContentText(text)
@@ -121,7 +121,7 @@ public class AlertJob extends JobService {
                 String sender = item.optString("sender", "");
                 String subject = item.optString("subject", "");
                 String excerpt = item.optString("excerpt", "").trim();
-                String title = sender.trim().isEmpty() ? "BaiSeri" : sender;
+                String title = sender.trim().isEmpty() ? "SukuFeni" : sender;
                 String text = excerpt.isEmpty() ? item.getString("text") : excerpt;
                 if (!subject.trim().isEmpty()) text = subject + "\n" + text;
                 post(context, tab, item.optString("thread", ""), title, text, tab.hashCode());

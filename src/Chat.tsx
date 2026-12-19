@@ -1,7 +1,7 @@
 import { listingPrice } from './marketplace';
 import { UserReport } from './UserReport';
 import { Guide } from './Guide';
-import { say } from './Seri';
+import { say } from './Feni';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2, ChevronRight, EllipsisVertical, MessageCircle, Paperclip, Search, Send, Tag, X } from 'lucide-react';
 import { call, errorText, post } from './client';

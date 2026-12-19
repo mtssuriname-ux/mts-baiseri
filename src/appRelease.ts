@@ -6,7 +6,7 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['Vergroot profielfoto’s en omslagfoto’s. Seri staat nu boven de onderste navigatiebalk.'],
+  changes: ['BaiSeri heet nu SukuFeni. Je assistent heet nu Feni.', 'Vergroot profielfoto’s en omslagfoto’s. Feni staat nu boven de onderste navigatiebalk.'],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;

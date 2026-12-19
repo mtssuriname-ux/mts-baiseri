@@ -52,7 +52,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
   const [retry, setRetry] = useState(0);
 
   const groups = [
-    { key: 'popular', title: 'Populair op BaiSeri', Icon: Flame, filters: { ...initialDiscovery, sort: 'popular' } },
+    { key: 'popular', title: 'Populair op SukuFeni', Icon: Flame, filters: { ...initialDiscovery, sort: 'popular' } },
     { key: 'recent', title: 'Nieuw binnen', Icon: Sparkles, filters: initialDiscovery },
     { key: 'deals', title: 'Onder SRD 500', Icon: Wallet, filters: { ...initialDiscovery, sort: 'deals' } },
     { key: 'district', title: 'In jouw district', Icon: MapPin, filters: { ...initialDiscovery, district: district ?? '' } },

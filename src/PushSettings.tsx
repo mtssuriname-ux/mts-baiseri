@@ -1,5 +1,5 @@
 import { phone, android } from './PhoneAlerts';
-import { say } from './Seri';
+import { say } from './Feni';
 import { useEffect, useState } from 'react';
 import { registerWebWorker } from './offline';
 import { Capacitor } from '@capacitor/core';
@@ -80,7 +80,7 @@ export function PushSettings() {
       const granted = operation === 'enable' && Notification.permission !== 'granted'
         ? await Notification.requestPermission() : Notification.permission;
       setPermission(granted);
-      if (granted !== 'granted') throw new Error('Geef BaiSeri toestemming voor meldingen in je browserinstellingen.');
+      if (granted !== 'granted') throw new Error('Geef SukuFeni toestemming voor meldingen in je browserinstellingen.');
       let subscription = await registration.pushManager.getSubscription();
       if (!subscription && operation === 'enable') {
         subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKeyBytes(publicKey) });
@@ -107,7 +107,7 @@ export function PushSettings() {
 
   return <section>
     <h1>Pushmeldingen</h1>
-    {permission === 'unsupported' ? <p className="empty">Pushmeldingen zijn hier niet beschikbaar. Open BaiSeri in een ondersteunde browser. Op iPhone open je BaiSeri via het beginscherm.</p> :
+    {permission === 'unsupported' ? <p className="empty">Pushmeldingen zijn hier niet beschikbaar. Open SukuFeni in een ondersteunde browser. Op iPhone open je SukuFeni via het beginscherm.</p> :
       <div className="push-settings">
         <p role="status">Dit apparaat: <strong>{enabled && permission === 'granted' ? 'Ingeschakeld' : 'Uitgeschakeld'}</strong></p>
         {permission === 'denied' && <p>De browser blokkeert meldingen. Pas dit aan in de instellingen van je browser.</p>}

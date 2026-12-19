@@ -4,7 +4,7 @@ export function personName(input: unknown) {
   const name = input.normalize('NFC').trim().replace(/\s+/gu, ' ');
   const key = name.toLowerCase().replace(/[^\p{L}]/gu, '');
   if (name.length > 60 || key.length < 2 || !/^[\p{L}][\p{L}\p{M} .’'‐‑-]*$/u.test(name) ||
-    /^(admin(istrator)?|support|moderator|baiseri.*|test(user)?|unknown|null|undefined|asdf|qwerty|fake|nobody)$/u.test(key) ||
+    /^(admin(istrator)?|support|moderator|(?:sukufeni|baiseri).*|test(user)?|unknown|null|undefined|asdf|qwerty|fake|nobody)$/u.test(key) ||
     /(.)\1{3}/u.test(key) || /\.(com|net|org|sr|nl|io|app)\b/i.test(name)) return '';
   return name;
 }

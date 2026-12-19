@@ -30,7 +30,7 @@ public class PhoneAlerts extends Plugin {
     }
     @PermissionCallback private void permissionResult(PluginCall call) {
         Context context=getContext();
-        if(!AlertJob.allowed(context)){call.reject("Geef BaiSeri toestemming voor meldingen in Android.");return;}
+        if(!AlertJob.allowed(context)){call.reject("Geef SukuFeni toestemming voor meldingen in Android.");return;}
         String owner=call.getString("owner","");
         if(owner.isEmpty()){call.reject("Log eerst in.");return;}
         SharedPreferences.Editor editor=AlertJob.prefs(context).edit().clear().putString("owner",owner);
@@ -48,7 +48,7 @@ public class PhoneAlerts extends Plugin {
     @PluginMethod public void disable(PluginCall call){MarketMessaging.disconnect(getContext());call.resolve();}
     @PluginMethod public void test(PluginCall call){
         if(!AlertJob.allowed(getContext())){call.reject("Meldingen zijn geblokkeerd.");return;}
-        AlertJob.show(getContext(),"chats","","BaiSeri-testmelding",980);
+        AlertJob.show(getContext(),"chats","","SukuFeni-testmelding",980);
         call.resolve();
     }
     @Override protected void handleOnNewIntent(Intent intent) {

@@ -4,7 +4,7 @@ export function username(input: unknown) {
   if (typeof input !== 'string') return '';
   const value = input.trim().toLowerCase();
   return /^[a-z][a-z0-9_-]{1,22}[a-z0-9]$/.test(value) &&
-    !/^(lid-|(?:baiseri|admin|administrator|support|moderator)(?:$|[-_]))/.test(value) ? value : '';
+    !/^(lid-|(?:sukufeni|baiseri|admin|administrator|support|moderator)(?:$|[-_]))/.test(value) ? value : '';
 }
 
 export const usernameError = 'Kies 3 tot 24 tekens. Begin met een letter en gebruik letters, cijfers, een koppelteken of een liggend streepje.';

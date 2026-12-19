@@ -80,7 +80,7 @@ export function CloseAccount({id}:{id:string}) {
 export function Policies() {
   return <div className="account-info">
     <details data-policy="privacy">
-      <summary>Privacy bij BaiSeri</summary>
+      <summary>Privacy bij SukuFeni</summary>
       <small>Millennial Tech Solutions · 13 december 2026</small>
       <p>We bewaren je officiële naam en e-mailadres voor je account. Jij en bevoegde beheerders hebben daar toegang toe. Andere gebruikers zien je gebruikersnaam bij advertenties en gesprekken. Je advertentiefoto, prijs, district, verkoopgegevens en beoordelingen kunnen openbaar zijn.</p>
       <p>Een bewaarde zoekvraag kan met categorie en district onder Verkoopkansen verschijnen, standaard zonder naam. Per zoekvraag kies je of ingelogde gebruikers je gebruikersnaam zien. Zet geen contactgegevens in je zoektekst of foto's.</p>
@@ -90,10 +90,10 @@ export function Policies() {
     </details>
     <details data-policy="terms">
       <summary>Gebruiksvoorwaarden</summary>
-      <small>BaiSeri · 13 december 2026</small>
+      <small>SukuFeni · 13 december 2026</small>
       <p>Gebruik je eigen naam en een bereikbaar e-mailadres. Houd wachtwoorden en codes privé. Bied alleen artikelen aan die je mag verkopen. Gebruik foto's waarvoor je toestemming hebt en vermeld de juiste prijs, conditie en eventuele gebreken.</p>
       <p>Fraude, spam, misleiding, intimidatie, verboden artikelen en het delen van andermans privégegevens zijn niet toegestaan. We controleren advertentietekst automatisch op signalen van misbruik. Beheerders kunnen advertenties verbergen.</p>
-      <p>BaiSeri brengt kopers en verkopers in contact. Jullie regelen zelf betaling, controle en overdracht. Een geaccepteerd bod of bevestigde e-mail is geen betalingsbewijs of identiteitsbewijs.</p>
+      <p>SukuFeni brengt kopers en verkopers in contact. Jullie regelen zelf betaling, controle en overdracht. Een geaccepteerd bod of bevestigde e-mail is geen betalingsbewijs of identiteitsbewijs.</p>
       <p>Gebruik Meld advertentie bij een verdachte aanbieding. Blokkeer ongewenst contact in het gesprek. Controleer het artikel en de betaling vóór overdracht en spreek af op een veilige plek.</p>
     </details>
   </div>;

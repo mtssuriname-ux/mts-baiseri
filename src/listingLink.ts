@@ -1,5 +1,5 @@
-export const baiSeriUrl = 'https://mts-baiseri.vercel.app/';
+export const marketplaceUrl = 'https://mts-baiseri.vercel.app/';
 
 export function listingLink(id: string) {
-  return baiSeriUrl + '?listing=' + encodeURIComponent(id);
+  return marketplaceUrl + '?listing=' + encodeURIComponent(id);
 }

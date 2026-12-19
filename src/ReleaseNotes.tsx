@@ -87,7 +87,7 @@ export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
 
   return <>
     <button type="button" className="top-version" ref={trigger}
-      aria-label={`Wat is nieuw in BaiSeri${unread ? ' · nieuwe versie' : ''}`} aria-haspopup="dialog"
+      aria-label={`Wat is nieuw in SukuFeni${unread ? ' · nieuwe versie' : ''}`} aria-haspopup="dialog"
       onClick={() => { setDisplayed(release); dialog.current?.showModal(); }}>
       <BellRing size={19} aria-hidden />
       {unread && <span className="top-version-dot" aria-hidden="true" />}
@@ -99,7 +99,7 @@ export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
         <p id={summary}>Versie {displayed.version}</p>
         <button className="release-close" type="button" aria-label="Sluit Wat is nieuw" onClick={() => dialog.current?.close()}><X size={21} aria-hidden /></button>
       </header>
-      <h2 id={heading}>Wat is nieuw in BaiSeri?</h2>
+      <h2 id={heading}>Wat is nieuw in SukuFeni?</h2>
       {newer && <p>{native ? 'Deze Android-installatie gebruikt versie ' : 'Je gebruikt nu versie '}{appRelease.version}.</p>}
       <ul>{displayed.changes.map(change => <li key={change}>{change}</li>)}</ul>
       <footer>

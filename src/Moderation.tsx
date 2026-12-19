@@ -1,6 +1,6 @@
 import { ReportQueue } from './UserReport';
 import { SlotRequests } from './Slots';
-import { say } from './Seri';
+import { say } from './Feni';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 

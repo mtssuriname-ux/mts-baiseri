@@ -10,9 +10,9 @@ import { UserReport } from './UserReport';
 import { CloseAccount, Policies, Recovery } from './AccountTools';
 import { Verification } from './Verification';
 import { SellerSlots } from './Slots';
-import { Guide, SeriIntro } from './Guide';
+import { Guide, FeniIntro } from './Guide';
 import { phone,android,AndroidAlerts } from './PhoneAlerts';
-import { Seri, say } from './Seri';
+import { Feni, say } from './Feni';
 import { setCarouselPivot, useScreenGesture } from './useScreenGesture';
 import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
@@ -107,7 +107,7 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
       <div className="owner-menu-panel owner-menu-account">
         <p className="owner-login-email"><strong>E-mailadres voor inloggen</strong><br />{email}</p>
         <Verification email={email} />
-        <button className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
+        <button className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Feni</button>
         <Policies />
         <CloseAccount id={id} />
         <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> Uitloggen</button>
@@ -844,7 +844,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           </select></label>}
           <label>Collectie<select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
             <option value="recent">Nieuw binnen</option>
-            <option value="popular">Populair op BaiSeri</option>
+            <option value="popular">Populair op SukuFeni</option>
             <option value="deals">Onder SRD 500</option>
             {userId && <option value="personal">Voor jou</option>}
           </select></label>
@@ -1103,7 +1103,7 @@ function App() {
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
     <header className={compactMarketplace ? "top market-compact" : "top"}><div className="brand">
-      <button type="button" onClick={() => go('home')} aria-label="BaiSeri home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> BaiSeri</button>
+      <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
       <div className="top-actions">
       <ReleaseNotes allowAutoOpen={loaded && page === 'home' && !homeListing && !authDialog && !pushView} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
@@ -1132,7 +1132,7 @@ function App() {
       <div hidden={!!publicUsername} className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
-          <h1>{profile?.username ? `Hoi, ${profile.username}! 👋` : 'Welkom op BaiSeri'}</h1>
+          <h1>{profile?.username ? `Hoi, ${profile.username}! 👋` : 'Welkom op SukuFeni'}</h1>
           <p className="discovery-intro">Ontdek iets leuks of verdien wat extra.</p>
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
@@ -1237,8 +1237,8 @@ function App() {
         </>}
       </div>
     </main>
-    {user && <SeriIntro key={user.id} owner={user.id}/>}
-    <Seri onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
+    {user && <FeniIntro key={user.id} owner={user.id}/>}
+    <Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={openAlerts} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>

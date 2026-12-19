@@ -1,4 +1,4 @@
-import { say } from './Seri';
+import { say } from './Feni';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 

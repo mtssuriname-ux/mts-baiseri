@@ -45,7 +45,7 @@ export function MarketplaceStats() {
     <span><strong>Beschikbare advertenties</strong> {formatCount.format(counts.availableListings)}</span>
   </>;
 
-  return <section className="market-stats" aria-label="BaiSeri in cijfers">
+  return <section className="market-stats" aria-label="SukuFeni in cijfers">
     <div className="market-stats-inner" data-paused={paused}>
       <div className="market-stats-window" tabIndex={0} role="group" aria-label="Marktplaatsstatistieken">
         <div className="market-stats-track">

@@ -23,7 +23,7 @@ export function MarketplaceTabs({ value, onChange, directory = false }: {
 
 export function AccountType({ business, onChange }: { business: boolean; onChange: (value: boolean) => void }) {
   return <div className="market-account-type">
-    <strong>Hoe gebruik je BaiSeri?</strong>
+    <strong>Hoe gebruik je SukuFeni?</strong>
     <div className="market-tabs" role="group" aria-label="Accounttype">
       <button type="button" aria-pressed={!business} onClick={() => onChange(false)}>Particulier</button>
       <button type="button" aria-pressed={business} onClick={() => onChange(true)}>Ondernemer / professional</button>
@@ -49,7 +49,7 @@ export function BusinessFields({ value, onChange, confirmed, onConfirm }: {
     <label><span>Website <small>optioneel</small></span><input inputMode="url" autoComplete="url" maxLength={300}
       placeholder="https://…" value={value.website} onChange={e => onChange({ ...value, website: e.target.value })} /></label>
     <label className="checkbox market-confirm"><input type="checkbox" required checked={confirmed} onChange={e => onConfirm(e.target.checked)} />
-      Ik ga akkoord dat BaiSeri deze bedrijfsgegevens openbaar toont.
+      Ik ga akkoord dat SukuFeni deze bedrijfsgegevens openbaar toont.
     </label>
   </>;
 }
@@ -156,7 +156,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   async function share() {
     setShareStatus('');
     try {
-      if (navigator.share) await navigator.share({ title: name + ' op BaiSeri', url: shareUrl });
+      if (navigator.share) await navigator.share({ title: name + ' op SukuFeni', url: shareUrl });
       else { await navigator.clipboard.writeText(shareUrl); setShareStatus('Profiellink gekopieerd.'); }
     } catch (error) {
       if (!(error instanceof Error && error.name === 'AbortError')) setShowLink(true);

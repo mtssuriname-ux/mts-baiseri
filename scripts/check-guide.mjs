@@ -6,7 +6,7 @@ const pages = [...app.match(/^type Page = (.*);$/m)[1].matchAll(/'([^']+)'/g)].m
 const tabs = [...app.match(/const alertTabs = \[([\s\S]*?)\]/)[1].matchAll(/id: '([^']+)'/g)].map(m => m[1]);
 assert(pages.length && tabs.length);
 const ids = new Set();
-for (const block of read('SERI.md').split(/^## /m).slice(1)) {
+for (const block of read('FENI.md').split(/^## /m).slice(1)) {
   const [heading, ...steps] = block.trim().split(/\r?\n/);
   const id = heading.match(/^(.+) <!-- ([\w-]+) -->$/)?.[2];
   assert(id && !ids.has(id), 'Invalid or duplicate heading: ' + heading);
@@ -16,7 +16,7 @@ for (const block of read('SERI.md').split(/^## /m).slice(1)) {
 for (const id of [...pages.filter(p => p !== 'notifications'), ...tabs,
   'login','register','recovery','close-account','filters','listing','example','manage','delete','seller','photo',
   'deal','review','user-report','report','details','publish','edit','offer','chat','app-release','admin-user','public-profile','profile-appearance','profile-crop','profile-management']) {
-  assert(ids.has(id), 'Missing Seri guide for ' + id);
+  assert(ids.has(id), 'Missing Feni guide for ' + id);
 }
-console.log(ids.size + ' Seri topics verified');
-assert(app.includes('<SeriIntro') && read('SERI.md').includes('Maak kennis met Seri'));
+console.log(ids.size + ' Feni topics verified');
+assert(app.includes('<FeniIntro') && read('FENI.md').includes('Maak kennis met Feni'));

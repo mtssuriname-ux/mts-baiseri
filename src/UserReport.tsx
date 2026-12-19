@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {call,errorText,post} from './client';
-import {say} from './Seri';
+import {say} from './Feni';
 
 export function UserReport({thread,listing}:{thread?:string;listing?:string}) {
   const [open,setOpen]=useState(false);

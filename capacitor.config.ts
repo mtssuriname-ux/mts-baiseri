@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.mtssuriname.baiseri',
-  appName: 'BaiSeri',
+  appName: 'SukuFeni',
   webDir: 'dist',
   server: {
     hostname: 'mts-baiseri.vercel.app',

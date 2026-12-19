@@ -1,8 +1,8 @@
-# BaiSeri project handoff
+# SukuFeni project handoff
 
 ## Current application snapshot
 
-BaiSeri is MTS's Dutch-language marketplace for Suriname. Users can publish local listings, browse by category and district, save buyer requests, offer matching items, and message or make offers. Prices use SRD.
+SukuFeni is MTS's Dutch-language marketplace for Suriname. Users can publish local listings, browse by category and district, save buyer requests, offer matching items, and message or make offers. Prices use SRD.
 
 - Repository [mtssuriname-ux/mts-baiseri](https://github.com/mtssuriname-ux/mts-baiseri), production branch `main`.
 - Production [baiseri.mtswebapps.com](https://baiseri.mtswebapps.com/), with the existing `https://mts-baiseri.vercel.app` alias.
@@ -20,7 +20,7 @@ BaiSeri is MTS's Dutch-language marketplace for Suriname. Users can publish loca
 | Photo scan | `src/PhotoScan.tsx`, `src/photoRecognition.ts`, `src/photo-market.ts` |
 | Identity, account and admin | `server/auth.ts`, `server/profile.ts`, `server/usernames.ts`, `server/admin-dashboard.ts`, `src/AccountDashboards.tsx` |
 | Sharing, notifications and offline | `api/share.ts`, `middleware.ts`, `src/listingLink.ts`, `server/alerts.ts`, `server/push.ts`, `public/push-worker.js` |
-| Help and release notes | `AGENTS.md`, `SERI.md`, `src/Guide.tsx`, `src/appRelease.ts` |
+| Help and release notes | `AGENTS.md`, `FENI.md`, `src/Guide.tsx`, `src/appRelease.ts` |
 
 PostgreSQL is the source of truth. Core records include `public.listings`, `public.search_requests`, `public.search_match_notifications`, conversations and messages, profiles, public usernames, seller capacity and admin roles. Auctions and checkout are outside current scope. Use numbered migrations and inspect actual schema before changing it. Migration 024 (admin), 025 (public usernames) and 026 (search aliases) were applied and their key database objects were confirmed. Migration 026 also changes the existing listing-to-buyer-request matching function.
 
@@ -37,7 +37,7 @@ PostgreSQL is the source of truth. Core records include `public.listings`, `publ
 
 Verify GitHub `main`, relevant PRs, working tree and Vercel production before editing. The previous scratch source was an archive-based working copy. Connect to the actual repository in a new chat, and preserve any unrelated local work. Use the deployed web app and the real database objects for targeted smoke tests. Keep production records and the verified admin account intact. Use fixtures or rollback-scoped database verification for writes where practical.
 
-Keep the Dutch, mobile-first UI compact and readable. Preserve the four main tabs and existing flows. Follow the repo's `AGENTS.md` and update the Dutch Seri guide for user-facing changes. Use `npm ci` and `npm run build`. Keep the public release label numeric. Recent work used feature branches and pull requests, then verified the production deployment.
+Keep the Dutch, mobile-first UI compact and readable. Preserve the four main tabs and existing flows. Follow the repo's `AGENTS.md` and update the Dutch Feni guide for user-facing changes. Use `npm ci` and `npm run build`. Keep the public release label numeric. Recent work used feature branches and pull requests, then verified the production deployment.
 
 Android bundles its web interface. For an Android release retain `com.mtssuriname.baiseri` and the existing signing certificate, increment versionCode, sync Capacitor assets, and verify the signed APK. The 0.9.17 APK reused the existing native shell with refreshed web assets and a verified signing identity. A physical install was not tested. The APK is in the owner's ChatGPT Library. The next verification priorities are an in-place Android update, actual camera scan, both swipe directions on a phone, and a signed-in marketplace flow with authorized test accounts. Further development should follow the next user request.
 

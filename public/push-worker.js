@@ -2,7 +2,7 @@ self.addEventListener('push', event => {
   let data = {};
   try { data = event.data?.json() ?? {}; } catch {}
   const view = data.target === 'chats' ? 'chats' : data.target === 'opportunities' ? 'opportunities' : 'notifications';
-  event.waitUntil(self.registration.showNotification('BaiSeri', {
+  event.waitUntil(self.registration.showNotification('SukuFeni', {
     body: typeof data.body === 'string' ? data.body : 'Je hebt een nieuwe melding.',
     icon: '/icons/baiseri-192.png',
     tag: typeof data.tag === 'string' ? data.tag : 'baiseri',
