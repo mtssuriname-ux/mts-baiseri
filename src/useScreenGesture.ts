@@ -1,11 +1,14 @@
 import { useRef, type MouseEvent, type TouchEvent } from 'react';
 
 export function setCarouselPivot(slide: HTMLElement) {
-  const bar = document.querySelector('.bottom');
-  const bottom = Math.min(window.innerHeight, bar?.getBoundingClientRect().top ?? window.innerHeight);
-  const top = (slide.parentElement ?? slide).getBoundingClientRect().top;
-  slide.style.setProperty('--listing-pivot', `${bottom - top}px`);
-  return bottom;
+  const photo = slide.querySelector<HTMLElement>('.listing-image');
+  if (!photo) return;
+  let center = photo.offsetHeight / 2;
+  // Layout offsets stay stable while the slide is already turning.
+  for (let element: HTMLElement | null = photo; element && element !== slide; element = element.offsetParent as HTMLElement | null) {
+    center += element.offsetTop;
+  }
+  slide.style.setProperty('--listing-pivot', `${center}px`);
 }
 
 export function useScreenGesture({ refresh, swipe }: {
@@ -41,10 +44,10 @@ export function useScreenGesture({ refresh, swipe }: {
             canSwipe.current = false;
             return;
           }
-          swipeLever.current = Math.max(160, setCarouselPivot(slide) - origin.y);
+          setCarouselPivot(slide);
+          swipeLever.current = Math.max(160, slide.clientWidth / 2);
           element!.setAttribute('data-dragging', '');
         }
-        // A clockwise turn about the bottom pivot moves the card to the right.
         const angle = Math.max(-22, Math.min(22, Math.atan2(x, swipeLever.current) * 180 / Math.PI));
         element!.style.setProperty('--listing-tilt', `${angle}deg`);
         if (event.cancelable) event.preventDefault();

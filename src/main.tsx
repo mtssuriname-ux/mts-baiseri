@@ -643,11 +643,11 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       }
       if (slide.hasAttribute('data-direction')) return;
       const transform = getComputedStyle(slide).transform;
-      if (transform === 'none' || new DOMMatrixReadOnly(transform).isIdentity) setCarouselPivot(slide);
+      setCarouselPivot(slide);
       slide.dataset.exiting = '';
       const exit = slide.animate([
         { transform, opacity: 1 },
-        { transform: `rotate(${-nextDirection * 28}deg)`, opacity: 0 },
+        { transform: `perspective(var(--listing-perspective)) rotateY(${-nextDirection * 42}deg)`, opacity: 0 },
       ], { duration: 160, easing: 'cubic-bezier(.25, .55, .5, 1)', fill: 'forwards' });
       carouselExit.current = exit;
       void exit.finished.then(() => {
