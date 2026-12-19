@@ -1,3 +1,4 @@
+import { serviceArtwork } from './serviceArtwork';
 import { listingPrice } from './marketplace';
 import { useEffect, useState } from 'react';
 import { ArrowRight, CarFront, Clock3, Flame, Heart, House, MapPin, Package, Shirt, Smartphone, Sparkles, Wallet } from 'lucide-react';
@@ -12,7 +13,7 @@ export const categoryShortcuts = [
 ];
 
 export function listingPhoto(item: Listing) {
-  if (item.has_photo === false) return '/icons/service-placeholder.svg';
+  if (item.category === 'Diensten' && item.has_photo === false) return serviceArtwork(item.subcategory);
   return item.test ? `/test-photos/${item.photo_key}.webp` : endpoint('photo', { id: item.id });
 }
 

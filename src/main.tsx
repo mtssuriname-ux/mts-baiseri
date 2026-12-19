@@ -18,7 +18,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Ellipsis, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Ellipsis, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -250,14 +250,14 @@ function ListingActions({ listing, onEdit, onChange }: {
     <p>Status · {listingStatusLabels[listing.status]}</p>
     <div className="listing-manage-row">
       {listing.deal_state ? <strong>{listing.deal_state==='confirmed'?'✓ Deal bevestigd':'Wacht op de koper'}</strong> :
-        <button className="primary" disabled={busy} onClick={onEdit}>Advertentie bewerken</button>}
+        <button className="primary" disabled={busy} onClick={onEdit}><Pencil aria-hidden /> Advertentie bewerken</button>}
       <button type="button" className="listing-trash" aria-label="Advertentie verwijderen" title="Advertentie verwijderen"
         disabled={busy} onClick={() => { setError(''); setConfirm(true); }}><Trash2 aria-hidden /></button>
     </div>
     {!listing.deal_state && <button className="secondary" disabled={busy} onClick={() => void change(listing.status === 'active' ? 'paused' : 'active')}>
-      {listing.status === 'active' ? 'Pauzeren' : 'Opnieuw activeren'}
+      {listing.status === 'active' ? <><Pause aria-hidden /> Pauzeren</> : <><Play aria-hidden /> Opnieuw activeren</>}
     </button>}
-    {!listing.demo && listing.status !== 'sold' && <button className="secondary" disabled={busy} onClick={() => void change('sold')}>Markeer als verkocht</button>}
+    {!listing.demo && listing.status !== 'sold' && <button className="secondary" disabled={busy} onClick={() => void change('sold')}><Tag aria-hidden /> Markeer als verkocht</button>}
     {listing.deal_state==='pending' && <small>Open het gesprek om de aanvraag in te trekken. Verwijderen stopt de bevestiging.</small>}
     {!listing.demo && !listing.deal_state && <small>Voor een bevestigde verkoop kies je Verkoop afronden in het gesprek met de koper.</small>}
     {!confirm && busy && <p role="status">Even wachten…</p>}
@@ -392,7 +392,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
   </button> : null;
 
   return <>
-    <ListingPhoto src={listingPhoto(listing)} title={title} carousel={carousel} favorite={favorite} />
+    <ListingPhoto src={listingPhoto(listing)} title={title} carousel={carousel} favorite={favorite} illustration={listing.category === 'Diensten' && listing.has_photo === false} />
     <div className="listing-summary">
       {(listing.demo || listing.test) && <p className="fixture-label">{listing.demo ? 'Voorbeeldadvertentie · Niet te koop' : 'Testadvertentie · Alleen voor jouw account'}</p>}
       <h1 tabIndex={-1} ref={headingRef}>{title}</h1>

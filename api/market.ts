@@ -1,3 +1,4 @@
+import { serviceArtwork } from '../src/serviceArtwork.js';
 import { profileAppearance, profilePhoto } from '../server/profile-appearance.js';
 import { businessDirectory, publicProfile } from '../server/business-profiles.js';
 import { photoMarket } from '../server/photo-market.js';
@@ -292,15 +293,15 @@ export default {
       if (action === 'photo') {
         const id = url.searchParams.get('id') ?? '';
         if (!uuid.test(id)) return fail('Foto niet gevonden.', 404);
-        const [row] = await sql`SELECT photo_path FROM public.listings WHERE id = ${id} AND status = 'active'`;
+        const [row] = await sql`SELECT photo_path, category, subcategory FROM public.listings WHERE id = ${id} AND status = 'active'`;
         const user = row ? null : await currentUser(request);
         const [privatePhoto] = user ? await sql`
-          SELECT photo_path FROM public.listings WHERE id = ${id} AND owner_id = ${user.id} AND status <> 'removed'
+          SELECT photo_path, category, subcategory FROM public.listings WHERE id = ${id} AND owner_id = ${user.id} AND status <> 'removed'
         ` : [];
         const photo = row ?? privatePhoto;
         if (!photo) return fail('Foto niet gevonden.', 404);
-        if (photo.photo_path.startsWith('service-no-photo/')) return new Response(null, { status: 307,
-          headers: { location: '/icons/service-placeholder.svg', 'cache-control': 'no-store' },
+        if (photo.category === 'Diensten' && photo.photo_path.startsWith('service-no-photo/')) return new Response(null, { status: 307,
+          headers: { location: serviceArtwork(photo.subcategory), 'cache-control': 'no-store' },
         });
         const key = examplePhoto(photo.photo_path);
         if (key) return new Response(null, {
