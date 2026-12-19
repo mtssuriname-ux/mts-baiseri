@@ -6,10 +6,7 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: [
-    'Scan een foto om vergelijkbare vraagprijzen en actieve zoekvragen op BaiSeri te vinden.',
-    'Gebruik dezelfde foto om je artikel aan te bieden bij een passende zoekvraag.',
-  ],
+  changes: ['Foto scannen staat voortaan onder de zoekbalk bij Zoeken.'],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;
