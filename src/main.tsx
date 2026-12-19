@@ -648,7 +648,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       const exit = slide.animate([
         { transform, opacity: 1 },
         { transform: `rotate(${-nextDirection * 28}deg)`, opacity: 0 },
-      ], { duration: 120, easing: 'cubic-bezier(.25, .55, .5, 1)', fill: 'forwards' });
+      ], { duration: 160, easing: 'cubic-bezier(.25, .55, .5, 1)', fill: 'forwards' });
       carouselExit.current = exit;
       void exit.finished.then(() => {
         // Keep the finished frame in place until React replaces the slide.

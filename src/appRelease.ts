@@ -6,7 +6,7 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['Advertenties draaien vloeiender door bij het vegen en bladeren met de pijlen.'],
+  changes: ['Advertenties draaien 25% langzamer nadat je een veeg loslaat of op een pijl tikt.'],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;
