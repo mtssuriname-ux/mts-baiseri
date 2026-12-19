@@ -55,7 +55,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 
 ## Verkopen · Begin met een foto <!-- sell -->
 1. Tik op Ik wil verkopen en kies Een product of Een dienst.
-2. Kies voor een product een scherpe foto en tik op Verder. Bij een dienst mag je de foto overslaan.
+2. Kies voor een product een scherpe foto en tik op Verder. Bij een dienst staat Foto toevoegen bovenaan. Zonder foto toont BaiSeri een illustratie van je dienstencategorie.
 3. Wil je later doorgaan? Kies Bewaar als concept. Open je concept weer via Ik wil verkopen.
 
 ## Verkopen · Naam en prijs <!-- details -->

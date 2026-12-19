@@ -1,5 +1,5 @@
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
-import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Share2, Wrench } from 'lucide-react';
+import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Share2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import type { Listing } from './catalog';
 import { Chat } from './Chat';
@@ -56,8 +56,7 @@ export function BusinessFields({ value, onChange, confirmed, onConfirm }: {
 
 export function ListingRow({ item, open, buttonRef }: { item: Listing; open?: () => void; buttonRef?: Ref<HTMLButtonElement> }) {
   const content = <>
-    {item.has_photo === false ? <span className="market-tile"><Wrench aria-hidden /></span>
-      : <img src={listingPhoto(item)} alt="" loading="lazy" />}
+    <img src={listingPhoto(item)} alt="" loading="lazy" />
     <span className="market-row-text"><strong>{item.title}</strong><small>{[
       item.category === 'Diensten' ? item.seller_name && (item.seller_name.startsWith('lid-') ? item.seller_name : '@' + item.seller_name) : null,
       item.district, item.category !== 'Diensten' && item.condition,

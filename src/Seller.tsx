@@ -1,3 +1,4 @@
+import { serviceArtwork } from './serviceArtwork';
 import { SellerSlots } from './Slots';
 import { say } from './Seri';
 import { Capacitor } from '@capacitor/core';
@@ -167,18 +168,32 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
 
   if (service) {
     const priceMode = (fields.price_mode || 'fixed') as PriceMode;
+    const existingPhoto = listing && listing.has_photo !== false ? endpoint('photo', { id }) : undefined;
+    const servicePhoto = photoUrl || existingPhoto;
+    const illustration = serviceArtwork(fields.subcategory ?? '');
     return <section className="market-seller" data-guide={listing ? 'edit' : servicePreview ? 'publish' : 'details'}>
       <h1>{listing ? 'Dienst bewerken' : servicePreview ? 'Voorbeeld van je dienst' : 'Je dienst toevoegen'}</h1>
       {!listing && !servicePreview && draftButtons}
       <form onSubmit={submit}>
         {servicePreview ? <div className="market-service-preview">
-          {photoUrl && <img src={photoUrl} alt="Foto van je dienst" />}
+          <img src={servicePhoto || illustration} alt={servicePhoto ? "Foto van je dienst" : "Illustratie van de dienstencategorie"} />
           <h2>{fields.title}</h2><strong>{listingPrice({ price: fields.price || null, price_mode: priceMode })}</strong>
           <p>{fields.subcategory} · {fields.district}</p><p className="listing-description">{fields.description}</p>
         </div> : <>
+          <div className="market-service-upload">
+            <img className="market-service-photo" src={servicePhoto || illustration} alt="" />
+            <div>
+              <label className="market-photo-add"><ImagePlus aria-hidden /> {servicePhoto ? 'Foto wijzigen' : 'Foto toevoegen'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => {
+                  const file = event.target.files?.[0]; event.target.value = ''; if (file) void choose(file);
+                }} />
+              </label>
+              <small>{servicePhoto ? 'Voorbeeld van je foto' : 'Optioneel. Zonder foto tonen we een illustratie van je categorie.'}</small>
+            </div>
+          </div>
           <label>Titel<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
-          <label>Categorie<select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
-            <Options choices={categories.Diensten} empty="Kies een categorie" /></select></label>
+          <label>Categorie<span className="market-service-category"><img src={illustration} alt="" /><select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
+            <Options choices={categories.Diensten} empty="Kies een categorie" /></select></span></label>
           <label>District<select required value={fields.district ?? ''} onChange={e => update('district', e.target.value)}>
             <Options choices={districts} empty="Kies een district" /></select></label>
           <label>Prijs<select value={priceMode} onChange={e => update('price_mode', e.target.value)}>
@@ -188,11 +203,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
             value={fields.price ?? ''} onChange={e => update('price', e.target.value)} /></label>}
           <label>Omschrijving<textarea required={!listing} rows={3} maxLength={1000}
             value={fields.description ?? ''} onChange={e => update('description', e.target.value)} /></label>
-          {photoUrl && <img className="market-service-photo" src={photoUrl} alt="Gekozen foto" />}
-          <label className="market-photo-add"><ImagePlus aria-hidden /> {photo || listing?.has_photo ? 'Foto wijzigen' : 'Foto toevoegen'}
-            <small>optioneel</small><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => {
-              const file = e.target.files?.[0]; e.target.value = ''; if (file) void choose(file);
-            }} /></label>
+
         </>}
         {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod bij Passende advertenties zien.</p>}
         {error && <p className="error" role="alert">{error}</p>}

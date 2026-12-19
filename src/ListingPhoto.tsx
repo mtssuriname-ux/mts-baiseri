@@ -5,8 +5,8 @@ import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus, X } from 'lucide-rea
 type Carousel = { index: number; total: number; move: (direction: -1 | 1) => void };
 const levels = [1, 1.5, 2, 3];
 
-export function ListingPhoto({ src, title, carousel, favorite }: {
-  src: string; title: string; carousel?: Carousel; favorite?: ReactNode;
+export function ListingPhoto({ src, title, carousel, favorite, illustration }: {
+  src: string; title: string; carousel?: Carousel; favorite?: ReactNode; illustration?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
@@ -24,14 +24,14 @@ export function ListingPhoto({ src, title, carousel, favorite }: {
 
   return <div className="listing-media">
     <div className="listing-hero">
-      <button ref={opener} className="listing-photo-open" type="button" aria-label="Foto vergroten"
+      {illustration ? <img className="listing-image" src={src} alt="Illustratie van de dienstencategorie" draggable={false} /> : <button ref={opener} className="listing-photo-open" type="button" aria-label="Foto vergroten"
         onClick={() => {
           setLevel(0);
           dialog.current?.showModal();
         }}>
         <img className="listing-image" src={src} alt={title} draggable={false} />
         <span className="photo-expand" aria-hidden><Maximize2 /></span>
-      </button>
+      </button>}
       {favorite}
     </div>
     {carousel && <div className="listing-carousel-nav" aria-label="Bladeren door zoekresultaten">
@@ -41,7 +41,7 @@ export function ListingPhoto({ src, title, carousel, favorite }: {
       <button className="secondary" type="button" aria-label="Volgende advertentie" disabled={carousel.index + 1 === carousel.total}
         onClick={() => carousel.move(1)}><ChevronRight aria-hidden /></button>
     </div>}
-    <dialog ref={dialog} className="listing-photo-dialog" aria-label={`Foto van ${title}`}
+    {!illustration && <dialog ref={dialog} className="listing-photo-dialog" aria-label={`Foto van ${title}`}
       onClose={() => opener.current?.focus()}>
       <div className="photo-viewer-controls">
         <Guide screen="photo"/>
@@ -53,6 +53,6 @@ export function ListingPhoto({ src, title, carousel, favorite }: {
       <div ref={scroll} className="photo-viewer-scroll" tabIndex={0} aria-label="Vergrote foto">
         <div style={{ width: `${scale * 100}%`, height: `${scale * 100}%` }}><img src={src} alt={title} loading="lazy" /></div>
       </div>
-    </dialog>
+    </dialog>}
   </div>;
 }
