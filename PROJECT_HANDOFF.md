@@ -1,3 +1,50 @@
+# BaiSeri project handoff
+
+## Current application snapshot
+
+BaiSeri is MTS's Dutch-language marketplace for Suriname. Users can publish local listings, browse by category and district, save buyer requests, offer matching items, and message or make offers. Prices use SRD.
+
+- Repository [mtssuriname-ux/mts-baiseri](https://github.com/mtssuriname-ux/mts-baiseri), production branch `main`.
+- Production [baiseri.mtswebapps.com](https://baiseri.mtswebapps.com/), with the existing `https://mts-baiseri.vercel.app` alias.
+- Last verified application release `0.9.17-beta.1`, public version `0.9.17`, Android versionCode `32`. Application commit `33871bd701c0f63d7d87c267067c002532bb7702` from PR #38. Vercel deployment `dpl_2etwqZ7gYjhZVGA34deXgChSSJ2e` was READY on the same commit on 18 December 2026 (Paramaribo). Recheck for newer commits and deployments.
+- Vercel project `prj_85oPjvVfxrdzY9Z87AxEpV3WKBZN`. Neon project `lively-leaf-37072639`, main branch `br-bold-rain-bbb9yhd8`, database `neondb`. Private listing photos are in Vercel Blob.
+- React and TypeScript with Vite and npm, Vercel Node.js functions, Neon PostgreSQL and Neon Auth, and Capacitor for Android. Web Push and Firebase Cloud Messaging are implemented.
+- Server variable names include `DATABASE_URL`, `NEON_AUTH_URL`, `BLOB_READ_WRITE_TOKEN`, `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY`, `CRON_SECRET` and `FCM_SERVICE_ACCOUNT_JSON`. Android signing uses `BAISERI_ANDROID_KEYSTORE` and `BAISERI_ANDROID_STORE_PASSWORD`. Look up scope and availability in the environment. Never disclose the values.
+
+## Where to work
+
+| Area | Main files |
+|---|---|
+| App navigation, account and listing flows | `src/main.tsx`, `src/Seller.tsx`, `src/ListingPhoto.tsx`, `src/useScreenGesture.ts` |
+| Search and listing matching | `server/discovery.ts`, `server/photo-market.ts`, `api/market.ts`, `migrations/026_market_search_terms.sql` |
+| Photo scan | `src/PhotoScan.tsx`, `src/photoRecognition.ts`, `src/photo-market.ts` |
+| Identity, account and admin | `server/auth.ts`, `server/profile.ts`, `server/usernames.ts`, `server/admin-dashboard.ts`, `src/AccountDashboards.tsx` |
+| Sharing, notifications and offline | `api/share.ts`, `middleware.ts`, `src/listingLink.ts`, `server/alerts.ts`, `server/push.ts`, `public/push-worker.js` |
+| Help and release notes | `AGENTS.md`, `SERI.md`, `src/Guide.tsx`, `src/appRelease.ts` |
+
+PostgreSQL is the source of truth. Core records include `public.listings`, `public.search_requests`, `public.search_match_notifications`, conversations and messages, profiles, public usernames, seller capacity and admin roles. Auctions and checkout are outside current scope. Use numbered migrations and inspect actual schema before changing it. Migration 024 (admin), 025 (public usernames) and 026 (search aliases) were applied and their key database objects were confirmed. Migration 026 also changes the existing listing-to-buyer-request matching function.
+
+## Current behavior and verification
+
+- Search combines lexical tokens with curated aliases in PostgreSQL. This applies to **Zoeken**, photo comparisons and matching buyer requests. Live checks found **320GB SATA HDD** for **hard disk drive** and **320 GB harddisk**. Checks also verified exclusion for **500 GB** and **SSD**. Category/district filters remain part of search and matching. Vector embeddings and a separate search index are outside this release.
+- **Zoeken → Foto scannen** is the current entry point. Returning from the scan preserves the search term. MobileNet recognises supported products on-device. Users can correct the suggested term. Price indications use at least three comparable active asking prices in SRD and exclude examples. Publishing a qualifying offer carries the photo into **Passende advertenties**. Recognition and targeted matching were tested with fixtures. Real phone-camera testing remains open.
+- Listing carousel turns with finger travel. Both swipe directions were checked with simulated gestures. Physical Android swipe behavior still needs confirmation.
+- The account stores the official name privately. Public listings, chats and notifications use a username. Existing accounts get a generated pseudonym until they choose one. Owner/admin access remains server-authorized. The verified MTS owner account has **Profiel → Beheerdashboard**, with account lifecycle controls, extra listing capacity, metrics and per-user listings.
+- Existing share URLs include page metadata and a branded photo for an active listing. Guest access and social metadata were checked. Actual WhatsApp rendering on a device remains unverified.
+- Build and public homepage, release endpoint, guest session, listing search and photo comparison passed. No production data was created during this handoff. Full signed-in and push regressions were outside this smoke test.
+
+## Continue from here
+
+Verify GitHub `main`, relevant PRs, working tree and Vercel production before editing. The previous scratch source was an archive-based working copy. Connect to the actual repository in a new chat, and preserve any unrelated local work. Use the deployed web app and the real database objects for targeted smoke tests. Keep production records and the verified admin account intact. Use fixtures or rollback-scoped database verification for writes where practical.
+
+Keep the Dutch, mobile-first UI compact and readable. Preserve the four main tabs and existing flows. Follow the repo's `AGENTS.md` and update the Dutch Seri guide for user-facing changes. Use `npm ci` and `npm run build`. Keep the public release label numeric. Recent work used feature branches and pull requests, then verified the production deployment.
+
+Android bundles its web interface. For an Android release retain `com.mtssuriname.baiseri` and the existing signing certificate, increment versionCode, sync Capacitor assets, and verify the signed APK. The 0.9.17 APK reused the existing native shell with refreshed web assets and a verified signing identity. A physical install was not tested. The APK is in the owner's ChatGPT Library. The next verification priorities are an in-place Android update, actual camera scan, both swipe directions on a phone, and a signed-in marketplace flow with authorized test accounts. Further development should follow the next user request.
+
+---
+
+## Historical release notes
+
 # BaiSeri v0.1.0
 
 The December 5 product specification and design ZIP define later phases. This increment implements the Dutch home, four tabs, email accounts, photo-first publishing, local drafts, server-backed search and Mijn advertenties.
