@@ -9,7 +9,7 @@ import { listingLink } from './listingLink';
 import { businessWhatsAppNumber, listingPrice, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType } from './marketplace';
 
 const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
-const canonical = 'https://baiseri.mtswebapps.com';
+const canonical = 'https://www.sukufeni.com';
 
 export function MarketplaceTabs({ value, onChange, directory = false }: {
   value: SearchType; onChange: (value: SearchType) => void; directory?: boolean;
