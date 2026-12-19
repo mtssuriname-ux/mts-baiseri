@@ -1,0 +1,88 @@
+# BaiSeri v0.1.0
+
+The December 5 product specification and design ZIP define later phases. This increment implements the Dutch home, four tabs, email accounts, photo-first publishing, local drafts, server-backed search and Mijn advertenties.
+
+- GitHub: mtssuriname-ux/mts-baiseri, main.
+- Vercel: mts-baiseri, prj_85oPjvVfxrdzY9Z87AxEpV3WKBZN.
+- Neon: mts-baiseri-2, lively-leaf-37072639, main br-bold-rain-bbb9yhd8, neondb.
+- Photo storage: private Vercel Blob, mts-baiseri-photos.
+- Server-only variables: DATABASE_URL, NEON_AUTH_URL, BLOB_READ_WRITE_TOKEN.
+- Source: src/ (React and styles), api/market.ts (server), server/auth.ts (managed auth proxy), migrations/001_listings.sql (listing table and indexes).
+- Build: npm ci && npm run build. For integrated local development use the Vercel development runtime and an authorized auth origin.
+- The December 5 design ZIP takes priority for UI details. One local draft is available per account per browser, with a separate guest draft. Only the owner can access the account's Mijn advertenties view. Listings themselves are discoverable to visitors.
+- Editing, pausing, sold status, demand requests, matching, chat, offers, push and moderation are later increments.
+- This version is intended for project testing. Check Vercel plan eligibility and complete trust and safety workflows before commercial launch.
+
+Local TypeScript and production Vite build passed. The listing table and both indexes were applied to the new Neon project. The deployed application commit 615ee40a3028c32c053145a9dfa8adcedb89e145 passed the Vercel build (dpl_7CUakkehR4Wyobvx3VQPPDVZJbiQ). Test URL: https://mts-baiseri.vercel.app.
+
+Production HTTP checks passed for listing browse (200 with an empty inventory), guest session (200), anonymous publishing and account listing access (401), and invalid login (401). The home DOM rendered its four tabs. A WOT extension warning prevented interactive verification in the connected browser. Signed-in publishing, image round-trip, account isolation with two accounts, and small-screen and 200% text behavior remain to be verified. No sample listings were inserted.
+
+## v0.2.0-beta.1 · Seller management
+
+Apply `migrations/002_listing_status.sql` before deploying this build. Existing listings default to active. From Profiel → Mijn advertenties, the owner can edit listing details, pause, mark sold, reactivate, and remove with confirmation. Removal hides the listing and its photo from the app while retaining the database record and stored photo. Editing retains the current photo. Non-active listings stay out of public search. Android bundles its interface, so older APKs need an updated build to display these controls.
+
+Phase 2 still includes photo replacement, optional listing details, and private saved listings and sellers.
+
+## v0.2.0 · Listings
+
+Apply `migrations/003_listing_details_and_saves.sql` before deploying. Existing listings begin with empty extra details. Edits can replace the photo and add up to 1,000 characters about the item. The initial photo-first publish form stays short. A replacement is committed only while the seller still owns the listing and the original photo has not changed.
+
+Search can filter by category and district. Buyers can save or unsave an active listing or its seller from listing details. Profiel → Opgeslagen shows the signed-in account's saves. Saved sellers are keyed by seller account internally and display active listings even if the original listing later becomes unavailable. Saved relationships are only accessible through the authenticated server API.
+
+The Android project bundles the web interface, so changes to the web deployment require a rebuilt APK to appear in Android. Keep the same signing key to upgrade an existing installation in place.
+
+## v0.3.0-beta.1 · Zoekvragen
+
+Apply `migrations/004_search_requests.sql` before deployment. An explicit click on **Laat het me weten** after an empty text search creates a 30-day request with the submitted category and district. Sign-in keeps the search in place and the buyer confirms the save after signing in. Broadening the search keeps the original saved scope. Duplicate open requests return the same row without extending its expiry.
+
+**Profiel → Mijn zoekvragen** displays active, expired, fulfilled and cancelled requests. The owner can close a request, mark it found, or reactivate an expired request for another 30 days. This increment has no matching, notification delivery, or seller opportunity feed.
+
+## v0.3.0-beta.2 · Eén zoekvraag en passende advertenties
+
+Apply `migrations/005_search_matches.sql` transactionally before deploying. Open requests are unique by owner and normalized query across district and category. Existing duplicates are linked to the retained request and hidden from the buyer view, with preference for an active request and then the most specific scope. Re-saving preserves the retained filters and expiry.
+
+A listing matches when all search tokens appear in its searchable text and the request's category and district allow it. Listing publication, relevant changes and request creation or renewal persist matching notifications, with one row per request and listing. **Meldingen → Voor jou** shows current matches, marks a notice read when opened and links to the listing. The feed is account-private. Phone push, seller opportunities and fuzzy matching are outside this increment.
+
+## v0.4.0-beta.1 · Verkoopkansen en webapp-icoon
+
+Apply migration 006 before deploying. The feed shows active buyer requests without buyer identifiers. Sellers can filter by category, skip and restore requests, or open the photo-first seller flow with the request title and filters prefilled. Buyer notifications still depend on publishing a qualifying listing. The manifest and favicon use the BaiSeri green and gold tags. Installed web apps may retain their old icon until the browser refreshes app metadata or the app is reinstalled. Phone push is pending.
+
+## v0.4.0-beta.2 · Profiel en pushmeldingen
+
+Apply migration 007 and configure PUSH_PUBLIC_KEY, PUSH_PRIVATE_KEY and CRON_SECRET as production variables before deploying. Keep the VAPID key pair stable across releases. Profile display name and district are private marketplace settings. The account email remains managed by Neon Auth.
+
+Phone delivery uses Web Push through the web app, with explicit consent and device-specific preferences. The UI offers buyer matches, seller opportunities by category, and a test notification. The service worker only handles push and click navigation. Immediate sends drain a bounded queue after marketplace actions. The daily Vercel cron retries queued work and prunes old records. The native Android package does not ship native push in this release.
+
+### Discovery · v0.8.0-beta.1
+
+Apply migration 010 before enabling the account-only test catalogue. Discovery ranks popular listings by favorites from the last 30 days and uses saved listing categories for recommendations. Fixtures live in `public.discovery_test_listings`. The API filters them by the signed-in account, and the public listing, chat, push and seller workflows continue to use the marketplace tables.
+
+Use `node scripts/discovery-fixtures.mjs seed <account-uuid>` with the environment-specific `DATABASE_URL` after verifying the account. **Ontdek → Testadvertenties bekijken** appears for an account with test rows. The `clear` operation removes only this seed batch for the specified account. The seed uses 16 generated sample photos shared across the 1,000 listings.
+
+The Android release uses `com.mtssuriname.baiseri`, version code 5, and the web package version as its Android version name. This starts a new install line because the earlier beta signing key is unavailable. Subsequent releases must keep the same app ID and certificate and increase the version code.
+
+Build the web assets, sync Capacitor, then run `./gradlew :app:assembleRelease -PbaiseriSignedRelease` in `android`. Supply the release PKCS#12 file and password as `BAISERI_ANDROID_KEYSTORE` and `BAISERI_ANDROID_STORE_PASSWORD`. Gradle checks the public SHA-256 signing fingerprint before using the keystore. Keep the keystore and passphrase in the owner's encrypted recovery backup and provision them as protected CI secrets when automating builds.
+
+## Link previews
+
+The homepage includes BaiSeri social metadata. Existing `/?listing=<id>` links include the title, price, description and a photo with the BaiSeri logo for active listings. The preview image endpoint checks listing visibility before reading the photo from private storage. The server change also applies to links shared by installed Android builds. This release uses the existing database schema and environment variables.
+
+## v0.9.10-beta.1 · Wat is nieuw en marktplaatscijfers
+
+De belknop bovenaan opent de nieuwste release-informatie. De app controleert bij het openen en daarna elke minuut op een hoger versienummer. De in-appmelding verschijnt op Home zolang die versie nog niet is gelezen. De webapp kan rechtstreeks vernieuwen. Bij een nieuwe release verhoog je de numerieke versie in package.json en package-lock.json en werk je de Nederlandse wijzigingen bij in src/appRelease.ts. Vermeld alleen wat gebruikers kunnen zien of doen.
+
+De gele balk toont het aantal geregistreerde accounts en het aantal actieve advertenties zonder voorbeelden. De bestaande database en publiek toegankelijke API leveren alleen de totalen. De Android-app gebruikt dezelfde API zodra de nieuwe interface in een ondertekende APK is gebundeld.
+
+## v0.9.12-beta.1 · Beheer en profiel
+
+Pas migratie 024 toe vóór de webdeploy. Die geeft het bestaande geverifieerde MTS-account de afzonderlijke BaiSeri-beheerrol. Het dashboard en de database controleren de rol. Blokkeren trekt sessies in, verwijderen volgt de bestaande opschoonprocedure, en extra advertentieplaatsen gebruiken de bestaande capaciteit. Beheeracties staan in market_admin_actions.
+
+Profiel toont recente advertenties, persoonlijke cijfers en nieuwe activiteit. De uitleg bij Verkoopkansen staat in de Seri-gids. De telling bij Profiel hergebruikt de bestaande meldingtelling.
+
+## v0.9.13-beta.1 · Openbare gebruikersnamen
+
+Pas migratie 025 toe vóór de webdeploy. De officiële accountnaam blijft in Neon Auth. De openbare weergave gebruikt market_public_names voor advertenties, gesprekken, meldingen en optionele naamsvermelding bij zoekvragen. Bestaande accounts hebben een automatisch pseudoniem totdat ze onder Profiel bewerken een gebruikersnaam kiezen. De naam in een oud opgeslagen advertentieoverzicht wordt verwijderd wanneer dat overzicht wordt gelezen.
+
+## v0.9.14-beta.1 · Foto scannen
+
+De fotoscan downloadt MobileNet pas bij gebruik en verwerkt het beeld op het apparaat. De server ontvangt alleen de gekozen zoekwoorden en categorie. De prijsindicatie gebruikt de middelste van minimaal drie vergelijkbare actuele vraagprijzen zonder voorbeeldadvertenties. Geselecteerde aanbiedingen gebruiken de bestaande publicatie- en matchmeldingen. De uitgekozen actieve zoekvraag wordt opnieuw gecontroleerd bij het plaatsen. Er is geen nieuwe databasemigratie of providersleutel nodig.

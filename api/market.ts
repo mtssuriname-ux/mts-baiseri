@@ -1,0 +1,355 @@
+import { photoMarket } from '../server/photo-market.js';
+import { adminDashboard, profileDashboard } from '../server/admin-dashboard.js';
+import { appRelease } from '../src/appRelease.js';
+import { reports } from '../server/reports.js';
+import { createHash } from 'node:crypto';
+import { accounts } from '../server/accounts.js';
+import { verification } from '../server/verification.js';
+import { capacity, full } from '../server/capacity.js';
+import { moderation } from '../server/moderation.js';
+import { recordListingView } from '../server/engagement.js';
+import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/listing-names.js';
+import { alerts } from '../server/alerts.js';
+import { chat } from '../server/chat.js';
+import { profile } from '../server/profile.js';
+import { flushPush, pushSettings } from '../server/push.js';
+import { neon } from '@neondatabase/serverless';
+import { del, get, put } from '@vercel/blob';
+import sharp from 'sharp';
+import { auth, currentUser } from '../server/auth.js';
+import { opportunities } from '../server/opportunities.js';
+import { notifications } from '../server/notifications.js';
+import { searchRequests } from '../server/search-requests.js';
+import { discovery } from '../server/discovery.js';
+import { saved } from '../server/saved.js';
+import { categories, conditions, districts, payments } from '../src/catalog.js';
+
+const maxPhotoBytes = 2_500_000;
+const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+const publicListingJson = (data: unknown) => Response.json(data, {
+  headers: { 'cache-control': 'no-store', 'x-baiseri-offline': 'public' },
+});
+const fail = (message: string, status: number) => json({ message }, status);
+const database = () => neon(process.env.DATABASE_URL!);
+
+const examplePhoto = (path: string) => /^example-photos\/([a-z]+)\/[a-f0-9-]+\.webp$/.exec(path)?.[1];
+
+async function saveListing(request: Request, editing: boolean) {
+  const user = await currentUser(request);
+  if (!user) return fail('Log in om je advertentie op te slaan.', 401);
+  if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) return fail('Ongeldig formulier.', 415);
+  const form = await request.formData();
+  const value = (key: string) => String(form.get(key) ?? '').trim();
+  const id = value('id');
+  const title = value('title');
+  const category = value('category');
+  const subcategory = value('subcategory');
+  const price = value('price').replace(',', '.');
+  const condition = category === 'Diensten' ? 'Niet van toepassing' : value('condition');
+  const district = value('district');
+  const payment = value('payment');
+  if (!uuid.test(id) || title.length < 2 || title.length > 100 || !Object.hasOwn(categories, category) ||
+    (categories[category].length ? !categories[category].includes(subcategory) : subcategory !== '') ||
+    !/^\d{1,9}(\.\d{1,2})?$/.test(price) || Number(price) <= 0 ||
+    (category !== 'Diensten' && !conditions.includes(condition)) || !districts.includes(district) || !payments.includes(payment)) {
+    return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
+  }
+  const ownerId = user.id;
+  const targetRequest = editing ? '' : value('targetRequest');
+  if (targetRequest && !uuid.test(targetRequest)) return fail('Zoekvraag niet gevonden.', 400);
+  const description = form.has('description') ? value('description').replace(/\r\n?/g, '\n') : null;
+  if (description && description.length > 1000) return fail('Gebruik maximaal 1000 tekens voor extra details.', 400);
+
+  const sql = database();
+  const [existing] = await sql`SELECT owner_id, photo_path, status FROM public.listings WHERE id = ${id}`;
+  if (editing && (existing?.owner_id !== user.id || existing.status === 'removed')) {
+    return fail('Advertentie niet gevonden.', 404);
+  }
+  if (!editing && existing) {
+    return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
+  }
+
+  const targetMatches = targetRequest ? sql`EXISTS (
+    SELECT FROM public.search_requests r
+    WHERE r.id=${targetRequest}::uuid AND public.safe_market_query(r.query)
+      AND NOT public.market_chat_blocked(r.owner_id,${ownerId})
+      AND public.matches_search_request(r,jsonb_populate_record(NULL::public.listings,${JSON.stringify({
+        owner_id: ownerId, title, category, subcategory, district, description, status:'active', is_example:false,
+      })}::jsonb))
+  )` : sql`true`;
+  const targetError = 'Dit aanbod past niet meer bij de zoekvraag. Controleer de titel, categorie en het district.';
+  if (targetRequest) {
+    const [match] = await sql`SELECT 1 WHERE ${targetMatches}`;
+    if (!match) return fail(targetError,409);
+  }
+  if (!editing) {
+    const [slots] = await sql`SELECT * FROM public.seller_slots(${user.id})`;
+    if (slots.used >= slots.capacity) return full();
+  }
+
+  let digest: string | null = null;
+  async function updateListing(photoPath: string | null) {
+    const [updated] = await sql`
+      UPDATE public.listings SET title = ${title}, category = ${category}, subcategory = ${subcategory},
+        price = ${price}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
+        district = ${district}, payment = ${payment}, description = COALESCE(${description}, description),
+        photo_digest = COALESCE(${digest}, photo_digest), photo_path = COALESCE(${photoPath}, photo_path)
+      WHERE id = ${id} AND owner_id = ${ownerId} AND status <> 'removed'
+        AND (${photoPath}::text IS NULL OR photo_path = ${existing?.photo_path ?? null})
+      RETURNING id
+    `;
+    return updated;
+  }
+
+  const photo = form.get('photo');
+  if (editing && photo === null) {
+    const updated = await updateListing(null);
+    return updated ? json(updated) : fail('Advertentie niet gevonden.', 404);
+  }
+  if (!(photo instanceof File) || !photo.size || photo.size > maxPhotoBytes ||
+    !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) {
+    return fail('Kies een JPG-, PNG- of WebP-foto van maximaal 2,5 MB.', 400);
+  }
+  let image: Buffer;
+  try {
+    const pipeline = sharp(Buffer.from(await photo.arrayBuffer()), { limitInputPixels: 16_000_000 });
+    const { format } = await pipeline.metadata();
+    if (!format || !['jpeg', 'png', 'webp'].includes(format)) throw new Error('Invalid image');
+    image = await pipeline.rotate().resize(1280, 1280, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+  } catch {
+    return fail('Deze foto kan niet worden geopend. Kies een andere foto.', 400);
+  }
+
+  digest = createHash('sha256').update(image).digest('hex');
+  const [duplicate]=await sql`SELECT 1 FROM public.listings WHERE owner_id=${user.id} AND id<>${id}
+    AND status='active' AND photo_digest=${digest} AND lower(btrim(title))=lower(${title})`;
+  if (duplicate) return fail('Deze foto en titel staan al online. Bewerk je bestaande advertentie.',409);
+  const blob = await put(`listings/${id}.webp`, image, { access: 'private', addRandomSuffix: true, contentType: 'image/webp' });
+  if (editing) {
+    // Keep both blobs if the database outcome is unknown. Either may still be referenced.
+    const updated = await updateListing(blob.pathname).catch(async error => {
+      if (error?.code==='23505' || error?.code==='PBA03') await del(blob.pathname).catch(()=>{});
+      throw error;
+    });
+    if (!updated) {
+      await del(blob.pathname).catch(() => console.error('Unused photo cleanup failed'));
+      return fail('Deze advertentie is intussen gewijzigd. Open ze opnieuw en probeer nog eens.', 409);
+    }
+    if (!examplePhoto(existing.photo_path)) {
+      await del(existing.photo_path).catch(() => console.error('Previous photo cleanup failed'));
+    }
+    return json(updated);
+  }
+  try {
+    const inserted = await sql`
+      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path, photo_digest, description)
+      SELECT ${id}::uuid, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${blob.pathname}, ${digest}, COALESCE(${description}::text, '')
+      WHERE ${targetMatches}
+      ON CONFLICT (id) DO NOTHING RETURNING id
+    `;
+    if (inserted.length) return json({ id }, 201);
+    await del(blob.pathname).catch(() => console.error('Duplicate photo cleanup failed'));
+    const [winner] = await sql`SELECT owner_id FROM public.listings WHERE id = ${id}`;
+    return winner?.owner_id === user.id ? json({ id }) : targetRequest ? fail(targetError,409) : fail('Advertentie niet gevonden.', 404);
+  } catch (error) {
+    // A failed response can follow a committed insert. Check the file reference before cleanup.
+    const [saved] = await sql`SELECT photo_path FROM public.listings WHERE id = ${id}`;
+    if (saved?.photo_path === blob.pathname) return json({ id });
+    await del(blob.pathname).catch(() => console.error('Photo cleanup failed'));
+    throw error;
+  }
+}
+
+async function changeStatus(request: Request) {
+  const user = await currentUser(request);
+  if (!user) return fail('Log in om je advertentie te beheren.', 401);
+  const body = await request.json().catch(() => null);
+  if (typeof body?.id !== 'string' || !uuid.test(body.id) ||
+    !['active', 'paused', 'sold', 'removed'].includes(body.status)) {
+    return fail('Ongeldige advertentie of status.', 400);
+  }
+  const sql = database();
+  const [updated] = await sql`
+    UPDATE public.listings SET status = ${body.status}
+    WHERE id = ${body.id} AND owner_id = ${user.id}
+      AND (status <> 'removed' OR ${body.status} = 'removed')
+      AND (NOT is_example OR ${body.status} <> 'sold')
+    RETURNING id, status
+  `;
+  return updated ? json(updated) : fail('Advertentie niet gevonden.', 404);
+}
+
+export default {
+  async fetch(request: Request) {
+    try {
+      const url = new URL(request.url);
+      if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return fail('Ongeldige aanvraag.', 403);
+      const action = url.searchParams.get('action');
+      if (action && ['forgot','reset-password','delete-account'].includes(action)) return await accounts(request,action,database());
+      if (action === 'verification') return await verification(request, database());
+      if (action === 'slots' || action === 'slot-requests') return await capacity(request, database(), action === 'slot-requests');
+      if (action && ['session', 'register', 'login', 'logout'].includes(action)) return await auth(request, action);
+      if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
+        const response = await saveListing(request, action === 'edit');
+        if (response.ok) flushPush(database());
+        return response;
+      }
+      if (request.method === 'POST' && action === 'listing-view') return await recordListingView(request, database());
+      if (request.method === 'POST' && action === 'report-listing') {
+        const user = await currentUser(request);
+        if (!user) return fail('Log in om een advertentie te melden.', 401);
+        const report = await request.json().catch(() => null);
+        if (typeof report?.id !== 'string' || !uuid.test(report.id) ||
+          !['fraude', 'verboden', 'misleidend', 'anders'].includes(report.reason) ||
+          typeof report.details !== 'string' || report.details.length > 500) return fail('Controleer je melding.', 400);
+        const [target] = await database()`
+          WITH target AS (
+            SELECT id FROM public.listings WHERE id = ${report.id} AND status = 'active'
+              AND NOT is_example AND owner_id <> ${user.id}
+          ), saved AS (
+            INSERT INTO public.listing_reports (listing_id, reporter_id, reason, details)
+            SELECT id, ${user.id}, ${report.reason}, ${report.details.trim()} FROM target
+            ON CONFLICT DO NOTHING
+          )
+          SELECT id FROM target
+        `;
+        return target ? json({ ok: true }) : fail('Advertentie niet beschikbaar.', 404);
+      }
+      if (action === 'user-reports') return await reports(request,database());
+      if (action === 'admin-dashboard') return await adminDashboard(request, url, database());
+      if (action === 'photo-market-check') return await photoMarket(request, url, database());
+      if (action === 'profile-dashboard') return await profileDashboard(request, database());
+      if (action === 'moderation') return await moderation(request, url, database());
+      if (action === 'alerts') return await alerts(request,database());
+      if (action === 'chat') {
+        const response=await chat(request,url,database());
+        if (response.ok && request.method==='POST') flushPush(database());
+        return response;
+      }
+      if (action === 'profile') return await profile(request, database());
+      if (action === 'push') return await pushSettings(request, database());
+      if (action === 'opportunities') return await opportunities(request, url, database());
+      if (action === 'notifications') {
+        const response = await notifications(request, database());
+        if (request.method === 'GET' && response.ok) flushPush(database());
+        return response;
+      }
+      if (action === 'search-requests') {
+        const response = await searchRequests(request, database());
+        if (request.method === 'POST' && response.ok) flushPush(database());
+        return response;
+      }
+      if (action === 'saved' || action === 'saved-state' || action === 'feed-state' || action === 'saved-seller') return await saved(request, url, action, database());
+      if (request.method === 'POST' && action === 'status') {
+        const response = await changeStatus(request);
+        if (response.ok) flushPush(database());
+        return response;
+      }
+      if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
+      if (action === 'app-release') return json(appRelease);
+      const sql = database();
+      if (action === 'marketplace-stats') {
+        const [counts] = await sql`
+          SELECT
+            (SELECT count(*)::int FROM neon_auth."user") AS "registeredUsers",
+            (SELECT count(*)::int FROM public.listings WHERE status = 'active' AND NOT is_example) AS "availableListings"
+        `;
+        return Response.json(counts, {
+          headers: {
+            'cache-control': 'public, max-age=0, must-revalidate',
+            'vercel-cdn-cache-control': 'public, s-maxage=60, stale-while-revalidate=120',
+          },
+        });
+      }
+      if (action === 'discovery' || action === 'discovery-test-access' || action === 'discovery-history' || action === 'mine-page') {
+        return await discovery(request, url, sql);
+      }
+      if (action === 'photo') {
+        const id = url.searchParams.get('id') ?? '';
+        if (!uuid.test(id)) return fail('Foto niet gevonden.', 404);
+        const [row] = await sql`SELECT photo_path FROM public.listings WHERE id = ${id} AND status = 'active'`;
+        const user = row ? null : await currentUser(request);
+        const [privatePhoto] = user ? await sql`
+          SELECT photo_path FROM public.listings WHERE id = ${id} AND owner_id = ${user.id} AND status <> 'removed'
+        ` : [];
+        const photo = row ?? privatePhoto;
+        if (!photo) return fail('Foto niet gevonden.', 404);
+        const key = examplePhoto(photo.photo_path);
+        if (key) return new Response(null, {
+          status: 307, headers: { location: `/test-photos/${key}.webp`, 'cache-control': 'no-store' },
+        });
+        const blob = await get(photo.photo_path, { access: 'private' });
+        if (!blob || blob.statusCode !== 200) return fail('Foto niet gevonden.', 404);
+        return new Response(blob.stream, { headers: { 'content-type': 'image/webp', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...(row && { 'x-baiseri-offline': 'public' }) } });
+      }
+      if (action === 'mine') {
+        const user = await currentUser(request);
+        if (!user) return fail('Log in om je advertenties te bekijken.', 401);
+        return json(await sql`
+          ${listingWithSeller(sql)}
+          WHERE l.owner_id = ${user.id} AND l.status <> 'removed'
+            AND (NOT ${url.searchParams.get('attach') === '1'} OR (l.status = 'active' AND NOT l.is_example))
+          ORDER BY l.created_at DESC LIMIT ${url.searchParams.get('attach') === '1' ? 150 : 50}
+        `);
+      }
+      if (action === 'seller-card') {
+        const id = url.searchParams.get('id') ?? '';
+        if (!uuid.test(id)) return fail('Verkoper niet gevonden.', 404);
+        const [seller] = await sql`
+          SELECT ${sellerCardFields(sql)}
+          FROM public.listings l ${sellerJoins(sql)}
+          WHERE l.id = ${id} AND l.status = 'active'
+        `;
+        return seller ? json(seller) : fail('Verkoper niet gevonden.', 404);
+      }
+      if (action === 'mine-listing') {
+        const user = await currentUser(request);
+        if (!user) return fail('Log in om je advertentie te bekijken.', 401);
+        const id = url.searchParams.get('id') ?? '';
+        if (!uuid.test(id)) return fail('Advertentie niet gevonden.', 404);
+        const [listing] = await sql`
+          ${listingWithSeller(sql)}
+          WHERE l.id = ${id} AND l.owner_id = ${user.id} AND l.status <> 'removed'
+        `;
+        return listing ? json(listing) : fail('Advertentie niet gevonden.', 404);
+      }
+      if (action === 'listing') {
+        const id = url.searchParams.get('id') ?? '';
+        if (!uuid.test(id)) return fail('Advertentie niet gevonden.', 404);
+        const [listing] = await sql`
+          ${listingWithSeller(sql)}
+          WHERE l.id = ${id} AND l.status = 'active'
+        `;
+        return listing ? publicListingJson(listing) : fail('Advertentie niet gevonden.', 404);
+      }
+      if (action !== 'browse') return fail('Pagina niet gevonden.', 404);
+      const search = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+      const district = url.searchParams.get('district') ?? '';
+      const category = url.searchParams.get('category') ?? '';
+      if (category && !Object.hasOwn(categories, category)) return fail('Kies een geldige categorie.', 400);
+      if (district && !districts.includes(district)) return fail('Kies een geldig district.', 400);
+      return publicListingJson(await sql`
+        ${listingWithSeller(sql)}
+        WHERE l.status = 'active' AND (${district} = '' OR l.district = ${district})
+          AND (${category} = '' OR l.category = ${category})
+          AND (${search} = '' OR strpos(lower(concat_ws(' ', l.title, l.category, l.subcategory)), lower(${search})) > 0)
+        ORDER BY l.created_at DESC LIMIT 50
+      `);
+    } catch (error) {
+      if (error instanceof Error && 'code' in error) {
+        if (error.code==='PBA03') return fail('Deze verkoop staat vast. Bekijk het gesprek bij Meldingen.',409);
+        if (error.code==='PBA04') return fail('Maximaal 10 advertenties per 10 minuten. Probeer straks opnieuw.',429);
+        if (error.code==='PBA05') return fail('Te veel berichten in één minuut. Wacht even en probeer opnieuw.',429);
+        if (error.code==='23505' && 'constraint' in error && error.constraint==='market_duplicate_photo')
+          return fail('Deze foto en titel staan al online.',409);
+      }
+      if (error instanceof Error && 'code' in error && error.code === 'PBA02') return full();
+      if (error instanceof Error && 'code' in error && error.code === 'PBA01') {
+        return fail('Berichten en biedingen zijn geblokkeerd voor dit gesprek.', 403);
+      }
+      console.error('Marketplace request failed', error instanceof Error ? error.name : 'UnknownError');
+      return fail('Er ging iets mis. Probeer het zo opnieuw.', 500);
+    }
+  },
+};

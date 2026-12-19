@@ -1,0 +1,65 @@
+import type { NeonQueryFunction } from '@neondatabase/serverless';
+import { currentUser } from './auth.js';
+
+export const labels:Record<string,string>={
+  message:'Je hebt een nieuw bericht.', offer:'Je hebt een nieuw bod.', counter:'Je hebt een tegenbod.',
+  accept:'Je bod is geaccepteerd.', decline:'Je bod is geweigerd.', withdraw:'Een bod is ingetrokken.',
+  'deal-request':'De verkoper vraagt je de ontvangst te bevestigen.', 'deal-confirm':'De koper heeft de ontvangst bevestigd.',
+  'deal-cancel':'De aanvraag voor deze verkoop is gesloten.', review:'Je hebt een nieuwe beoordeling.',
+  match:'Er is een passende advertentie voor je zoekvraag.', opportunity:'Ontdek een nieuwe verkoopkans.',
+  test:'Pushmeldingen werken op dit apparaat.'
+};
+const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
+export async function alerts(request:Request,sql:NeonQueryFunction<false,false>){
+  const user=await currentUser(request);
+  if(!user)return json({message:'Log eerst in.'},401);
+  if(request.method==='POST'){
+    const ids=(await request.json().catch(()=>null))?.seen;
+    if(!Array.isArray(ids)||ids.length>50||!ids.every(id=>typeof id==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)))return json({},400);
+    await sql`INSERT INTO public.seen_opportunities(viewer,request_id)
+      SELECT ${user.id},r.id FROM public.search_requests r WHERE r.id=ANY(${ids}::uuid[]) AND r.owner_id<>${user.id}
+      ON CONFLICT DO NOTHING`;
+    return json({ok:true});
+  }
+  if(request.method!=='GET')return json({},405);
+  const preview = new URL(request.url).searchParams.get("preview") === "1";
+  const rows=await sql`
+    WITH incoming AS (
+      SELECT DISTINCT ON (c.id) 'chats' AS tab,m.id,m.created_at,coalesce(m.alert_type,m.offer_action,'message') AS kind,c.id AS thread
+      FROM public.listing_conversations c JOIN public.listing_messages m ON m.conversation_id=c.id
+      WHERE ${user.id} IN(c.buyer_id,c.seller_id) AND m.sender_id<>${user.id} AND m.read_at IS NULL
+        AND NOT public.market_chat_blocked(c.buyer_id,c.seller_id)
+      ORDER BY c.id,m.created_at DESC,m.id DESC
+    ), events AS (
+      SELECT * FROM incoming
+      UNION ALL
+      SELECT 'matches',n.id,n.created_at,'match',NULL FROM public.search_match_notifications n
+        JOIN public.search_requests r ON r.id=n.request_id JOIN public.listings l ON l.id=n.listing_id
+        WHERE r.owner_id=${user.id} AND n.read_at IS NULL AND public.matches_search_request(r,l)
+      UNION ALL
+      SELECT 'opportunities',r.id,r.created_at,'opportunity',NULL FROM public.search_requests r
+        WHERE r.owner_id<>${user.id} AND r.closed_as IS NULL AND r.expires_at>now() AND public.safe_market_query(r.query)
+        AND NOT EXISTS(SELECT FROM public.opportunity_skips s WHERE s.seller_id=${user.id} AND s.request_id=r.id)
+        AND NOT EXISTS(SELECT FROM public.seen_opportunities v WHERE v.viewer=${user.id} AND v.request_id=r.id)
+        AND NOT public.market_chat_blocked(r.owner_id,${user.id})
+    ), latest AS (
+      SELECT DISTINCT ON(tab) tab,id,kind,thread,created_at,count(*) OVER(PARTITION BY tab)::int AS total
+        FROM events ORDER BY tab,created_at DESC,id DESC
+    )
+    SELECT a.*,
+      sender.username AS sender_name,
+      coalesce(l.title,matched.title,opportunity.query) AS subject,
+      CASE WHEN a.kind='message' THEN left(m.body,180) END AS excerpt
+    FROM latest a
+    LEFT JOIN public.listing_messages m ON ${preview} AND a.tab='chats' AND m.id=a.id
+    LEFT JOIN public.market_public_names sender ON sender.owner_id=m.sender_id
+    LEFT JOIN public.listing_conversations c ON c.id=a.thread AND ${preview}
+    LEFT JOIN public.listings l ON l.id=c.listing_id
+    LEFT JOIN public.search_match_notifications n ON ${preview} AND a.tab='matches' AND n.id=a.id
+    LEFT JOIN public.listings matched ON matched.id=n.listing_id
+    LEFT JOIN public.search_requests opportunity ON ${preview} AND a.tab='opportunities' AND opportunity.id=a.id`;
+  return json({owner:user.id,items:rows.map(({sender_name,subject,excerpt,...row})=>({
+    ...row,text:labels[row.kind],
+    ...(preview ? {sender:sender_name,subject,excerpt} : {})
+  }))});
+}
