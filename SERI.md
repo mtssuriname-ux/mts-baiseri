@@ -134,11 +134,16 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Onder Mijn advertenties zie je je recente advertenties en hun status. Tik op een advertentie om die te openen of kies Alles bekijken.
-2. Bij Activiteit zie je wat nieuw is in Gesprekken, Passende advertenties en Verkoopkansen. Tik op een rij om die rubriek te openen.
-3. Kies Profiel bewerken om je gebruikersnaam of district aan te passen. Je kunt hier ook je e-mail verifiëren, je voorkeuren openen of uitloggen.
-4. Heb je beheerrechten? Tik op Beheerdashboard om gebruikers en cijfers te bekijken.
-5. Wil je de uitleg opnieuw zien? Kies Maak kennis met Seri.
+1. Open Profiel om je omslag, bio en actieve producten of diensten te zien zoals op je openbare pagina.
+2. Tik op Meer om je advertenties en account te beheren.
+3. Tik op Delen boven op je omslag om je openbare profiel te delen.
+
+## Profiel beheren <!-- profile-management -->
+1. Kies Profiel bewerken om je gegevens, profielfoto of omslag aan te passen.
+2. Onder Mijn advertenties zie je recente advertenties en statistieken. Kies Alles bekijken om ook gepauzeerde of verkochte advertenties te beheren.
+3. Bij Activiteit zie je Gesprekken, Passende advertenties en Verkoopkansen. Verderop vind je verificatie, voorkeuren, uitloggen en Account verwijderen.
+4. Heb je beheerrechten? Kies Beheerdashboard of Moderatie. Bezoekers van je openbare profiel zien deze opties niet.
+5. Kies Maak kennis met Seri om de uitleg opnieuw te bekijken.
 
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
@@ -211,7 +216,7 @@ Tik op Seri voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook a
 3. Tik op Melding versturen. Om contact te stoppen kies je apart Blokkeer gebruiker in het gesprek.
 
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
-1. Kies Bekijk je openbare profiel via Profiel. Op een advertentie kun je ook op de naam van de aanbieder tikken.
+1. Open Profiel om je openbare profiel te zien. Op een advertentie kun je ook op de naam van de aanbieder tikken.
 2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
 3. Tik op Delen boven op de omslag om de profiellink te versturen. Ontvangers hebben geen BaiSeri-account nodig om het profiel te bekijken.
 4. Kies Stuur bericht om in BaiSeri over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.

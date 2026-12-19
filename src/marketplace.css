@@ -122,3 +122,11 @@
 .seller-note { padding: .7rem .8rem; border-radius: 12px; background: #eef4eb; }
 .seller-note h2 { margin-top: 0; }
 .seller-note .listing-description { margin-bottom: 0; }
+
+.owner-profile-more { margin-top: .65rem; }
+.owner-profile-more-toggle { min-height: 44px; padding: .35rem .65rem; font-size: .84rem; }
+.owner-profile-more-toggle svg { width: 18px; height: 18px; }
+.owner-profile-more-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.owner-profile-management { margin-top: .6rem; padding: .7rem; border-radius: 12px; border: 1px solid #d3ded2; }
+.owner-profile-management > h2 { margin-top: 0; }
+.owner-profile-management .profile-account small { overflow-wrap: anywhere; }

@@ -6,11 +6,7 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: [
-    'Geef je openbare profiel een omslagfoto, profielfoto of logo en een korte bio.',
-    'Zakelijke contactacties hebben nu duidelijke knoppen.',
-    'Voeg bij een product een openbare notitie voor de koper toe. Die verschijnt onder Productdetails en Extra details.',
-  ],
+  changes: ['Profiel opent direct je openbare etalage. Kies Meer om je advertenties en account te beheren.'],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;

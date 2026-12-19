@@ -18,7 +18,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, ScanLine, ChevronRight, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Search, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, ScanLine, ChevronDown, ChevronRight, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Search, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -65,8 +65,8 @@ const profileLinks = [
   { page: 'push', label: 'Pushmeldingen', Icon: Bell },
 ] as const;
 
-function Profile({ id, username, email, district, navigate, onLogout, openItem, counts, openAlerts }: {
-  id: string; username?: string; email: string; district?: string; navigate: (page: Page) => void;
+function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, openAlerts }: {
+  id: string; email: string; navigate: (page: Page) => void;
   onLogout: () => void; openItem: (id: string) => void; counts: Record<string,number>;
   openAlerts: (tab: typeof alertTabs[number]['id']) => void;
 }) {
@@ -77,15 +77,14 @@ function Profile({ id, username, email, district, navigate, onLogout, openItem, 
       .then(result => { if (!controller.signal.aborted) setModerator(result.allowed); }).catch(() => {});
     return () => controller.abort();
   }, []);
-  return <section className="profile">
-    <h1>Profiel</h1>
+  return <section className="profile owner-profile-management" data-guide="profile-management">
+    <h2>Profiel beheren</h2>
     <div className="profile-account">
       <span className="profile-avatar"><UserRound aria-hidden /></span>
-      <div><strong>{username ? '@'+username : 'Mijn profiel'}</strong><small>{email}</small>{district && <small>{district}</small>}</div>
+      <div><strong>E-mailadres voor inloggen</strong><small>{email}</small></div>
     </div>
-    <button className="text-button meet-again" onClick={()=>window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
-    {username && <a className="text-button" href={publicProfilePath(username)} data-public-profile>Bekijk je openbare profiel</a>}
-    <button className="text-button profile-edit"  onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
+    <button className="secondary profile-edit" type="button" onClick={() => navigate('profile-edit')}>Profiel bewerken</button>
+    <button className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Seri</button>
     <ProfileOverview openListings={() => navigate('mine')} openItem={openItem} openAdmin={() => navigate('admin-users')} />
     <section className="profile-activity" aria-labelledby="profile-activity-title">
       <h2 id="profile-activity-title">Activiteit</h2>
@@ -110,6 +109,17 @@ function Profile({ id, username, email, district, navigate, onLogout, openItem, 
     <CloseAccount id={id}/>
     <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> Uitloggen</button>
   </section>;
+}
+
+function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; children: ReactNode }) {
+  const [expanded, setExpanded] = useState(initiallyOpen);
+  return <div className="owner-profile-more" data-guide={expanded ? undefined : 'profile'}>
+    <button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
+      aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
+      Meer <ChevronDown aria-hidden />
+    </button>
+    <div id="owner-profile-management" hidden={!expanded}>{expanded && children}</div>
+  </div>;
 }
 
 function Account({ onUser, startRegister = false }: { onUser: (user: User) => void; startRegister?: boolean }) {
@@ -1059,7 +1069,7 @@ function App() {
     requestAnimationFrame(() => main.current?.focus());
   }
 
-  const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || (page === 'profile' && !user);
+  const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
   const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? 'home' : page === 'photo-scan' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
@@ -1076,6 +1086,11 @@ function App() {
     { label: parent[parent.length - 1].label, onClick: () => { setAuthDialog(false); window.scrollTo(0, 0); } },
     { label: 'Inloggen' },
   ];
+  const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
+  const profileManagement = user && <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
+    <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
+      openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} />
+  </ProfileMore>;
   return <>
     <a className="skip" href="#inhoud">Direct naar inhoud</a>
     <header className={compactMarketplace ? "top market-compact" : "top"}><div className="brand">
@@ -1091,7 +1106,7 @@ function App() {
     </div></header>
     {!compactMarketplace && <MarketplaceStats />}
     <main onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
-      {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onderaan Profiel voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
+      {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onder Profiel → Meer voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       {publicUsername && <>
         {profileListing && !profileSignIn && <Listings preview={profileListing} userId={user?.id}
@@ -1197,9 +1212,15 @@ function App() {
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
           <Moderation />
         </>}
-        {page === 'profile' && <>{user && <Breadcrumb trail={[homeCrumb, { label: 'Profiel' }]} />}{sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? <Profile id={user.id} key={user.id} email={user.email} username={profile?.username} district={profile?.district} navigate={go} counts={counts} openAlerts={openAlerts} openItem={id => { go('mine'); setMineSelection(id); }} onLogout={logout} /> :
-            <Account onUser={next => { setUser(next); setSessionError(''); }} />}
+        {page === 'profile' && <>
+          {sessionError && <p role="alert" className="error">{sessionError}</p>}
+          {!loaded ? <p role="status">Profiel laden…</p> : user ? (
+            profile?.username
+              ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
+                userId={user.id} ownerActions={profileManagement} openListing={item => openOwnListing(item.id)} />
+              : <><h1>Profiel</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
+                  <p role="status">Openbaar profiel laden…</p>}{profileManagement}</>
+          ) : <Account onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
     </main>
