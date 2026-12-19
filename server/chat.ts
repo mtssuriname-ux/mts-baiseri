@@ -76,7 +76,7 @@ export async function chat(request: Request, url: URL, sql: NeonQueryFunction<fa
         SELECT json_agg(m ORDER BY m.created_at, m.id) FROM (
           SELECT id, body, created_at, read_at, sender_id = ${user.id} AS mine,
             offer_amount::text, offer_status, offer_action, attachment_listing_id,
-            (SELECT json_build_object('id', item.id, 'title', item.title, 'price', item.price)
+            (SELECT json_build_object('id', item.id, 'title', item.title, 'price', item.price, 'price_mode', item.price_mode)
               FROM public.listings item WHERE item.id = listing_messages.attachment_listing_id
                 AND item.status = 'active' AND NOT item.is_example AND item.owner_id = listing_messages.sender_id
             ) AS attachment

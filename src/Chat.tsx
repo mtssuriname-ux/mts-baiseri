@@ -1,3 +1,4 @@
+import { listingPrice } from './marketplace';
 import { UserReport } from './UserReport';
 import { Guide } from './Guide';
 import { say } from './Seri';
@@ -261,7 +262,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
                 <small className="chat-message-meta">{message.offer_action && <Tag aria-hidden />}{message.mine ? 'Jij' : thread.partner || sellerName || 'Ander'} · <time dateTime={message.created_at}>{date.toLocaleTimeString('nl-SR', { hour: '2-digit', minute: '2-digit' })}</time></small>
                 {!(message.attachment && message.body === 'Advertentie gedeeld') && <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>}
                 {message.attachment && <a className="chat-listing-card" href={listingLink(message.attachment.id)}>
-                  <Tag aria-hidden /><span><strong>{message.attachment.title}</strong><br />SRD {formatAmount.format(Number(message.attachment.price))} · Bekijk advertentie</span>
+                  <Tag aria-hidden /><span><strong>{message.attachment.title}</strong><br />{listingPrice(message.attachment)} · Bekijk advertentie</span>
                 </a>}
                 {!message.attachment && message.attachment_listing_id && <small>Deze advertentie is niet meer beschikbaar.</small>}
                 {message.offer_status && <span className="chat-offer-status">{offerLabels[message.offer_status]}</span>}
@@ -358,7 +359,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
               if (selected) { setAttachment(selected); setPickerOpen(false); }
             }}>
               <option value="">Kies een advertentie</option>
-              {myListings.map(item => <option key={item.id} value={item.id}>{item.title} · SRD {formatAmount.format(Number(item.price))}</option>)}
+              {myListings.map(item => <option key={item.id} value={item.id}>{item.title} · {listingPrice(item)}</option>)}
             </select>
           </label>}
         </div>}

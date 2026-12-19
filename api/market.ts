@@ -1,3 +1,4 @@
+import { businessDirectory, publicProfile } from '../server/business-profiles.js';
 import { photoMarket } from '../server/photo-market.js';
 import { adminDashboard, profileDashboard } from '../server/admin-dashboard.js';
 import { appRelease } from '../src/appRelease.js';
@@ -45,14 +46,18 @@ async function saveListing(request: Request, editing: boolean) {
   const title = value('title');
   const category = value('category');
   const subcategory = value('subcategory');
-  const price = value('price').replace(',', '.');
-  const condition = category === 'Diensten' ? 'Niet van toepassing' : value('condition');
+  const service = category === 'Diensten';
+  const priceMode = value('price_mode') || 'fixed';
+  const price = priceMode === 'quote' ? null : value('price').replace(',', '.');
+  const condition = service ? 'Niet van toepassing' : value('condition');
   const district = value('district');
   const payment = value('payment');
   if (!uuid.test(id) || title.length < 2 || title.length > 100 || !Object.hasOwn(categories, category) ||
     (categories[category].length ? !categories[category].includes(subcategory) : subcategory !== '') ||
-    !/^\d{1,9}(\.\d{1,2})?$/.test(price) || Number(price) <= 0 ||
-    (category !== 'Diensten' && !conditions.includes(condition)) || !districts.includes(district) || !payments.includes(payment)) {
+    !(service ? ['fixed', 'from', 'quote'] : ['fixed']).includes(priceMode) ||
+    (price !== null && (!/^\d{1,9}(\.\d{1,2})?$/.test(price) || Number(price) <= 0)) ||
+    (!service && !conditions.includes(condition)) || !districts.includes(district) ||
+    ((!service || payment) && !payments.includes(payment))) {
     return fail('Controleer de naam, categorie, prijs en overige gegevens.', 400);
   }
   const ownerId = user.id;
@@ -92,7 +97,7 @@ async function saveListing(request: Request, editing: boolean) {
   async function updateListing(photoPath: string | null) {
     const [updated] = await sql`
       UPDATE public.listings SET title = ${title}, category = ${category}, subcategory = ${subcategory},
-        price = ${price}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
+        price = ${price}, price_mode = ${priceMode}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
         district = ${district}, payment = ${payment}, description = COALESCE(${description}, description),
         photo_digest = COALESCE(${digest}, photo_digest), photo_path = COALESCE(${photoPath}, photo_path)
       WHERE id = ${id} AND owner_id = ${ownerId} AND status <> 'removed'
@@ -102,10 +107,26 @@ async function saveListing(request: Request, editing: boolean) {
     return updated;
   }
 
+  function insertListing(photoPath: string) {
+    return sql`
+      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, price_mode, negotiable, condition, district, payment, photo_path, photo_digest, description)
+      SELECT ${id}::uuid, ${ownerId}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${priceMode}, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${photoPath}, ${digest}, COALESCE(${description}::text, '')
+      WHERE ${targetMatches}
+      ON CONFLICT (id) DO NOTHING RETURNING id
+    `;
+  }
+
   const photo = form.get('photo');
   if (editing && photo === null) {
     const updated = await updateListing(null);
     return updated ? json(updated) : fail('Advertentie niet gevonden.', 404);
+  }
+  if (service && !editing && photo === null) {
+    const [inserted] = await insertListing(`service-no-photo/${id}`);
+    if (inserted) return json({ id }, 201);
+    const [winner] = await sql`SELECT owner_id FROM public.listings WHERE id = ${id}`;
+    return winner?.owner_id === ownerId ? json({ id })
+      : targetRequest ? fail(targetError, 409) : fail('Advertentie niet gevonden.', 404);
   }
   if (!(photo instanceof File) || !photo.size || photo.size > maxPhotoBytes ||
     !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) {
@@ -136,18 +157,13 @@ async function saveListing(request: Request, editing: boolean) {
       await del(blob.pathname).catch(() => console.error('Unused photo cleanup failed'));
       return fail('Deze advertentie is intussen gewijzigd. Open ze opnieuw en probeer nog eens.', 409);
     }
-    if (!examplePhoto(existing.photo_path)) {
+    if (existing.photo_path.startsWith('listings/')) {
       await del(existing.photo_path).catch(() => console.error('Previous photo cleanup failed'));
     }
     return json(updated);
   }
   try {
-    const inserted = await sql`
-      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, negotiable, condition, district, payment, photo_path, photo_digest, description)
-      SELECT ${id}::uuid, ${user.id}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${blob.pathname}, ${digest}, COALESCE(${description}::text, '')
-      WHERE ${targetMatches}
-      ON CONFLICT (id) DO NOTHING RETURNING id
-    `;
+    const inserted = await insertListing(blob.pathname);
     if (inserted.length) return json({ id }, 201);
     await del(blob.pathname).catch(() => console.error('Duplicate photo cleanup failed'));
     const [winner] = await sql`SELECT owner_id FROM public.listings WHERE id = ${id}`;
@@ -249,6 +265,8 @@ export default {
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
       if (action === 'app-release') return json(appRelease);
       const sql = database();
+      if (action === 'business-directory') return await businessDirectory(request, url, sql);
+      if (action === 'public-profile') return await publicProfile(request, url, sql);
       if (action === 'marketplace-stats') {
         const [counts] = await sql`
           SELECT
@@ -275,6 +293,9 @@ export default {
         ` : [];
         const photo = row ?? privatePhoto;
         if (!photo) return fail('Foto niet gevonden.', 404);
+        if (photo.photo_path.startsWith('service-no-photo/')) return new Response(null, { status: 307,
+          headers: { location: '/icons/service-placeholder.svg', 'cache-control': 'no-store' },
+        });
         const key = examplePhoto(photo.photo_path);
         if (key) return new Response(null, {
           status: 307, headers: { location: `/test-photos/${key}.webp`, 'cache-control': 'no-store' },

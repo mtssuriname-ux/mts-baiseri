@@ -1,3 +1,4 @@
+import { listingPrice } from './marketplace';
 import { useEffect, useState } from 'react';
 import { ArrowRight, CarFront, Clock3, Flame, Heart, House, MapPin, Package, Shirt, Smartphone, Sparkles, Wallet } from 'lucide-react';
 import { initialDiscovery, type DiscoveryFilters, type DiscoveryPage, type Listing } from './catalog';
@@ -11,6 +12,7 @@ export const categoryShortcuts = [
 ];
 
 export function listingPhoto(item: Listing) {
+  if (item.has_photo === false) return '/icons/service-placeholder.svg';
   return item.test ? `/test-photos/${item.photo_key}.webp` : endpoint('photo', { id: item.id });
 }
 
@@ -97,7 +99,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
         {items.map(item => <li key={item.id}>
           <button type="button" className="discovery-card" onClick={() => open(item, items)}>
             <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
-            <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b><small>{item.seller_name || 'Verkoper'} · {item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
+            <span><strong>{item.title}</strong><b>{listingPrice(item)}</b><small>{item.seller_name || 'Verkoper'} · {item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
           </button>
         </li>)}
       </ul>

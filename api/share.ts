@@ -1,3 +1,4 @@
+import { listingPrice, type PriceMode } from '../src/marketplace.js';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,13 +12,13 @@ const icon = '/icons/baiseri-512.png';
 const imageWidth = 1200;
 const imageHeight = 630;
 const noStore = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
-const formatPrice = new Intl.NumberFormat('nl-SR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
-type PublicListing = { title: string; description: string; price: string; district: string; photo_path: string };
+type PublicListing = { title: string; description: string; price: string | null; price_mode: PriceMode; district: string; photo_path: string };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 
 async function listingImage(path: string) {
+  if (path.startsWith('service-no-photo/')) return null;
   const example = /^example-photos\/([a-z]+)\/[a-f0-9-]+\.webp$/.exec(path)?.[1];
   const photo = example
     ? await readFile(join(process.cwd(), 'public', 'test-photos', example + '.webp'))
@@ -41,10 +42,11 @@ async function listingPage(id: string, listing?: PublicListing) {
   const details = listing?.description.replace(/\s+/g, ' ').trim() ?? '';
   const excerpt = [...details].length > 130 ? [...details].slice(0, 129).join('').trimEnd() + '…' : details;
   const description = listing
-    ? [`SRD ${formatPrice.format(Number(listing.price))}`, listing.district, excerpt].filter(Boolean).join(' · ')
+    ? [listingPrice(listing), listing.district, excerpt].filter(Boolean).join(' · ')
     : 'Bekijk de advertentie op BaiSeri, de online marktplaats voor Suriname.';
   const imageUrl = new URL(icon, baiSeriUrl);
-  if (listing) {
+  const hasPhoto = !!listing && !listing.photo_path.startsWith('service-no-photo/');
+  if (listing && hasPhoto) {
     imageUrl.pathname = '/api/share';
     imageUrl.searchParams.set('image', id);
     imageUrl.searchParams.set('v', createHash('sha256').update(listing.photo_path).digest('hex').slice(0, 12));
@@ -56,9 +58,9 @@ async function listingPage(id: string, listing?: PublicListing) {
     ['og:title', title],
     ['og:description', description],
     ['og:image', imageUrl.href],
-    ['og:image:type', listing ? 'image/jpeg' : 'image/png'],
-    ['og:image:width', String(listing ? imageWidth : 512)],
-    ['og:image:height', String(listing ? imageHeight : 512)],
+    ['og:image:type', hasPhoto ? 'image/jpeg' : 'image/png'],
+    ['og:image:width', String(hasPhoto ? imageWidth : 512)],
+    ['og:image:height', String(hasPhoto ? imageHeight : 512)],
     ['og:image:alt', listing ? listing.title : 'BaiSeri-logo'],
   ].map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`).join('\n');
   const head = `<title>${escapeHtml(title)}</title>
@@ -90,7 +92,7 @@ export default {
     try {
       const sql = neon(process.env.DATABASE_URL!);
       const [listing] = await sql`
-        SELECT title, description, price, district, photo_path FROM public.listings
+        SELECT title, description, price, price_mode, district, photo_path FROM public.listings
         WHERE id = ${id} AND status = 'active'
       ` as PublicListing[];
       if (image === null) return await listingPage(id, listing);

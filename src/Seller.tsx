@@ -2,10 +2,12 @@ import { SellerSlots } from './Slots';
 import { say } from './Seri';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Camera, ImagePlus } from 'lucide-react';
+import { ArrowLeft, Box, Camera, ChevronRight, ImagePlus, Wrench } from 'lucide-react';
 import type { PhotoOffer } from './photo-market';
 import { categories, conditions, districts, payments, type Listing } from './catalog';
 import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from './client';
+
+import { listingPrice, servicePriceModes, type PriceMode } from './marketplace';
 
 export function Options({ choices, empty }: { choices: readonly string[]; empty: string }) {
   return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
@@ -16,7 +18,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
 }) {
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
-    price: listing.price, negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
+    price: listing.price ?? '', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
     district: listing.district, payment: listing.payment, description: listing.description,
   } } : {
     id: crypto.randomUUID(), step: photoOffer?.photo ? 2 : 1, photo: photoOffer?.photo,
@@ -25,6 +27,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       district:photoOffer.district,price:photoOffer.price,targetRequest:photoOffer.targetRequest ?? '',
     } : prefill ?? {},
   });
+  const [chooseType, setChooseType] = useState(!listing && !photoOffer && !prefill);
+  const [servicePreview, setServicePreview] = useState(false);
   const [saved, setSaved] = useState<Draft>();
   const [deviceDraft, setDeviceDraft] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');
@@ -85,14 +89,17 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError('');
-    if (step < 3) return go(step + 1);
+    if (service && !listing && !servicePreview) {
+      setServicePreview(true); window.scrollTo(0, 0); return;
+    }
+    if (!service && step < 3) return go(step + 1);
     if (!navigator.onLine) {
       if (listing) setError('Je hebt internet nodig om wijzigingen op te slaan.');
       else await save('Concept bewaard op dit apparaat. Plaats je advertentie zodra je weer online bent.');
       return;
     }
     if (!userId) return signIn();
-    if (!listing && !photo) return go(1);
+    if (!listing && !service && !photo) return go(1);
     setBusy(true);
     try {
       const form = new FormData();
@@ -124,8 +131,77 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     }
   }
 
+  function start(kind: 'product' | 'service') {
+    setChooseType(false);
+    setServicePreview(false);
+    const wantsService = kind === 'service';
+    if (wantsService !== service) {
+      const fields: Draft['fields'] = wantsService ? { category: 'Diensten', price_mode: 'quote' } : {};
+      setDraft(current => ({ id: current.id, step: wantsService ? 3 : 1, fields }));
+    }
+  }
+
+  const resume = (value: Draft) => { setDraft(value); setChooseType(false); setServicePreview(false); };
+  if (chooseType) return <section className="market-seller" data-guide="sell">
+    <h1>Wat wil je plaatsen?</h1>
+    <div className="market-choices">
+      <button type="button" onClick={() => start('product')}><Box aria-hidden />
+        <span><strong>Een product</strong><small>Bijvoorbeeld een laptop, fiets of meubel.</small></span><ChevronRight aria-hidden /></button>
+      <button type="button" onClick={() => start('service')}><Wrench aria-hidden />
+        <span><strong>Een dienst</strong><small>Bijvoorbeeld reparatie, les of onderhoud.</small></span><ChevronRight aria-hidden /></button>
+    </div>
+    {saved && <button className="secondary market-more" type="button" onClick={() => resume(saved)}>Ga verder met je concept</button>}
+    {deviceDraft && deviceDraft.id !== saved?.id &&
+      <button className="secondary market-more" type="button" onClick={() => resume(deviceDraft)}>Open concept van dit apparaat</button>}
+    <button className="text-button" type="button" onClick={onBack}>Terug</button>
+  </section>;
+
+  if (service) {
+    const priceMode = (fields.price_mode || 'fixed') as PriceMode;
+    return <section className="market-seller" data-guide={listing ? 'edit' : servicePreview ? 'publish' : 'details'}>
+      <h1>{listing ? 'Dienst bewerken' : servicePreview ? 'Voorbeeld van je dienst' : 'Je dienst toevoegen'}</h1>
+      <form onSubmit={submit}>
+        {servicePreview ? <div className="market-service-preview">
+          {photoUrl && <img src={photoUrl} alt="Foto van je dienst" />}
+          <h2>{fields.title}</h2><strong>{listingPrice({ price: fields.price || null, price_mode: priceMode })}</strong>
+          <p>{fields.subcategory} · {fields.district}</p><p className="listing-description">{fields.description}</p>
+        </div> : <>
+          <label>Titel<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
+          <label>Categorie<select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
+            <Options choices={categories.Diensten} empty="Kies een categorie" /></select></label>
+          <label>District<select required value={fields.district ?? ''} onChange={e => update('district', e.target.value)}>
+            <Options choices={districts} empty="Kies een district" /></select></label>
+          <label>Prijs<select value={priceMode} onChange={e => update('price_mode', e.target.value)}>
+            {Object.entries(servicePriceModes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select><small className="field-hint">Je kunt ook een vaste prijs of vanafprijs in SRD kiezen.</small></label>
+          {priceMode !== 'quote' && <label>Bedrag (SRD)<input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
+            value={fields.price ?? ''} onChange={e => update('price', e.target.value)} /></label>}
+          <label>Omschrijving<textarea required={!listing} rows={3} maxLength={1000}
+            value={fields.description ?? ''} onChange={e => update('description', e.target.value)} /></label>
+          {photoUrl && <img className="market-service-photo" src={photoUrl} alt="Gekozen foto" />}
+          <label className="market-photo-add"><ImagePlus aria-hidden /> {photo || listing?.has_photo ? 'Foto wijzigen' : 'Foto toevoegen'}
+            <small>optioneel</small><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => {
+              const file = e.target.files?.[0]; e.target.value = ''; if (file) void choose(file);
+            }} /></label>
+        </>}
+        {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod bij Passende advertenties zien.</p>}
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' :
+          !servicePreview ? 'Voorbeeld bekijken' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
+        <div className="market-form-actions">
+          <button type="button" className="text-button" disabled={busy} onClick={() => {
+            if (servicePreview) setServicePreview(false);
+            else if (listing || prefill || photoOffer) onBack();
+            else setChooseType(true);
+          }}>Terug</button>
+          {!listing && <button type="button" className="text-button" disabled={busy} onClick={() => void save()}>Bewaar als concept</button>}
+        </div>
+      </form>
+    </section>;
+  }
+
   return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
-    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || step === 1 ? onBack() : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
+    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (prefill || photoOffer)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
     <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
     {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod met foto bij Passende advertenties zien.</p>}
     {userId && !listing && <SellerSlots key={userId} />}
@@ -163,7 +239,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       {step >= 2 && <div className="seller-fields step-enter" data-direction={direction}>
         <label>{service ? 'Naam van je dienst' : 'Naam'}<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
         <label>Categorie<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
-          <Options choices={Object.keys(categories)} empty="Kies een categorie" />
+          <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Kies een categorie" />
         </select></label>
         {subs.length > 0 && <label>Subcategorie<select required value={fields.subcategory ?? ''} onChange={event => update('subcategory', event.target.value)}>
           <Options choices={subs} empty="Kies een subcategorie" />

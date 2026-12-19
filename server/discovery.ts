@@ -46,8 +46,9 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
   const q = (params.get('q') ?? '').trim().slice(0, 100);
   const district = params.get('district') ?? '';
   const category = params.get('category') ?? '';
+  const kind = params.get('kind') ?? '';
   if ((district && !districts.includes(district)) || (category && !Object.hasOwn(categories, category)) ||
-    !['recent', 'popular', 'deals', 'personal'].includes(sort)) {
+    !['recent', 'popular', 'deals', 'personal'].includes(sort) || !['', 'products', 'services'].includes(kind)) {
     return privateJson({ message: 'Controleer de zoekfilters.' }, 400);
   }
 
@@ -85,6 +86,7 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
       FROM (${source}) l
       WHERE (${district} = '' OR l.district = ${district})
         AND (${category} = '' OR l.category = ${category})
+        AND (${kind} = '' OR (l.category = 'Diensten') = (${kind} = 'services'))
         AND (${q} = '' OR public.market_search_matches(concat_ws(' ', l.title, l.category, l.subcategory), ${q}, true))
         AND (${sort} <> 'deals' OR l.price < 500)
         ${interest}

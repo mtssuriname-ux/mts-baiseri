@@ -3,25 +3,33 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { districts } from './catalog';
 import { call, errorText, post } from './client';
 import { Options } from './Seller';
+import { AccountType, BusinessFields } from './MarketplaceProfiles';
+import { blankBusiness, type BusinessInfo } from './marketplace';
 
-export type ProfileDetails = { name: string; username: string; district: string };
+export type ProfileDetails = { name: string; username: string; district: string; business?: BusinessInfo | null };
 
 export function ProfileSettings({ profile, email, onSave }: {
   profile: ProfileDetails; email: string; onSave: (profile: ProfileDetails) => void;
 }) {
   const [username, setUsername] = useState(profile.username);
   const [district, setDistrict] = useState(profile.district);
+  const [isBusiness, setIsBusiness] = useState(!!profile.business);
+  const [business, setBusiness] = useState(profile.business ?? blankBusiness);
+  const [confirmed, setConfirmed] = useState(!!profile.business);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => { setUsername(profile.username); setDistrict(profile.district); }, [profile.username, profile.district]);
+  useEffect(() => {
+    setUsername(profile.username); setDistrict(profile.district);
+    setIsBusiness(!!profile.business); setBusiness(profile.business ?? blankBusiness); setConfirmed(!!profile.business);
+  }, [profile.username, profile.district, profile.business]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const saved = await call<ProfileDetails>('profile', post({ username: username.trim(), district }));
+      const saved = await call<ProfileDetails>('profile', post({ username: username.trim(), district, business: isBusiness ? { ...business, confirmed } : null }));
       setUsername(saved.username);
       setDistrict(saved.district);
       onSave(saved);
@@ -47,6 +55,9 @@ export function ProfileSettings({ profile, email, onSave }: {
         <Options choices={districts} empty="Selecteer een district" />
       </select></label>
       <p>E-mailadres voor inloggen<br /><strong>{email}</strong></p>
+      <AccountType business={isBusiness} onChange={value => { setIsBusiness(value); setConfirmed(false); }} />
+      {isBusiness && <><h2>Openbare bedrijfsgegevens</h2><BusinessFields value={business} onChange={setBusiness}
+        confirmed={confirmed} onConfirm={setConfirmed} /></>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Opslaan…' : 'Profiel opslaan'}</button>
     </form>

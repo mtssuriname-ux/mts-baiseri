@@ -1,3 +1,4 @@
+import { listingPrice } from './marketplace';
 import { useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
 import { ArrowUpRight, Heart, MapPin, MessageCircle, Tag, UserRound } from 'lucide-react';
 import { call, errorText, post } from './client';
@@ -100,7 +101,7 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
     </div>
     <div className="feed-post-body">
       <button type="button" ref={cardRef} className="feed-open" aria-label={`Bekijk ${item.title}`} onClick={() => open(item)}>
-        <span><strong>{item.title}</strong><b>SRD {Number(item.price).toLocaleString('nl-NL')}</b>{grid && <small>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}</small>}{(item.demo || item.test) && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
+        <span><strong>{item.title}</strong><b>{listingPrice(item)}</b>{grid && <small>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}</small>}{(item.demo || item.test) && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
         <ArrowUpRight aria-hidden />
       </button>
       {!grid && !item.test && !item.demo && (!userId || state && !state.own) && <div className="feed-post-actions">
