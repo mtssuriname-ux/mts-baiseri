@@ -1228,3 +1228,9 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .account-welcome-actions { display: grid; gap: 8px; }
 .account-welcome-actions button { min-height: 44px; }
 .account-welcome-actions .text-button { justify-content: center; }
+
+.admin-traffic { margin-block: 16px; }
+.admin-traffic-days summary { min-height: 44px; cursor: pointer; color: var(--green); }
+.admin-traffic-days table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.admin-traffic-days th, .admin-traffic-days td { padding: 8px 4px; text-align: right; border-bottom: 1px solid #dce7dc; }
+.admin-traffic-days th:first-child { text-align: left; }

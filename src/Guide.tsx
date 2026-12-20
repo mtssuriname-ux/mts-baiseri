@@ -46,7 +46,7 @@ const targets: Record<string, string[]> = {
   'storefront-categories': ['', '.storefront-category-sheet form input', '.storefront-category-row button', '.storefront-category-select'],
   'profile-appearance': ['.profile-file-button', 'textarea', 'form .primary'],
   'profile-crop': ['.profile-crop-window', 'input[type=range]', '.profile-crop-dialog > .primary'],
-  'admin-users': ['', '.admin-rate', '.admin-dashboard input[type=search]', '.admin-filters label:last-child select', '.admin-users-list button'],
+  'admin-users': ['', '.admin-rate', '.admin-dashboard input[type=search]', '.admin-filters label:last-child select', '.admin-users-list button', '.admin-traffic select', '.admin-traffic-days summary'],
   'admin-user': ['', '.save-extra', '.admin-actions .secondary', '.admin-delete'], 'profile-edit': ['form input','form select'],
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
   requests: ['.listing-list li .primary', '.listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],

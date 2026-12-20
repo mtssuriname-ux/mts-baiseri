@@ -1,3 +1,4 @@
+import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -51,6 +52,50 @@ export function ProfileOverview({ openListings, openItem, openAdmin, compact = f
         <ShieldCheck size={19} aria-hidden /> Beheerdashboard
       </button>}
     </> : <p role={error ? 'alert' : 'status'}>{error || 'Je advertenties laden…'}</p>}
+  </section>;
+}
+
+type SiteTraffic = { visitors: number; views: number; daily: { day: string; visitors: number; views: number }[] };
+const trafficDate = new Intl.DateTimeFormat('nl-SR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+function SiteVisitors() {
+  const [days, setDays] = useState('7');
+  const [traffic, setTraffic] = useState<SiteTraffic>();
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    call<SiteTraffic>('admin-dashboard', { signal: controller.signal }, { section: 'site-traffic', days })
+      .then(data => { if (!controller.signal.aborted) setTraffic(data); })
+      .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  }, [days, retry]);
+
+  return <section className="admin-traffic" aria-labelledby="admin-traffic-title">
+    <h2 id="admin-traffic-title">Websitebezoek</h2>
+    <label>Periode<select value={days} onChange={event => {
+      setTraffic(undefined); setError(''); setDays(event.target.value);
+    }}>
+      <option value="7">Laatste 7 dagen</option>
+      <option value="30">Laatste 30 dagen</option>
+    </select></label>
+    {error ? <>
+      <p role="alert">{error}</p>
+      <button type="button" className="secondary" onClick={() => { setError(''); setRetry(value => value + 1); }}>Opnieuw proberen</button>
+    </> : traffic ? <>
+      <Figures rows={[[ 'Unieke browsers', traffic.visitors ], [ 'Paginaweergaven', traffic.views ]]} />
+      <p className="field-hint">Unieke browsers zijn een schatting. De meting is gestart bij deze update.</p>
+      {traffic.daily.length ? <details className="admin-traffic-days">
+        <summary>Bekijk per dag</summary>
+        <table>
+          <thead><tr><th scope="col">Datum</th><th scope="col">Browsers</th><th scope="col">Weergaven</th></tr></thead>
+          <tbody>{traffic.daily.map(day => <tr key={day.day}>
+            <th scope="row">{trafficDate.format(new Date(day.day + 'T00:00:00Z'))}</th>
+            <td>{number.format(day.visitors)}</td><td>{number.format(day.views)}</td>
+          </tr>)}</tbody>
+        </table>
+      </details> : <p>Nog geen websitebezoek gemeten in deze periode.</p>}
+    </> : <p role="status">Bezoekcijfers laden…</p>}
   </section>;
 }
 
@@ -159,7 +204,8 @@ export function AdminDashboard() {
     <h1>Beheerdashboard</h1>
     {notice}
     {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
-      [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Weergaven',list.stats.views ]]} />}
+      [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertentieweergaven',list.stats.views ]]} />}
+    {!android && <SiteVisitors />}
     <div className="admin-rate">
       <strong>{rate ? rate.label : 'Geen koers beschikbaar'}</strong>
       {rate && <span>{rate.source} · <time dateTime={rate.observedAt}>{new Date(rate.observedAt).toLocaleString('nl-NL', {

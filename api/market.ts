@@ -6,6 +6,7 @@ import { serviceArtwork } from '../src/serviceArtwork.js';
 import { profileAppearance, profilePhoto } from '../server/profile-appearance.js';
 import { businessDirectory, publicProfile } from '../server/business-profiles.js';
 import { photoMarket } from '../server/photo-market.js';
+import { recordSiteView } from '../server/site-traffic.js';
 import { adminDashboard, profileDashboard } from '../server/admin-dashboard.js';
 import { appRelease } from '../src/appRelease.js';
 import { reports } from '../server/reports.js';
@@ -257,6 +258,7 @@ export default {
         return target ? json({ ok: true }) : fail('Advertentie niet beschikbaar.', 404);
       }
       if (action === 'user-reports') return await reports(request,database());
+      if (action === 'site-view') return await recordSiteView(request, url, database());
       if (action === 'admin-dashboard') return await adminDashboard(request, url, database());
       if (action === 'photo-market-check') return await photoMarket(request, url, database());
       if (action === 'profile-dashboard') return await profileDashboard(request, database());
