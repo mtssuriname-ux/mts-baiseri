@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Op de website zie je op Home in 52 seconden hoe je zoekt, verkoopt en bedrijven vindt.',
+    'De uitlegvideo op Home heeft nu een gesproken uitleg. Tik op Geluid aanzetten om die te horen.',
   ],
 };
 
