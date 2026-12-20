@@ -17,8 +17,9 @@
 .market-results { display: grid; }
 .market-row { width: 100%; display: flex; align-items: center; gap: 9px; min-height: 82px; padding: 9px 7px; background: transparent; border: 0; border-bottom: 1px solid #d3ded2; color: inherit; text-decoration: none; text-align: left; }
 .market-row > img, .market-tile { width: 65px; height: 60px; border-radius: 8px; flex: none; object-fit: cover; }
-.market-tile { display: grid; place-items: center; background: #e2eee3; color: var(--green); }
+.market-tile { position: relative; display: grid; place-items: center; overflow: hidden; background: #e2eee3; color: var(--green); }
 .market-tile svg { width: 25px; }
+.market-business-logo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: white; }
 .market-row-text { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .market-row strong, .market-row small, .market-row b { display: block; }
 .market-row strong { font-size: .9rem; line-height: 1.2; }

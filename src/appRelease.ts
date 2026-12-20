@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Op een verkopersprofiel zie je hoeveel producten en diensten er zijn. Heeft de verkoper alleen diensten? Dan zie je die meteen.',
+    'In Zoeken → Bedrijven zie je het logo of de profielfoto naast de bedrijfsnaam.',
   ],
 };
 

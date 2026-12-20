@@ -10,7 +10,7 @@ const labels = { avatar: 'Profielfoto of logo', cover: 'Omslagfoto' };
 export const profilePhotoUrl = (username: string, kind: ProfileImageKind, revision: number) =>
   endpoint('profile-photo', { username, kind, v: String(revision) });
 
-function ProfileImage({ src, className, label, onOpen }: {
+export function ProfileImage({ src, className, label, onOpen }: {
   src: string; className: string; label: string; onOpen?: (trigger: HTMLElement) => void;
 }) {
   const [failed, setFailed] = useState(false);
