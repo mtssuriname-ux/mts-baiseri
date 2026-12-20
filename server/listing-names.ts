@@ -16,7 +16,7 @@ export const sellerCardFields = (sql: NeonQueryFunction<false, false>) => sql`
 
 export function listingWithSeller(sql: NeonQueryFunction<false, false>, includeStorefrontCategory = false) {
   return sql`
-    SELECT l.id, l.title, l.category, l.subcategory, l.price, l.price_mode, l.negotiable,
+    SELECT l.id, l.title, l.category, l.subcategory, l.price, l.currency, l.price_mode, l.negotiable,
       l.condition, l.district, l.payment, l.status, l.description, l.seller_note, l.view_count, l.is_example AS demo, seller.username AS seller_name,
       (l.photo_path NOT LIKE 'service-no-photo/%') AS has_photo
       ${includeStorefrontCategory ? sql`, l.storefront_category_id` : sql``}

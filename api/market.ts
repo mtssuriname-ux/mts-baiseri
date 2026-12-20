@@ -1,3 +1,5 @@
+import { exchangeRateResponse } from '../server/exchange-rate.js';
+import { isCurrency } from '../src/currency.js';
 import { storefrontCategories } from '../server/storefront-categories.js';
 import { storefrontCategoryId } from '../src/marketplace.js';
 import { serviceArtwork } from '../src/serviceArtwork.js';
@@ -52,11 +54,13 @@ async function saveListing(request: Request, editing: boolean) {
   const subcategory = value('subcategory');
   const service = category === 'Diensten';
   const priceMode = value('price_mode') || 'fixed';
+  const hasCurrency = form.has('currency');
+  const currency = hasCurrency ? value('currency') : 'SRD';
   const price = priceMode === 'quote' ? null : value('price').replace(',', '.');
   const condition = service ? 'Niet van toepassing' : value('condition');
   const district = value('district');
   const payment = value('payment');
-  if (!uuid.test(id) || title.length < 2 || title.length > 100 || !Object.hasOwn(categories, category) ||
+  if (!uuid.test(id) || title.length < 2 || title.length > 100 || !Object.hasOwn(categories, category) || !isCurrency(currency) ||
     (categories[category].length ? !categories[category].includes(subcategory) : subcategory !== '') ||
     !(service ? ['fixed', 'from', 'quote'] : ['fixed']).includes(priceMode) ||
     (price !== null && (!/^\d{1,9}(\.\d{1,2})?$/.test(price) || Number(price) <= 0)) ||
@@ -82,10 +86,11 @@ async function saveListing(request: Request, editing: boolean) {
       WHERE user_id = ${ownerId}::uuid AND id = ${storefrontCategory}::uuid`;
     if (!owned) return fail('Kies een dienstcategorie uit je eigen profiel.', 400);
   }
-  const [existing] = await sql`SELECT owner_id, photo_path, status FROM public.listings WHERE id = ${id}`;
+  const [existing] = await sql`SELECT owner_id, photo_path, status, currency FROM public.listings WHERE id = ${id}`;
   if (editing && (existing?.owner_id !== user.id || existing.status === 'removed')) {
     return fail('Advertentie niet gevonden.', 404);
   }
+  if (editing && !hasCurrency && existing?.currency === 'USD') return fail('Vernieuw SukuFeni om deze USD-advertentie te bewerken.', 409);
   if (!editing && existing) {
     return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
   }
@@ -112,13 +117,14 @@ async function saveListing(request: Request, editing: boolean) {
   async function updateListing(photoPath: string | null) {
     const [updated] = await sql`
       UPDATE public.listings SET title = ${title}, category = ${category}, subcategory = ${subcategory},
-        price = ${price}, price_mode = ${priceMode}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
+        price = ${price}, currency = ${currency}, price_mode = ${priceMode}, negotiable = ${value('negotiable') === 'on'}, condition = ${condition},
         district = ${district}, payment = ${payment}, description = COALESCE(${description}, description),
         seller_note = CASE WHEN ${service} THEN '' ELSE COALESCE(${sellerNote}, seller_note) END,
         storefront_category_id = CASE WHEN ${service} AND NOT ${form.has('storefront_category_id')}
           THEN storefront_category_id ELSE ${storefrontCategory}::uuid END,
         photo_digest = COALESCE(${digest}, photo_digest), photo_path = COALESCE(${photoPath}, photo_path)
       WHERE id = ${id} AND owner_id = ${ownerId} AND status <> 'removed'
+        AND (${hasCurrency} OR currency = 'SRD')
         AND (${photoPath}::text IS NULL OR photo_path = ${existing?.photo_path ?? null})
       RETURNING id
     `;
@@ -127,8 +133,8 @@ async function saveListing(request: Request, editing: boolean) {
 
   function insertListing(photoPath: string) {
     return sql`
-      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, price_mode, negotiable, condition, district, payment, photo_path, photo_digest, description, seller_note, storefront_category_id)
-      SELECT ${id}::uuid, ${ownerId}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${priceMode}, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${photoPath}, ${digest}, COALESCE(${description}::text, ''), COALESCE(${sellerNote}::text, ''), ${storefrontCategory}::uuid
+      INSERT INTO public.listings (id, owner_id, title, category, subcategory, price, currency, price_mode, negotiable, condition, district, payment, photo_path, photo_digest, description, seller_note, storefront_category_id)
+      SELECT ${id}::uuid, ${ownerId}, ${title}, ${category}, ${subcategory}, ${price}::numeric, ${currency}, ${priceMode}, ${value('negotiable') === 'on'}::boolean, ${condition}, ${district}, ${payment}, ${photoPath}, ${digest}, COALESCE(${description}::text, ''), COALESCE(${sellerNote}::text, ''), ${storefrontCategory}::uuid
       WHERE ${targetMatches}
       ON CONFLICT (id) DO NOTHING RETURNING id
     `;
@@ -283,6 +289,7 @@ export default {
         return response;
       }
       if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
+      if (action === 'exchange-rate') return await exchangeRateResponse();
       if (action === 'app-release') return json(appRelease);
       const sql = database();
       if (action === 'business-directory') return await businessDirectory(request, url, sql);

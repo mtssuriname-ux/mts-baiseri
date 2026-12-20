@@ -1,3 +1,4 @@
+import { getExchangeRate } from './exchange-rate.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { categories, discoveryPageSize, districts } from '../src/catalog.js';
 import { currentUser } from './auth.js';
@@ -60,7 +61,7 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
   }
 
   const source = test || demo ? sql`
-    SELECT id, title, category, subcategory, price, negotiable, condition, district, payment, description,
+    SELECT id, title, category, subcategory, price, 'SRD' AS currency, negotiable, condition, district, payment, description,
       'active' AS status, NULL AS seller_name, created_at, TRUE AS test, ${demo}::boolean AS demo, photo_key
     FROM public.discovery_test_listings fixture
     WHERE ${demo ? sql`public_demo AND NOT EXISTS (SELECT 1 FROM public.listings WHERE id = fixture.id)` : sql`owner_id = ${user!.id} AND NOT public_demo`}
@@ -80,6 +81,7 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
     WHERE s.user_id = ${user!.id} AND saved.category = l.category AND saved.id <> l.id
   )` : sql``;
   const limit = Math.min(discoveryPageSize, Math.max(1, Number.parseInt(params.get('limit') ?? '', 10) || discoveryPageSize));
+  const rate = sort === 'deals' ? await getExchangeRate() : null;
   const rows = await sql`
     WITH candidates AS (
       SELECT l.*, ${ranking} AS score
@@ -88,7 +90,7 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
         AND (${category} = '' OR l.category = ${category})
         AND (${kind} = '' OR (l.category = 'Diensten') = (${kind} = 'services'))
         AND (${q} = '' OR public.market_search_matches(concat_ws(' ', l.title, l.category, l.subcategory), ${q}, true))
-        AND (${sort} <> 'deals' OR l.price < 500)
+        AND (${sort} <> 'deals' OR CASE WHEN l.currency = 'USD' THEN l.price * ${rate?.srdPerUsd ?? null}::numeric ELSE l.price END < 500)
         ${interest}
     )
     SELECT candidates.*, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_date

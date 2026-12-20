@@ -6,7 +6,11 @@ const version = packageInfo.version.split('-')[0];
 
 export const appRelease: AppRelease = {
   version,
-  changes: ['BaiSeri heet nu SukuFeni. Je assistent heet nu Feni.', 'Profiel staat nu rechtsboven. Je vindt Feni rechtsonder in de navigatiebalk.'],
+  changes: [
+    'Kies bovenaan of je prijzen in SRD of USD wilt bekijken. Verkopers kiezen hun eigen advertentievaluta.',
+    'Feni beweegt en laat meldingen in een spraakballon boven zijn knop zien.',
+    'Diensten hebben duidelijkere categorieën, zoals Computerreparatie en onderhoud.',
+  ],
 };
 
 const versionPattern = /^\d+\.\d+\.\d+$/;

@@ -1,3 +1,5 @@
+import type { Currency } from './currency';
+
 export const photoSubjects = [
   { name:'Auto',category:'Voertuigen en onderdelen',subcategory:'Auto’s',
     terms:['auto','personenauto','car','sedan','hatchback','minivan','suv','stationwagen','sportwagen','voertuig'],
@@ -51,7 +53,7 @@ export const photoSubjects = [
 export type PhotoTerms = { query: string; category: string };
 export type PhotoAssessment = {
   prices: { count: number; low: number | null; high: number | null; median: number | null };
-  listings: { id: string; title: string; price: number; condition: string; district: string }[];
+  listings: { id: string; title: string; price: number; currency?: Currency; condition: string; district: string }[];
   interested: number;
   opportunities: { id: string; query: string; category: string; district: string }[];
 };

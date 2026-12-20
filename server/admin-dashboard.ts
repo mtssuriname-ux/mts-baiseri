@@ -24,7 +24,7 @@ export async function profileDashboard(request: Request, sql: Sql) {
   if (!user) return fail('Log in om je profiel te bekijken.', 401);
   const [metrics, listings, roles] = await Promise.all([
     listingSummary(sql, user.id),
-    sql`SELECT id, title, status, price, price_mode, view_count FROM public.listings
+    sql`SELECT id, title, status, price, currency, price_mode, view_count FROM public.listings
          WHERE owner_id=${user.id} AND status<>'removed' AND NOT is_example
          ORDER BY created_at DESC, id DESC LIMIT 4`,
     sql`SELECT 1 FROM public.market_admins a JOIN neon_auth."user" u ON u.id=a.user_id
@@ -71,7 +71,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     if (!account) return fail('Account niet gevonden.', 404);
     const [metrics, listings] = await Promise.all([
       listingSummary(sql,id),
-      sql`SELECT id,title,description,status,price,price_mode,district,view_count,is_example FROM public.listings
+      sql`SELECT id,title,description,status,price,currency,price_mode,district,view_count,is_example FROM public.listings
            WHERE owner_id=${id} AND status<>'removed'
            ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ${page*20}`,
     ]);

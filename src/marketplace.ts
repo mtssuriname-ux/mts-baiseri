@@ -1,3 +1,5 @@
+import { formatMoney, type Currency } from './currency.js';
+
 export type CatalogKind = 'products' | 'services';
 export type SearchType = CatalogKind | 'businesses';
 export type BusinessInfo = { business_name: string; phone: string; facebook: string; website: string; whatsapp_enabled?: boolean };
@@ -18,10 +20,11 @@ export const publicProfilePath = (username: string) => '/profiel/' + encodeURICo
 export const servicePriceModes = { fixed: 'Vaste prijs', from: 'Vanafprijs', quote: 'Op aanvraag' } as const;
 export type PriceMode = keyof typeof servicePriceModes;
 
-export function listingPrice(listing: { price: string | null; price_mode?: PriceMode }) {
-  if (listing.price_mode === 'quote') return 'Op aanvraag';
-  const amount = Number(listing.price).toLocaleString('nl-NL');
-  return (listing.price_mode === 'from' ? 'Vanaf ' : '') + 'SRD ' + amount;
+export type ListingAmount = { price: string | number | null; price_mode?: PriceMode; currency?: Currency };
+
+export function listingPrice(listing: ListingAmount) {
+  if (listing.price_mode === 'quote' || listing.price === null) return 'Op aanvraag';
+  return (listing.price_mode === 'from' ? 'Vanaf ' : '') + formatMoney(Number(listing.price), listing.currency ?? 'SRD');
 }
 
 export type ProfileImageKind = 'avatar' | 'cover';

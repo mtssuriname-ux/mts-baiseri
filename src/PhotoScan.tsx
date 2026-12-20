@@ -1,3 +1,4 @@
+import { DisplayPrice, useListingPrices } from './Pricing';
 import { Camera, ImagePlus, Search, Tag, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { call, endpoint, errorText, preparePhoto } from './client';
@@ -6,10 +7,10 @@ import { Options } from './Seller';
 import type { PhotoAssessment, PhotoOffer } from './photo-market';
 import './photo-scan.css';
 
-const format = new Intl.NumberFormat('nl-SR',{maximumFractionDigits:2});
-const priceText = (value: number) => 'SRD ' + format.format(value);
+const requestCount = new Intl.NumberFormat('nl-SR');
 
 export function PhotoScan({ offer, initial }: { offer: (details:PhotoOffer) => void; initial?: PhotoOffer }) {
+  const { priceText } = useListingPrices();
   const [photo,setPhoto] = useState<File | undefined>(initial?.photo);
   const [preview,setPreview] = useState('');
   const [query,setQuery] = useState(initial?.title ?? '');
@@ -127,13 +128,13 @@ export function PhotoScan({ offer, initial }: { offer: (details:PhotoOffer) => v
       <section className="scan-panel" aria-labelledby="scan-prices">
         <h2 id="scan-prices"><Tag size={19} aria-hidden /> Vraagprijzen</h2>
         {assessment.prices.count>=3 && assessment.prices.median!==null && assessment.prices.low!==null && assessment.prices.high!==null
-          ? <><strong className="scan-price">{priceText(assessment.prices.median)}</strong>
-             <p>Midden van {assessment.prices.count} vraagprijzen · {priceText(assessment.prices.low)} tot {priceText(assessment.prices.high)}</p></>
+          ? <><strong className="scan-price">{priceText({ price: assessment.prices.median })}</strong>
+             <p>Midden van {assessment.prices.count} vraagprijzen · {priceText({ price: assessment.prices.low })} tot {priceText({ price: assessment.prices.high })}</p></>
           : <p>{assessment.prices.count ? 'Te weinig vergelijkbare advertenties voor een prijsindicatie.' : 'Geen vergelijkbare actieve advertenties gevonden.'}</p>}
         {!!assessment.listings.length && <ul className="scan-list">
           {assessment.listings.map(item=><li key={item.id}><a href={'/?listing='+encodeURIComponent(item.id)} target="_blank" rel="noopener">
             <img src={endpoint('photo',{id:item.id})} alt="" loading="lazy" />
-            <span><strong>{item.title}</strong><small>{item.condition} · {item.district}</small></span><b>{priceText(item.price)}</b>
+            <span><strong>{item.title}</strong><small>{item.condition} · {item.district}</small></span><b><DisplayPrice item={item} /></b>
           </a></li>)}
         </ul>}
       </section>
@@ -141,7 +142,7 @@ export function PhotoScan({ offer, initial }: { offer: (details:PhotoOffer) => v
         <h2 id="scan-matches"><Users size={19} aria-hidden /> Verkoopkansen</h2>
         <p>{assessment.interested===0 ? 'Geen passende actieve zoekvragen gevonden.'
           : assessment.interested===1 ? '1 koper heeft een mogelijke match.'
-          : `${format.format(assessment.interested)} kopers hebben een mogelijke match.`}</p>
+          : `${requestCount.format(assessment.interested)} kopers hebben een mogelijke match.`}</p>
         {!!assessment.opportunities.length && <ul className="scan-requests">
           {assessment.opportunities.map(item=><li key={item.id}>
             <strong>{item.query}</strong><small>{item.category || 'Alle categorieën'} · {item.district || 'Alle districten'}</small>

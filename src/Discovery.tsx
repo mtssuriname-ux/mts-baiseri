@@ -1,6 +1,6 @@
+import { DisplayPrice, useDealsLabel } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { serviceArtwork } from './serviceArtwork';
-import { listingPrice } from './marketplace';
 import { useEffect, useState } from 'react';
 import { ArrowRight, CarFront, Clock3, Flame, Heart, House, MapPin, Package, Shirt, Smartphone, Sparkles, Wallet } from 'lucide-react';
 import { initialDiscovery, type DiscoveryFilters, type DiscoveryPage, type Listing } from './catalog';
@@ -47,6 +47,7 @@ export function rememberListing(item: Listing, userId?: string) {
 export function DiscoveryHome({ district, userId, refresh, browse, open }: {
   district?: string; userId?: string; refresh: number; browse: (filters: DiscoveryFilters) => void; open: (item: Listing, collection: Listing[]) => void;
 }) {
+  const dealsLabel = useDealsLabel();
   const [sections, setSections] = useState<Record<string, Listing[]>>({});
   const [pending, setPending] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -55,7 +56,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
   const groups = [
     { key: 'popular', title: 'Populair op SukuFeni', Icon: Flame, filters: { ...initialDiscovery, sort: 'popular' } },
     { key: 'recent', title: 'Nieuw binnen', Icon: Sparkles, filters: initialDiscovery },
-    { key: 'deals', title: 'Onder SRD 500', Icon: Wallet, filters: { ...initialDiscovery, sort: 'deals' } },
+    { key: 'deals', title: dealsLabel, Icon: Wallet, filters: { ...initialDiscovery, sort: 'deals' } },
     { key: 'district', title: 'In jouw district', Icon: MapPin, filters: { ...initialDiscovery, district: district ?? '' } },
     { key: 'personal', title: 'Voor jou', Icon: Heart, filters: { ...initialDiscovery, sort: 'personal' } },
     { key: 'history', title: 'Recent bekeken', Icon: Clock3, filters: null },
@@ -101,7 +102,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
         {items.map(item => <li key={item.id}>
           <button type="button" className="discovery-card" onClick={() => open(item, items)}>
             <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
-            <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b>{listingPrice(item)}</b><small>{item.seller_name || 'Verkoper'} · {item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
+            <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b><small>{item.seller_name || 'Verkoper'} · {item.district}</small>{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
           </button>
         </li>)}
       </ul>

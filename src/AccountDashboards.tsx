@@ -1,11 +1,12 @@
-import { listingPrice, type PriceMode } from './marketplace';
+import { DisplayPrice } from './Pricing';
+import type { ListingAmount } from './marketplace';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ChevronRight, ShieldCheck, Tag } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
 
 type Metrics = { active: number; sold: number; total: number; views: number };
-type Item = { id: string; title: string; status: ListingStatus; price: string | null; price_mode?: PriceMode; view_count: number };
+type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
 type Account = { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
 type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
@@ -42,7 +43,7 @@ export function ProfileOverview({ openListings, openItem, openAdmin, compact = f
       {summary.listings.length ? <ul className="account-rows">
         {summary.listings.map(item => <li key={item.id}><button type="button" onClick={() => openItem(item.id)}>
           <img src={endpoint('photo',{id:item.id})} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><small>{listingStatusLabels[item.status]} · {listingPrice(item)}</small></span>
+          <span><strong>{item.title}</strong><small>{listingStatusLabels[item.status]} · <DisplayPrice item={item} /></small></span>
           <ChevronRight size={18} aria-hidden />
         </button></li>)}
       </ul> : <p>Je hebt nog geen eigen advertenties.</p>}
@@ -144,7 +145,7 @@ export function AdminDashboard() {
       <h2>Advertenties van {account.name}</h2>
       {detail.listings.length ? <ul className="account-rows admin-listings">
         {detail.listings.map(item => <li key={item.id}><details>
-          <summary><strong>{item.title}</strong><small>{item.is_example ? 'Voorbeeld' : listingStatusLabels[item.status]} · {listingPrice(item)}</small></summary>
+          <summary><strong>{item.title}</strong><small>{item.is_example ? 'Voorbeeld' : listingStatusLabels[item.status]} · <DisplayPrice item={item} /></small></summary>
           <p>{item.district} · {number.format(item.view_count)} weergaven</p>
           {item.description && <p>{item.description}</p>}
         </details></li>)}

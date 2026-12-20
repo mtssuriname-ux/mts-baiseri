@@ -54,7 +54,7 @@ export function SlotRequests() {
     setError('');
     try {
       setRows(await call<Review[]>('slot-requests',post({owner:row.owner,requested:row.requested,approve})));
-      say(approve ? '50 extra plaatsen toegekend.' : 'Aanvraag afgewezen.');
+      say(approve ? '50 extra plaatsen toegekend.' : 'Aanvraag afgewezen.', approve ? 'happy' : 'oops');
     } catch(e) { setError(errorText(e)); }
     finally { setBusy(false); }
   }

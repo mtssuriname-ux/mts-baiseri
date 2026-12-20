@@ -1,4 +1,4 @@
-import { listingPrice } from './marketplace';
+import { DisplayPrice, useListingPrices } from './Pricing';
 import { UserReport } from './UserReport';
 import { Guide } from './Guide';
 import { say } from './Feni';
@@ -20,7 +20,7 @@ type Message = {
   offer_status: OfferStatus | null;
   offer_action: OfferAction | null;
   attachment_listing_id?: string | null;
-  attachment?: Pick<Listing, 'id' | 'title' | 'price'> | null;
+  attachment?: Pick<Listing, 'id' | 'title' | 'price' | 'currency' | 'price_mode'> | null;
 };
 type Thread = { id: string | null; title: string; status: string; buyer: boolean; agreed: boolean; blocked?: boolean; blocked_by_me?: boolean; deal?: 'pending'|'confirmed'|'other'; own_offer?:boolean; partner?:string; partner_rating?:number; received?:{stars:number;comment:string}; rating?: number | null; messages: Message[] };
 type Conversation = {
@@ -45,6 +45,7 @@ const formatAmount = new Intl.NumberFormat('nl-SR', { minimumFractionDigits: 2, 
 export function Chat({ conversationId, listingId, startOffer = false, sellerName, onClose }: {
   conversationId?: string; listingId?: string; startOffer?: boolean; sellerName?: string; onClose: () => void;
 }) {
+  const { priceText } = useListingPrices();
   const [thread, setThread] = useState<Thread>();
   const [body, setBody] = useState('');
   const [enterSends, setEnterSends] = useState(() => {
@@ -167,7 +168,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       setAmount('');
       offerRetry.current = null;
       say(operation === 'accept' ? 'Bod geaccepteerd! Spreek nu af hoe jullie betalen en ophalen.' :
-        operation === 'offer' ? 'Je bod is verstuurd. Succes!' : operation === 'counter' ? 'Tegenbod verstuurd.' : 'Bod bijgewerkt.');
+        operation === 'offer' ? 'Je bod is verstuurd. Succes!' : operation === 'counter' ? 'Tegenbod verstuurd.' : 'Bod bijgewerkt.', operation === 'decline' || operation === 'withdraw' ? 'oops' : 'happy');
     } catch (error) {
       say('Dat is niet gelukt. Controleer de melding in je gesprek.', 'oops');
       setSendError(errorText(error));
@@ -186,7 +187,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
       setConfirming(false);
       followLatest.current=true;
       if (operation==='confirm') say('Deal afgerond! Jullie kunnen elkaar nu beoordelen.','win');
-      else say(operation==='request'?'Overdracht gemeld! De koper kan nu de ontvangst bevestigen.':'Aanvraag gesloten. De advertentie blijft op verkocht.');
+      else say(operation==='request'?'Overdracht gemeld! De koper kan nu de ontvangst bevestigen.':'Aanvraag gesloten. De advertentie blijft op verkocht.', operation === 'cancel' ? 'oops' : 'happy');
     } catch(e){setSendError(errorText(e));}
     finally {setSending(false);setRefresh(n=>n+1);}
   }
@@ -260,9 +261,10 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
               {newDate && <div className="chat-date">{date.toLocaleDateString('nl-SR', { dateStyle: 'long' })}</div>}
               <div className={message.offer_action ? 'chat-bubble offer-card' : 'chat-bubble'}>
                 <small className="chat-message-meta">{message.offer_action && <Tag aria-hidden />}{message.mine ? 'Jij' : thread.partner || sellerName || 'Ander'} · <time dateTime={message.created_at}>{date.toLocaleTimeString('nl-SR', { hour: '2-digit', minute: '2-digit' })}</time></small>
-                {!(message.attachment && message.body === 'Advertentie gedeeld') && <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}</strong>}</p>}
+                {!(message.attachment && message.body === 'Advertentie gedeeld') && <p>{message.body}{message.offer_amount && <strong> · SRD {formatAmount.format(Number(message.offer_amount))}
+                  {priceText({ price: message.offer_amount }).startsWith('≈') && <> ({priceText({ price: message.offer_amount })})</>}</strong>}</p>}
                 {message.attachment && <a className="chat-listing-card" href={listingLink(message.attachment.id)}>
-                  <Tag aria-hidden /><span><strong>{message.attachment.title}</strong><br />{listingPrice(message.attachment)} · Bekijk advertentie</span>
+                  <Tag aria-hidden /><span><strong>{message.attachment.title}</strong><br /><DisplayPrice item={message.attachment} /> · Bekijk advertentie</span>
                 </a>}
                 {!message.attachment && message.attachment_listing_id && <small>Deze advertentie is niet meer beschikbaar.</small>}
                 {message.offer_status && <span className="chat-offer-status">{offerLabels[message.offer_status]}</span>}
@@ -359,7 +361,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
               if (selected) { setAttachment(selected); setPickerOpen(false); }
             }}>
               <option value="">Kies een advertentie</option>
-              {myListings.map(item => <option key={item.id} value={item.id}>{item.title} · {listingPrice(item)}</option>)}
+              {myListings.map(item => <option key={item.id} value={item.id}>{item.title} · {priceText(item)}</option>)}
             </select>
           </label>}
         </div>}

@@ -1,4 +1,4 @@
-import type { Listing } from './catalog';
+import { serviceCategoryGroup, type Listing } from './catalog';
 import type { StorefrontCategory } from './marketplace';
 
 const tones = ['blue', 'violet', 'green', 'amber', 'rose', 'teal', 'orange', 'indigo'] as const;
@@ -28,6 +28,6 @@ export function ListingCategoryBadge({ item, storefront }: {
 }) {
   const label = storefront?.name || (item.category === 'Diensten' ? item.subcategory || item.category : item.category);
   if (!label) return null;
-  const tone = storefront ? storefrontCategoryTone(storefront.id) : categoryTones[label] ?? 'neutral';
+  const tone = storefront ? storefrontCategoryTone(storefront.id) : serviceCategoryGroup(label)?.tone ?? categoryTones[label] ?? 'neutral';
   return <span className="listing-category-badge" data-category-tone={tone}>{label}</span>;
 }
