@@ -6,7 +6,7 @@ import './home-explainer.css';
 
 const durationSeconds = 42;
 const sessionKey = 'sukufeni:intro-dismissed';
-const videoSource = '/media/sukufeni-intro.mp4';
+const videoSource = '/media/sukufeni-intro.mp4?v=2';
 const poster = '/media/sukufeni-intro.webp';
 
 function dismissed() {
@@ -144,7 +144,7 @@ export function HomeExplainer() {
           onLoadedMetadata={event => updateTime(event.currentTarget)}
           onTimeUpdate={event => updateTime(event.currentTarget)}
           onError={() => setFailed(true)}>
-          <track kind="captions" src="/media/sukufeni-intro-nl.vtt" srcLang="nl" label="Nederlands" />
+          <track kind="captions" src="/media/sukufeni-intro-nl.vtt?v=2" srcLang="nl" label="Nederlands" />
         </video>
         <p className="intro-rotation">Draai je telefoon voor breed beeld</p>
         {failed && <p className="intro-error" role="status">De video kon niet laden. <button type="button" onClick={() => {

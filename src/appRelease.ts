@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies Bekijk introductie op Home voor de nieuwe breedbeeldvideo met gesproken uitleg en muziek.',
+    'De introductievideo op Home heeft een nieuwe Nederlands-Nederlandse stem.',
   ],
 };
 
