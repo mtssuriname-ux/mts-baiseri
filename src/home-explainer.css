@@ -1,0 +1,41 @@
+.home-explainer {
+  width: min(100%, 530px);
+  margin: 0 0 16px;
+  overflow: hidden;
+  border: 1px solid #cbdace;
+  border-radius: 16px;
+  background: #edf4ed;
+}
+.explainer-header, .explainer-controls, .explainer-reopen {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  padding-inline: 10px;
+}
+.explainer-header { justify-content: space-between; }
+.explainer-header h2 { margin: 0; color: var(--green); font-size: 1rem; }
+.explainer-header button, .explainer-controls button, .explainer-reopen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 5px;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: .82rem;
+  font-weight: 700;
+}
+.explainer-controls { flex-wrap: wrap; }
+.explainer-controls button { flex: none; }
+.explainer-controls button svg, .explainer-reopen svg { width: 15px; height: 15px; }
+.explainer-controls progress { flex: 1; min-width: 20px; height: 7px; accent-color: var(--green); }
+.explainer-controls > span, .explainer-reopen span {
+  color: #365344;
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
+.explainer-reopen { width: 100%; padding-inline: 12px; }
+.explainer-reopen span { margin-left: auto; }
+.home-explainer video { display: block; width: 100%; aspect-ratio: 8 / 5; background: #123e2c; }
+.explainer-error { margin: 0 15px 12px; font-size: .82rem; }

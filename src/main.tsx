@@ -1,3 +1,4 @@
+import { HomeExplainer } from './HomeExplainer';
 import { CurrencySelector, DisplayPrice, PricingProvider, useDealsLabel } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { AccountType, BusinessDirectory, BusinessFields, ListingRow, MarketplaceTabs, PublicMarketplaceProfile } from './MarketplaceProfiles';
@@ -1150,6 +1151,7 @@ function App() {
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
           <h1>Zoek je iets?</h1>
           <p className="discovery-intro">Vraag het op SukuFeni. Verkopers kunnen reageren.</p>
+          {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
           <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>Verdien met Verkoopkansen</strong></button>
