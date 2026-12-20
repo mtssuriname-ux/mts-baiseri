@@ -78,6 +78,8 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     return respond({ account, metrics, listings: listings.slice(0,20), more: listings.length > 20 });
   }
 
+  const filter = url.searchParams.get('filter') ?? 'all';
+  const sort = url.searchParams.get('sort') ?? 'default';
   const query = (url.searchParams.get('q') ?? '').trim().slice(0,100);
   const [stats, accounts] = await Promise.all([
     sql`SELECT (SELECT count(*)::int FROM neon_auth."user") AS users,
@@ -90,8 +92,17 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
       a.user_id IS NOT NULL AS admin
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
-      WHERE strpos(lower(concat_ws(' ',u.name,u.email)),lower(${query}))>0 OR ${query}=''
-      ORDER BY (a.user_id IS NOT NULL) DESC,u."createdAt" DESC,u.id LIMIT 21 OFFSET ${page*20}`,
+      WHERE (strpos(lower(concat_ws(' ',u.name,u.email)),lower(${query}))>0 OR ${query}='')
+        AND CASE ${filter}::text
+          WHEN 'blocked' THEN u.banned AND (u."banExpires" IS NULL OR u."banExpires">now())
+          WHEN 'verified' THEN u."emailVerified"
+          WHEN 'unverified' THEN NOT u."emailVerified"
+          WHEN 'admin' THEN a.user_id IS NOT NULL
+          ELSE true END
+      ORDER BY CASE WHEN ${sort}::text='default' THEN a.user_id IS NOT NULL END DESC,
+        CASE WHEN ${sort}::text='name' THEN lower(u.name) END,
+        CASE WHEN ${sort}::text='old' THEN u."createdAt" END,
+        u."createdAt" DESC,u.id LIMIT 21 OFFSET ${page*20}`,
   ]);
   return respond({ stats: stats[0], accounts: accounts.slice(0,20), more: accounts.length > 20 });
 }

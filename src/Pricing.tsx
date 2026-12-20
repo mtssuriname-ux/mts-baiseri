@@ -10,6 +10,13 @@ const PricingContext = createContext<{ currency: Currency; rate: ExchangeRate | 
   currency: 'SRD', rate: null, choose: () => {},
 });
 
+const rateNumber = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+export function useExchangeRate() {
+  const { rate } = useContext(PricingContext);
+  return isCurrentRate(rate) ? { ...rate, label: '1 USD = ' + rateNumber.format(rate.srdPerUsd) + ' SRD' } : null;
+}
+
 function cachedRate() {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(rateKey) ?? 'null');
