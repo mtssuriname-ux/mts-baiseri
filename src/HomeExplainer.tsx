@@ -4,10 +4,10 @@ import { createPortal } from 'react-dom';
 import { Guide } from './Guide';
 import './home-explainer.css';
 
-const durationSeconds = 42;
+const durationSeconds = 48;
 const sessionKey = 'sukufeni:intro-dismissed';
-const videoSource = '/media/sukufeni-intro.mp4?v=2';
-const poster = '/media/sukufeni-intro.webp';
+const videoSource = '/media/sukufeni-intro.mp4?v=3';
+const poster = '/media/sukufeni-intro.webp?v=3';
 
 function dismissed() {
   try { return sessionStorage.getItem(sessionKey) === 'yes'; } catch { return false; }
@@ -144,7 +144,7 @@ export function HomeExplainer() {
           onLoadedMetadata={event => updateTime(event.currentTarget)}
           onTimeUpdate={event => updateTime(event.currentTarget)}
           onError={() => setFailed(true)}>
-          <track kind="captions" src="/media/sukufeni-intro-nl.vtt?v=2" srcLang="nl" label="Nederlands" />
+          <track kind="captions" src="/media/sukufeni-intro-nl.vtt?v=3" srcLang="nl" label="Nederlands" />
         </video>
         <p className="intro-rotation">Draai je telefoon voor breed beeld</p>
         {failed && <p className="intro-error" role="status">De video kon niet laden. <button type="button" onClick={() => {
