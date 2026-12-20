@@ -1,48 +1,78 @@
 .home-explainer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   width: min(100%, 530px);
+  min-height: 64px;
   margin: 0 0 16px;
-  overflow: hidden;
   border: 1px solid #cbdace;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #edf4ed;
 }
-.explainer-header, .explainer-controls, .explainer-reopen {
-  display: flex;
-  align-items: center;
-  gap: 8px 10px;
-  padding-inline: 10px;
-}
-.explainer-header { justify-content: space-between; }
-.explainer-header h2 { margin: 0; color: var(--green); font-size: 1rem; }
-.explainer-header button, .explainer-controls button, .explainer-reopen {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.home-explainer.intro-compact { min-height: 44px; }
+.intro-open, .intro-later {
   min-height: 44px;
-  padding: 4px 5px;
+  padding: 7px;
   border: 0;
   background: transparent;
   color: var(--green);
-  font-size: .82rem;
-  font-weight: 700;
 }
-.explainer-controls { column-gap: 6px; }
-.explainer-controls button { flex: none; }
-.explainer-controls button svg, .explainer-reopen svg { width: 15px; height: 15px; }
-.explainer-controls progress { flex: 1; min-width: 0; height: 7px; accent-color: var(--green); }
-.explainer-controls > span, .explainer-reopen span {
-  color: #365344;
-  font-size: .76rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.intro-open { display: flex; flex: 1; align-items: center; gap: 9px; text-align: left; }
+.intro-open img { width: clamp(64px, 19vw, 112px); height: auto; aspect-ratio: 16 / 9; border-radius: 7px; }
+.intro-open-text { min-width: 0; }
+.intro-open-text strong { display: flex; align-items: center; gap: 5px; font-size: .88rem; line-height: 1.12; }
+.intro-open-text svg { width: 15px; height: 15px; flex: none; }
+.intro-open-text small { display: block; margin-top: 4px; color: #365344; font-size: .72rem; line-height: 1.18; }
+.intro-compact .intro-open { padding-inline: 12px; }
+.intro-compact .intro-open-text { display: flex; align-items: center; gap: 8px; }
+.intro-compact .intro-open-text small { margin: 0; }
+.intro-later { margin-inline-end: 3px; font-size: .78rem; }
+body:has(.intro-dialog[open]) { overflow: hidden; }
+.intro-dialog {
+  width: min(1000px, calc(100% - 20px));
+  max-width: none;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: #0f241a;
+  color: #f5faf5;
 }
-.explainer-reopen { width: 100%; padding-inline: 12px; }
-.explainer-reopen span { margin-left: auto; }
-.home-explainer video { display: block; width: 100%; aspect-ratio: 8 / 5; background: #123e2c; }
-.explainer-error { margin: 0 15px 12px; font-size: .82rem; }
-.explainer-controls .explainer-sound {
+.intro-dialog::backdrop { background: rgb(4 18 11 / .87); }
+.intro-player {
+  display: flex;
+  flex-direction: column;
   justify-content: center;
-  width: 44px;
-  min-width: 44px;
+  min-width: 0;
+  background: #0f241a;
+  color: #f5faf5;
 }
-.explainer-controls .explainer-sound svg { width: 19px; height: 19px; }
+.intro-player:fullscreen { width: 100%; height: 100%; }
+.intro-player-header { display: flex; align-items: center; gap: 3px; padding: 3px 6px; }
+.intro-player-header h2 { flex: 1; margin: 0 2px 0 5px; color: inherit; font-size: clamp(.83rem, 3vw, 1rem); line-height: 1.1; }
+.intro-time { flex: none; font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.intro-player-header button { flex: none; }
+.intro-player-header .intro-close, .intro-player-header .intro-fullscreen {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  color: #fff; border: 0; border-radius: 7px; background: transparent;
+}
+.intro-player-header > button svg { width: 20px; height: 20px; }
+.intro-player video {
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100dvh - 54px);
+  display: block;
+  object-fit: contain;
+  background: #0d1912;
+}
+.intro-rotation { display: none; }
+.intro-error { margin: 0; padding: 10px; }
+.intro-error button { color: inherit; }
+@media (pointer: coarse) and (max-width: 900px) {
+  .intro-dialog { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .intro-player { height: 100%; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .intro-rotation { display: block; margin: 12px 8px; color: #e6eee8; font-size: .82rem; text-align: center; }
+}

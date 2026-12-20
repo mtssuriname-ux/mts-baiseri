@@ -1,147 +1,158 @@
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Maximize, Minimize, Play, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Guide } from './Guide';
 import './home-explainer.css';
 
-const durationSeconds = 40;
-const sessionKey = 'sukufeni:home-explainer';
-let sessionFallback = '';
+const durationSeconds = 42;
+const sessionKey = 'sukufeni:intro-dismissed';
+const videoSource = '/media/sukufeni-intro.mp4';
+const poster = '/media/sukufeni-intro.webp';
 
-function readSession() {
-  try { return sessionStorage.getItem(sessionKey) ?? sessionFallback; } catch { return sessionFallback; }
+function dismissed() {
+  try { return sessionStorage.getItem(sessionKey) === 'yes'; } catch { return false; }
 }
 
-function remember(value: string) {
-  sessionFallback = value;
-  try { sessionStorage.setItem(sessionKey, value); } catch { /* Storage is optional. */ }
-}
+type MobileVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+type LockableOrientation = ScreenOrientation & { lock?: (orientation: 'landscape') => Promise<void> };
 
 export function HomeExplainer() {
-  const video = useRef<HTMLVideoElement>(null);
-  const replay = useRef<HTMLButtonElement>(null);
-  const playButton = useRef<HTMLButtonElement>(null);
-  const [collapsed, setCollapsed] = useState(() => readSession() === 'skipped');
+  const title = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const video = useRef<MobileVideo>(null);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const orientationLocked = useRef(false);
+  const [compact, setCompact] = useState(dismissed);
+  const [fullscreen, setFullscreen] = useState(false);
   const [remaining, setRemaining] = useState(durationSeconds);
-  const [progress, setProgress] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(true);
-  const [ended, setEnded] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const player = video.current;
-    if (!player) return;
-    let visible = false;
-    let timer = 0;
-    function tryAutoplay() {
-      if (!player || !visible || readSession() || document.hidden || document.querySelector('dialog[open]') ||
-          matchMedia('(prefers-reduced-motion: reduce)').matches ||
-          (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-      remember('started');
-      player.muted = true;
-      void player.play().catch(() => { /* The visitor can use Afspelen. */ });
+    const player = panel.current;
+    function syncFullscreen() {
+      const active = document.fullscreenElement === player;
+      setFullscreen(active);
+      if (!active && orientationLocked.current) {
+        screen.orientation?.unlock?.();
+        orientationLocked.current = false;
+      }
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting && entry.intersectionRatio >= 0.35;
-      window.clearTimeout(timer);
-      if (visible) timer = window.setTimeout(tryAutoplay, 900);
-      else player.pause();
-    }, { threshold: 0.35 });
-    observer.observe(player);
-    function onVisibility() {
-      if (document.hidden) player?.pause();
-      else tryAutoplay();
-    }
-    document.addEventListener('visibilitychange', onVisibility);
-    document.addEventListener('close', tryAutoplay, true);
+    document.addEventListener('fullscreenchange', syncFullscreen);
     return () => {
-      observer.disconnect();
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
-      document.removeEventListener('close', tryAutoplay, true);
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      if (orientationLocked.current) screen.orientation?.unlock?.();
     };
-  }, [collapsed]);
+  }, []);
+
+  function compactPrompt() {
+    setCompact(true);
+    try { sessionStorage.setItem(sessionKey, 'yes'); } catch { /* Storage is optional. */ }
+  }
 
   function updateTime(player: HTMLVideoElement) {
-    if (!Number.isFinite(player.duration) || player.duration <= 0) return;
-    setProgress(player.currentTime / player.duration);
-    setRemaining(Math.max(0, Math.ceil(player.duration - player.currentTime)));
-  }
-
-  function toggle() {
-    const player = video.current;
-    if (!player) return;
-    if (!player.paused) return player.pause();
-    if (failed) {
-      setFailed(false);
-      player.load();
+    if (Number.isFinite(player.duration)) {
+      setRemaining(Math.max(0, Math.ceil(player.duration - player.currentTime)));
     }
-    if (player.ended) player.currentTime = 0;
-    remember('started');
-    void player.play().catch(error => {
-      if (error.name !== 'AbortError') setFailed(true);
-    });
   }
 
-  function toggleSound() {
+  async function enterFullscreen(allowNativeVideo: boolean) {
+    const stage = panel.current;
+    if (!stage || !dialog.current?.open) return;
+    if (document.fullscreenEnabled && stage.requestFullscreen) {
+      try {
+        await stage.requestFullscreen();
+        const orientation = screen.orientation as LockableOrientation | undefined;
+        if (orientation?.lock && matchMedia('(pointer: coarse)').matches) {
+          try {
+            await orientation.lock('landscape');
+            if (document.fullscreenElement === stage) orientationLocked.current = true;
+            else orientation.unlock?.();
+          } catch { /* The viewer can rotate the device manually. */ }
+        }
+        return;
+      } catch { /* The dialog can fill the browser viewport. */ }
+    }
+    if (allowNativeVideo && video.current?.webkitEnterFullscreen) {
+      try { video.current.webkitEnterFullscreen(); } catch { /* Inline controls remain available. */ }
+    }
+  }
+
+  function play() {
     const player = video.current;
     if (!player) return;
-    remember('started');
-    player.muted = !player.muted;
-    setMuted(player.muted);
+    if (!player.getAttribute('src')) player.src = videoSource;
+    void player.play().catch(() => { /* The native play button can restart playback. */ });
   }
 
-  function skip() {
-    video.current?.pause();
-    remember('skipped');
-    setCollapsed(true);
-    setPlaying(false);
-    setMuted(true);
-    setEnded(false);
+  function open() {
+    if (!dialog.current || dialog.current.open) return;
     setFailed(false);
+    compactPrompt();
+    dialog.current.showModal();
+    play();
+    void enterFullscreen(true);
+  }
+
+  function close() {
+    const player = video.current;
+    if (player) {
+      player.pause();
+      if (player.readyState > 0) player.currentTime = 0;
+    }
     setRemaining(durationSeconds);
-    setProgress(0);
-    requestAnimationFrame(() => replay.current?.focus());
+    requestAnimationFrame(() => openButton.current?.focus({ preventScroll: true }));
   }
 
-  function reopen() {
-    remember('started');
-    setCollapsed(false);
-    requestAnimationFrame(() => {
-      playButton.current?.focus();
-      void video.current?.play().catch(() => { /* Afspelen remains available. */ });
-    });
+  async function requestClose() {
+    if (document.fullscreenElement === panel.current) {
+      try { await document.exitFullscreen(); } catch { /* Still close the dialog. */ }
+    }
+    dialog.current?.close();
   }
 
-  return <section className="home-explainer" aria-label="Zo werkt SukuFeni">
-    {collapsed ? <button type="button" className="explainer-reopen" ref={replay} onClick={reopen}>
-      <Play aria-hidden /> Bekijk de uitleg <span>0:{durationSeconds}</span>
-    </button> : <>
-      <header className="explainer-header">
-        <h2>Zo werkt SukuFeni</h2>
-        <button type="button" onClick={skip}>Overslaan</button>
-      </header>
-      <video ref={video} src="/media/sukufeni-uitleg-met-stem.mp4" poster="/media/sukufeni-uitleg.webp"
-        aria-label="Voorbeeld van zoeken, verkopen en bedrijven bekijken op SukuFeni"
-        playsInline muted={muted} preload="none"
-        onLoadedMetadata={event => updateTime(event.currentTarget)}
-        onTimeUpdate={event => updateTime(event.currentTarget)}
-        onPlay={() => { setPlaying(true); setEnded(false); }}
-        onPause={() => setPlaying(false)}
-        onEnded={event => { updateTime(event.currentTarget); setPlaying(false); setEnded(true); }}
-        onError={() => { setFailed(true); setPlaying(false); }} />
-      <div className="explainer-controls">
-        <button type="button" ref={playButton} onClick={toggle}>
-          {playing ? <Pause aria-hidden /> : ended ? <RotateCcw aria-hidden /> : <Play aria-hidden />}
-          {failed ? 'Opnieuw proberen' : playing ? 'Pauzeren' : ended ? 'Opnieuw afspelen' : 'Afspelen'}
-        </button>
-        <progress aria-label="Voortgang uitlegvideo" max={1} value={progress} />
-        <span>{ended ? 'Afgelopen' : `0:${String(remaining).padStart(2, '0')} resterend`}</span>
-        <button type="button" className="explainer-sound" aria-label={muted ? 'Geluid aanzetten' : 'Geluid uitzetten'}
-          title={muted ? 'Geluid aanzetten' : 'Geluid uitzetten'} onClick={toggleSound}>
-          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-        </button>
+  function toggleFullscreen() {
+    if (document.fullscreenElement === panel.current) void document.exitFullscreen().catch(() => {});
+    else void enterFullscreen(true);
+  }
+
+  return <>
+    <section className={'home-explainer' + (compact ? ' intro-compact' : '')} aria-label="Introductie van SukuFeni">
+      <button type="button" className="intro-open" ref={openButton} onClick={open} aria-haspopup="dialog">
+        {!compact && <img src={poster} width="112" height="63" alt="" />}
+        <span className="intro-open-text"><strong><Play aria-hidden /> Bekijk introductie</strong>
+          <small>{compact ? `0:${durationSeconds}` : `Zo werkt SukuFeni · 0:${durationSeconds}`}</small></span>
+      </button>
+      {!compact && <button type="button" className="intro-later" onClick={() => { compactPrompt(); openButton.current?.focus(); }}>Later</button>}
+    </section>
+    {createPortal(<dialog ref={dialog} className="intro-dialog" data-guide="intro-video" aria-labelledby={title}
+      onClose={close} onClick={event => { if (event.target === dialog.current) void requestClose(); }}>
+      <div className="intro-player" ref={panel}>
+        <header className="intro-player-header">
+          <h2 id={title}>Zo werkt SukuFeni</h2>
+          <span className="intro-time">{remaining ? `0:${String(remaining).padStart(2, '0')} resterend` : 'Afgelopen'}</span>
+          <Guide screen="intro-video" />
+          <button type="button" className="intro-fullscreen" onClick={toggleFullscreen}
+            aria-label={fullscreen ? 'Volledig scherm verlaten' : 'Volledig scherm'}
+            title={fullscreen ? 'Volledig scherm verlaten' : 'Volledig scherm'}>
+            {fullscreen ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+          </button>
+          <button type="button" className="intro-close" aria-label="Sluit introductie" onClick={() => void requestClose()}><X aria-hidden /></button>
+        </header>
+        <video ref={video} poster={poster} controls playsInline preload="none"
+          aria-label="Uitlegvideo over zoeken, verkopen en bedrijven vinden"
+          onLoadedMetadata={event => updateTime(event.currentTarget)}
+          onTimeUpdate={event => updateTime(event.currentTarget)}
+          onError={() => setFailed(true)}>
+          <track kind="captions" src="/media/sukufeni-intro-nl.vtt" srcLang="nl" label="Nederlands" />
+        </video>
+        <p className="intro-rotation">Draai je telefoon voor breed beeld</p>
+        {failed && <p className="intro-error" role="status">De video kon niet laden. <button type="button" onClick={() => {
+          setFailed(false);
+          video.current?.load();
+          play();
+        }}>Probeer opnieuw</button></p>}
       </div>
-      {failed && <p className="explainer-error" role="status">De uitlegvideo kon niet laden.</p>}
-    </>}
-  </section>;
+    </dialog>, document.body)}
+  </>;
 }
