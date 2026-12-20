@@ -72,10 +72,12 @@ export async function businessDirectory(request: Request, url: URL, sql: Sql) {
   }
   const rows = await sql`
     SELECT n.username, p.district, b.business_name,
+      a.avatar_path IS NOT NULL AS avatar, coalesce(a.revision, 0) AS avatar_revision,
       (SELECT string_agg(DISTINCT l.subcategory, ', ' ORDER BY l.subcategory)
        FROM public.listings l WHERE l.owner_id=n.owner_id AND l.status='active'
          AND NOT l.is_example AND l.category='Diensten') AS specialties
     ${publicUsers(sql)}
+    LEFT JOIN public.market_profile_appearance a ON a.user_id=u.id
     WHERE b.user_id IS NOT NULL AND ${available(sql)} AND n.username > ${after}
       AND (${district} = '' OR p.district = ${district} OR EXISTS (
         SELECT 1 FROM public.listings l WHERE l.owner_id=n.owner_id AND l.status='active'

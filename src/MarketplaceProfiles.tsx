@@ -1,7 +1,7 @@
 import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
 import { StorefrontCategories } from './StorefrontCategories';
-import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
+import { ProfileCover, ProfileImage, profilePhotoUrl } from './ProfileAppearance';
 import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Search, Share2, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import { conditions, type Listing } from './catalog';
@@ -75,7 +75,10 @@ export function ListingRow({ item, open, buttonRef }: { item: Listing; open?: ()
     : <a className="market-row" href={listingLink(item.id)}>{content}</a>;
 }
 
-type DirectoryEntry = { username: string; business_name: string; district?: string; specialties?: string };
+type DirectoryEntry = {
+  username: string; business_name: string; district?: string; specialties?: string;
+  avatar?: boolean; avatar_revision?: number;
+};
 type ResultPage<T> = { items: T[]; next: string | null };
 
 function useMarketPage<T, R extends ResultPage<T>>(action: string, params: Record<string, string>, key: string) {
@@ -113,13 +116,18 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
     {message && <><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></>}
     {!data && !message && <p role="status">Bedrijven laden…</p>}
     {data?.items.length === 0 && <p className="empty">Geen bedrijven gevonden.</p>}
-    {data && <div className="market-results">{data.items.map(company => <a className="market-row" key={company.username}
-      href={publicProfilePath(company.username)} data-public-profile>
-      <span className="market-tile"><Building2 aria-hidden /></span>
-      <span className="market-row-text"><strong>{company.business_name}</strong>
-        <small>{[company.specialties, company.district].filter(Boolean).join(' · ') || '@' + company.username}</small></span>
-      <ChevronRight aria-hidden />
-    </a>)}</div>}
+    {data && <div className="market-results">{data.items.map(company => {
+      const logo = company.avatar ? profilePhotoUrl(company.username, 'avatar', company.avatar_revision ?? 0) : undefined;
+      return <a className="market-row" key={company.username} href={publicProfilePath(company.username)} data-public-profile>
+        <span className="market-tile">
+          <Building2 aria-hidden />
+          {logo && <ProfileImage key={logo} src={logo} className="market-business-logo" label="Bedrijfslogo" />}
+        </span>
+        <span className="market-row-text"><strong>{company.business_name}</strong>
+          <small>{[company.specialties, company.district].filter(Boolean).join(' · ') || '@' + company.username}</small></span>
+        <ChevronRight aria-hidden />
+      </a>;
+    })}</div>}
     {data?.next && !message && <button className="secondary market-more" onClick={more} disabled={loadingMore}>
       {loadingMore ? 'Bedrijven laden…' : 'Meer bedrijven'}
     </button>}

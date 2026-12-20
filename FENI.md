@@ -28,7 +28,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Zoeken · Vind een artikel <!-- search -->
 1. Vul een zoekwoord in, bijvoorbeeld laptop. Tik op het vergrootglas.
-2. Kies Producten, Diensten of Bedrijven. Bij advertenties geeft een gekleurde badge de categorie aan. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
+2. Kies Producten, Diensten of Bedrijven. Bij advertenties geeft een gekleurde badge de categorie aan. Bij Bedrijven zie je het logo of de profielfoto naast de naam. Als de afbeelding ontbreekt of niet laadt, zie je een gebouwicoon. Je zoekwoord blijft staan. Scrol om meer resultaten te bekijken.
 3. Kies eventueel een district. Bij Producten en Diensten kun je ook Meer filters openen.
 4. Tik bij Producten op Foto scannen om een artikel te herkennen en vraagprijzen te vergelijken.
 5. Zie je Plaats een zoekvraag bij Producten of Diensten? Daarmee bewaar je een openbare zoekvraag. Laat contactgegevens weg.
