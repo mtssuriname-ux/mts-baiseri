@@ -1,3 +1,4 @@
+import { useSiteTraffic } from './siteTraffic';
 import { AccountWelcome, rememberAccountWelcome, shouldOfferAccountWelcome } from './AccountWelcome';
 import { HomeExplainer } from './HomeExplainer';
 import { CurrencySelector, DisplayPrice, PricingProvider, useDealsLabel } from './Pricing';
@@ -1105,6 +1106,10 @@ function App() {
 
   const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
   const showAccountWelcome = welcomeVisit && !welcomeDismissed && loaded && guestConfirmed && !offline && !user && onHome;
+  useSiteTraffic(android || page === 'admin-users' || page === 'moderation' ? null :
+    publicUsername ? 'public-profile:' + publicUsername :
+      sharedId ? 'shared-listing:' + sharedId :
+        homeListing ? 'home-listing:' + homeListing.id : page);
   const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
   const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };

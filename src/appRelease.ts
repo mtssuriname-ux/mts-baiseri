@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Open je de geïnstalleerde app als gast? Je ziet één keer hoe je een account aanmaakt, inlogt of eerst rondkijkt.',
+    'Beheerders kunnen op de website bezoekers en paginaweergaven bekijken voor de laatste 7 of 30 dagen.',
   ],
 };
 

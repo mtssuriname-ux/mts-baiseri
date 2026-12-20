@@ -1,6 +1,7 @@
 import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
+import { siteTraffic } from './site-traffic.js';
 import { cleanPhotos } from './accounts.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -57,6 +58,9 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   }
 
   if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);
+  if (url.searchParams.get('section') === 'site-traffic') {
+    return respond(await siteTraffic(sql, url.searchParams.get('days') === '30' ? 30 : 7));
+  }
   const id = url.searchParams.get('id');
   const page = Math.min(100000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
   if (id !== null) {
