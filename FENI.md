@@ -8,7 +8,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
-6. Kies bovenaan bij Valuta voor prijzen tussen SRD en USD. Een bedrag met ≈ is omgerekend. Bij de advertentie zie je ook de originele vraagprijs. Als de koers tijdelijk ontbreekt, zie je het originele bedrag.
+6. Kies bovenaan bij Valuta voor prijzen tussen SRD en USD. De gele balk toont de wisselkoers zodra die beschikbaar is. Een bedrag met ≈ is omgerekend. Bij de advertentie zie je ook de originele vraagprijs. Als de koers tijdelijk ontbreekt, zie je het originele bedrag.
 
 ## Meldingen van Feni <!-- feni-feedback -->
 1. Feni toont een spraakballon boven zijn knop. Hij glimlacht als iets lukt en kijkt verdrietig bij een fout of een tegenvaller.
@@ -154,8 +154,10 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
-2. Bovenaan zie je de cijfers van de marktplaats. Zoek daarna op naam of e-mailadres om een gebruiker te vinden.
-3. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
+2. Bekijk de koers met bron en tijdstip in Suriname. Ontbreekt de koers, controleer je verbinding en probeer het later opnieuw.
+3. Zoek op naam of e-mailadres. Kies bij Accountstatus bijvoorbeeld Geblokkeerd. Geen resultaat? Kies Alle gebruikers en wis de zoektekst.
+4. Kies bij Sorteren op bijvoorbeeld Nieuwste eerst of Naam A–Z.
+5. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status, advertenties en weergaven van deze gebruiker.

@@ -1061,7 +1061,7 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .market-stats-track {
   display: flex;
   width: max-content;
-  animation: market-stats-scroll 17s linear infinite;
+  animation: market-stats-scroll 24s linear infinite;
 }
 .market-stats-group {
   display: flex;
@@ -1205,3 +1205,8 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 
 .match-photo { position: relative; overflow: hidden; }
 .match-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.admin-rate { display: grid; gap: 4px; margin-block: 16px; font-variant-numeric: tabular-nums; }
+.admin-rate span { font-size: .9375rem; line-height: 1.45; }
+.admin-filters { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin-block: 12px; }
+.admin-filters select { width: 100%; min-height: 44px; }

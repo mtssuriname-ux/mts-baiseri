@@ -1,4 +1,4 @@
-import { DisplayPrice } from './Pricing';
+import { DisplayPrice, useExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ChevronRight, ShieldCheck, Tag } from 'lucide-react';
@@ -55,6 +55,9 @@ export function ProfileOverview({ openListings, openItem, openAdmin, compact = f
 }
 
 export function AdminDashboard() {
+  const rate = useExchangeRate();
+  const [filter,setFilter] = useState('all');
+  const [sort,setSort] = useState('default');
   const [selected,setSelected] = useState<string>();
   const [page,setPage] = useState(0);
   const [listingPage,setListingPage] = useState(0);
@@ -76,12 +79,12 @@ export function AdminDashboard() {
       ? call<AccountDetail>('admin-dashboard',options,{id:selected,page:String(listingPage)}).then(data => {
         if (!controller.signal.aborted) setDetail(data);
       })
-      : call<AccountList>('admin-dashboard',options,{q:query,page:String(page)}).then(data => {
+      : call<AccountList>('admin-dashboard',options,{q:query,filter,sort,page:String(page)}).then(data => {
         if (!controller.signal.aborted) setList(data);
       });
     void load.catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  },[selected,page,listingPage,query,version]);
+  },[selected,page,listingPage,query,filter,sort,version]);
 
   function select(id?: string) {
     setSelected(id);
@@ -157,8 +160,29 @@ export function AdminDashboard() {
     {notice}
     {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
       [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Weergaven',list.stats.views ]]} />}
+    <div className="admin-rate">
+      <strong>{rate ? rate.label : 'Geen koers beschikbaar'}</strong>
+      {rate && <span>{rate.source} · <time dateTime={rate.observedAt}>{new Date(rate.observedAt).toLocaleString('nl-NL', {
+        timeZone: 'America/Paramaribo', dateStyle: 'medium', timeStyle: 'short',
+      })}</time> (Suriname)</span>}
+    </div>
     <h2>Gebruikers</h2>
     <label>Zoek op naam of e-mailadres<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
+    <div className="admin-filters">
+      <label>Accountstatus<select value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
+        <option value="all">Alle gebruikers</option>
+        <option value="blocked">Geblokkeerd</option>
+        <option value="verified">Geverifieerd</option>
+        <option value="unverified">Niet geverifieerd</option>
+        <option value="admin">Beheerders</option>
+      </select></label>
+      <label>Sorteren op<select value={sort} onChange={event => { setSort(event.target.value); setPage(0); }}>
+        <option value="default">Beheerders eerst</option>
+        <option value="new">Nieuwste eerst</option>
+        <option value="old">Oudste eerst</option>
+        <option value="name">Naam A–Z</option>
+      </select></label>
+    </div>
     {list ? (list.accounts.length ? <ul className="account-rows admin-users-list">
       {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
         {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}

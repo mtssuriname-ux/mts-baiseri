@@ -20,3 +20,7 @@ for (const id of [...pages.filter(p => p !== 'notifications'), ...tabs,
 }
 console.log(ids.size + ' Feni topics verified');
 assert(app.includes('<FeniIntro') && read('FENI.md').includes('Maak kennis met Feni'));
+
+for (const label of ['Accountstatus', 'Sorteren op', 'Naam A–Z']) {
+  assert(read('FENI.md').includes(label) && read('src/AccountDashboards.tsx').includes(label));
+}

@@ -7,9 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies bovenaan of je prijzen in SRD of USD wilt bekijken. Verkopers kiezen hun eigen advertentievaluta.',
-    'Feni beweegt en laat meldingen in een spraakballon boven zijn knop zien.',
-    'Diensten hebben duidelijkere categorieën, zoals Computerreparatie en onderhoud.',
+    'De gele balk toont de wisselkoers voor USD en SRD.',
+    'Beheerders zien de koersbron en het tijdstip en kunnen gebruikers filteren en sorteren.',
   ],
 };
 
