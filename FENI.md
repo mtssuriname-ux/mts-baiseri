@@ -232,7 +232,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Open Profiel om je openbare profiel te zien. Op een advertentie kun je ook op de naam van de aanbieder tikken.
-2. Kies Producten of Diensten om actieve advertenties te bekijken. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
+2. Bij Producten en Diensten zie je hoeveel actieve advertenties er zijn, ook als je filtert. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Je kunt altijd wisselen, ook bij 0. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
 3. Typ in Zoek producten bij deze verkoper of Zoek diensten bij deze verkoper om binnen het profiel te zoeken. Wis zoekterm maakt het zoekveld leeg.
 4. Kies bij Producten voor Alles, Nieuw of Gebruikt. Bij Diensten kun je de categorieën van de verkoper kiezen. Veeg de rij opzij als er meer tabs zijn. Kies Alles om het filter te wissen.
 5. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen SukuFeni-account nodig om het profiel te bekijken.

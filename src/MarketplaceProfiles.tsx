@@ -3,7 +3,7 @@ import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryB
 import { StorefrontCategories } from './StorefrontCategories';
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
 import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Search, Share2, X } from 'lucide-react';
-import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import { conditions, type Listing } from './catalog';
 import { Chat } from './Chat';
 import { call, errorText } from './client';
@@ -14,13 +14,17 @@ import { businessWhatsAppNumber, publicProfilePath, type BusinessInfo, type Cata
 const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
 const canonical = 'https://www.sukufeni.com';
 
-export function MarketplaceTabs({ value, onChange, directory = false }: {
-  value: SearchType; onChange: (value: SearchType) => void; directory?: boolean;
+type CatalogCounts = Record<CatalogKind, number>;
+
+export function MarketplaceTabs({ value, onChange, directory = false, counts }: {
+  value: SearchType; onChange: (value: SearchType) => void; directory?: boolean; counts?: CatalogCounts;
 }) {
   const types: SearchType[] = directory ? ['products', 'services', 'businesses'] : ['products', 'services'];
   return <div className="market-tabs" role="group" aria-label="Soort resultaat">
     {types.map(type => <button key={type} type="button" aria-pressed={value === type}
-      onClick={() => onChange(type)}>{searchLabels[type]}</button>)}
+      onClick={() => onChange(type)}>{searchLabels[type]}
+      {counts && type !== 'businesses' && <span className="catalog-count">{counts[type]}</span>}
+    </button>)}
   </div>;
 }
 
@@ -122,7 +126,7 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
   </section>;
 }
 
-type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData; total: number; serviceCategories?: StorefrontCategory[]; sellerIntakeLimited?: boolean };
+type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData; total: number; counts?: CatalogCounts; serviceCategories?: StorefrontCategory[]; sellerIntakeLimited?: boolean };
 
 function WhatsAppIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -138,16 +142,17 @@ function FacebookIcon() {
 
 export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, registerSeller, openListing, ownerActions, editProfile, ownerCatalog }: {
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
-  ownerCatalog?: { kind: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
+  ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
 }) {
-  const [localKind, setLocalKind] = useState<CatalogKind>('products');
+  const [localKind, setLocalKind] = useState<CatalogKind>();
   const [catalogSearch, setCatalogSearch] = useState({ products: '', services: '' });
   const [debouncedSearch, setDebouncedSearch] = useState({ products: '', services: '' });
   const [condition, setCondition] = useState('');
   const [serviceCategory, setServiceCategory] = useState('');
   const [managingCategories, setManagingCategories] = useState(false);
   const [categoryRevision, setCategoryRevision] = useState(0);
-  const kind = ownerCatalog?.kind ?? localKind;
+  const selection = ownerCatalog?.kind ?? localKind;
+  const kind = selection ?? 'products';
   const services = kind === 'services';
   const query = catalogSearch[kind];
   const filters = { username, kind, q: debouncedSearch[kind].trim(), condition: services ? '' : condition,
@@ -169,9 +174,16 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   const [contact, setContact] = useState<string>();
   const [shareStatus, setShareStatus] = useState('');
   const [showLink, setShowLink] = useState(false);
-  const { data, previous, message, more, loadingMore, retry } = useMarketPage<Listing, ProfileResult>(
+  const { data: result, previous, message, more, loadingMore, retry } = useMarketPage<Listing, ProfileResult>(
     'public-profile', filters, JSON.stringify([filters, categoryRevision]));
-  const header = data ?? previous;
+  const header = result ?? previous;
+  const preferServices = !selection && result?.counts?.products === 0 && result.counts.services > 0;
+  const selectKind = ownerCatalog?.select ?? setLocalKind;
+  useLayoutEffect(() => {
+    if (preferServices) selectKind('services');
+  }, [preferServices, selectKind]);
+  // Keep the profile visible while the first page of services loads.
+  const data = preferServices ? undefined : result;
   const business = header?.business;
   const whatsapp = business?.whatsapp_enabled ? businessWhatsAppNumber(business.phone) : '';
   const ownsProfile = !!userId && ownUsername === username;
@@ -224,10 +236,10 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
     </>}
     {ownsProfile && ownerActions}
     {header && <><div className="profile-storefront-tabs">
-      <MarketplaceTabs value={kind} onChange={setKind} />
+      <MarketplaceTabs value={kind} counts={header.counts} onChange={setKind} />
       {ownsProfile && ownerCatalog && <button type="button" className="secondary profile-add-listing"
         aria-label={kind === 'services' ? 'Dienst toevoegen' : 'Product toevoegen'} onClick={() => ownerCatalog.add(kind)}>
-        <Plus aria-hidden /> Toevoegen
+        <Plus aria-hidden /><span>Toevoegen</span>
       </button>}
     </div>
     {ownsProfile && services && <button type="button" className="text-button storefront-category-manage"
@@ -246,7 +258,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
           data-category-tone={services && tab.id ? storefrontCategoryTone(tab.id) : undefined}
           onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{tab.name}</button>)}
     </div>
-    {data && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
+    {data && (filtered || !header.counts) && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
       ? (data.total ?? data.items.length) === 1 ? 'dienst' : 'diensten'
       : (data.total ?? data.items.length) === 1 ? 'product' : 'producten'}</p>}
     </>}

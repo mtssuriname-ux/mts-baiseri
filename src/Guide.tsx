@@ -40,7 +40,7 @@ const targets: Record<string, string[]> = {
   login: ['input[name=email]', 'form .centered', '', '.recovery-link'], register: ['input[name=username]', '.market-account-type button', '', 'form .primary'],
   profile: ['', '.profile-pencil', '.profile-cover-action button:last-child', '.profile-add-listing'],
   'profile-management': ['.owner-profile-management > button', '.owner-menu-group summary', '.owner-menu-dashboard .open-admin', '.owner-account-group summary'],
-  'public-profile': ['', '.market-tabs button', '.storefront-search input', '.storefront-filter-tabs button', '.profile-cover-action button', '.profile-storefront-message', '.profile-photo-trigger', '.storefront-register button'],
+  'public-profile': ['', '.profile-storefront-tabs .market-tabs', '.storefront-search input', '.storefront-filter-tabs button', '.profile-cover-action button', '.profile-storefront-message', '.profile-photo-trigger', '.storefront-register button'],
   'storefront-categories': ['', '.storefront-category-sheet form input', '.storefront-category-row button', '.storefront-category-select'],
   'profile-appearance': ['.profile-file-button', 'textarea', 'form .primary'],
   'profile-crop': ['.profile-crop-window', 'input[type=range]', '.profile-crop-dialog > .primary'],

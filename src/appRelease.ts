@@ -7,8 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De gele balk toont de wisselkoers voor USD en SRD.',
-    'Beheerders zien de koersbron en het tijdstip en kunnen gebruikers filteren en sorteren.',
+    'Op een verkopersprofiel zie je hoeveel producten en diensten er zijn. Heeft de verkoper alleen diensten? Dan zie je die meteen.',
   ],
 };
 

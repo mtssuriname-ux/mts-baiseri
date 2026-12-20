@@ -957,7 +957,7 @@ function App() {
     return ()=>{void listener.then(handle=>handle.remove())};
   },[]);
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
-  const [profileCatalogKind, setProfileCatalogKind] = useState<CatalogKind>('products');
+  const [profileCatalogKind, setProfileCatalogKind] = useState<CatalogKind>();
   const [profileSellKind, setProfileSellKind] = useState<CatalogKind>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
@@ -996,6 +996,7 @@ function App() {
   }, [pushView]);
 
   function go(next: Page) {
+    if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
     setProfileSellKind(undefined);
     if (publicUsername) {
       history.replaceState(null, '', '/');
