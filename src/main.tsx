@@ -1,3 +1,4 @@
+import { AccountWelcome, rememberAccountWelcome, shouldOfferAccountWelcome } from './AccountWelcome';
 import { HomeExplainer } from './HomeExplainer';
 import { CurrencySelector, DisplayPrice, PricingProvider, useDealsLabel } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
@@ -936,6 +937,10 @@ function App() {
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [guestConfirmed, setGuestConfirmed] = useState(false);
+  const [welcomeVisit] = useState(shouldOfferAccountWelcome);
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [mineSelection,setMineSelection]=useState<string>();
@@ -970,9 +975,15 @@ function App() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setGuestConfirmed(false);
     if (offline) { setLoaded(true); return; }
     call<{ user: User | null }>('session', { signal: controller.signal })
-      .then(({ user }) => { if (!controller.signal.aborted) { setUser(user ?? undefined); setSessionError(''); } })
+      .then(({ user }) => {
+        if (controller.signal.aborted) return;
+        setUser(user ?? undefined);
+        setGuestConfirmed(user === null);
+        setSessionError('');
+      })
       .catch(error => { if (!controller.signal.aborted) setSessionError(errorText(error)); })
       .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
     return () => controller.abort();
@@ -997,6 +1008,7 @@ function App() {
   }, [pushView]);
 
   function go(next: Page) {
+    setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
     setProfileSellKind(undefined);
     if (publicUsername) {
@@ -1029,6 +1041,17 @@ function App() {
     setAuthDialog(false);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => main.current?.focus());
+  }
+
+  function finishAccountWelcome(action: 'register' | 'login' | 'browse') {
+    rememberAccountWelcome();
+    setWelcomeDismissed(true);
+    if (action === 'browse') {
+      requestAnimationFrame(() => main.current?.focus());
+    } else {
+      go('profile');
+      setProfileRegister(action === 'register');
+    }
   }
 
   function browse(filters: DiscoveryFilters) {
@@ -1080,6 +1103,8 @@ function App() {
     requestAnimationFrame(() => main.current?.focus());
   }
 
+  const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
+  const showAccountWelcome = welcomeVisit && !welcomeDismissed && loaded && guestConfirmed && !offline && !user && onHome;
   const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
   const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
@@ -1110,7 +1135,7 @@ function App() {
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
       <div className="top-actions">
       <CurrencySelector />
-      <ReleaseNotes allowAutoOpen={loaded && page === 'home' && !homeListing && !authDialog && !pushView} />
+      <ReleaseNotes allowAutoOpen={loaded && onHome && (!welcomeVisit || !!user)} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
         aria-current={active === 'profile' ? 'page' : undefined}
         aria-label={user ? `Profiel${activityCount ? `, ${activityCount} nieuw` : ''}` : 'Inloggen'}>
@@ -1260,10 +1285,11 @@ function App() {
               : <><h1>Profiel</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
                   <button className="secondary" type="button" onClick={() => go('profile-edit')}>Profiel bewerken</button>{profileManagement}</>
-          ) : <Account onUser={next => { setUser(next); setSessionError(''); }} />}
+          ) : <Account startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
     </main>
+    {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {user && <FeniIntro key={user.id} owner={user.id}/>}
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>

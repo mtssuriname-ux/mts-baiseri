@@ -11,6 +11,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 6. Kies bovenaan bij Valuta voor prijzen tussen SRD en USD. De gele balk toont de wisselkoers zodra die beschikbaar is. Een bedrag met ≈ is omgerekend. Bij de advertentie zie je ook de originele vraagprijs. Als de koers tijdelijk ontbreekt, zie je het originele bedrag.
 7. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
 
+## Eerste keer openen · Maak een account <!-- account-welcome -->
+1. Open je de geïnstalleerde app voor het eerst als gast? Kies Maak een account om je gratis te registreren.
+2. Heb je al een account? Kies Ik heb al een account om in te loggen.
+3. Kies Eerst rondkijken om meteen advertenties te bekijken. Via Inloggen bovenaan kun je later alsnog een account aanmaken.
+
 ## Introductievideo · Zo werkt SukuFeni <!-- intro-video -->
 1. Tik op Home op Bekijk introductie. Je ziet voorbeelden met telefoons, auto-onderdelen, kleding en diensten. De video laat ook zien hoe je een zoekvraag plaatst. Zet het geluid zo nodig uit via de videoknoppen.
 2. Kies Volledig scherm om het beeld te vergroten. Draai je telefoon voor breed beeld als het scherm rechtop blijft.
