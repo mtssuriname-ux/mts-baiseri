@@ -1,3 +1,4 @@
+import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
 import { StorefrontCategories } from './StorefrontCategories';
 import { ProfileCover, profilePhotoUrl } from './ProfileAppearance';
@@ -8,7 +9,7 @@ import { Chat } from './Chat';
 import { call, errorText } from './client';
 import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
-import { businessWhatsAppNumber, listingPrice, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
+import { businessWhatsAppNumber, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
 
 const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
 const canonical = 'https://www.sukufeni.com';
@@ -62,7 +63,7 @@ export function ListingRow({ item, open, buttonRef }: { item: Listing; open?: ()
     <span className="market-row-text"><strong>{item.title}</strong><ListingCategoryBadge item={item} /><small>{[
       item.category === 'Diensten' ? item.seller_name && (item.seller_name.startsWith('lid-') ? item.seller_name : '@' + item.seller_name) : null,
       item.district, item.category !== 'Diensten' && item.condition,
-    ].filter(Boolean).join(' · ')}</small><b>{listingPrice(item)}</b>
+    ].filter(Boolean).join(' · ')}</small><b><DisplayPrice item={item} /></b>
     {item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
     <ChevronRight aria-hidden />
   </>;
@@ -256,7 +257,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       <img src={listingPhoto(item)} alt="" loading="lazy" />
       <span><strong>{item.title}</strong><ListingCategoryBadge item={item}
         storefront={data.serviceCategories?.find(category => category.id === item.storefront_category_id)} />
-      <span className="storefront-item-meta"><b>{listingPrice(item)}</b>
+      <span className="storefront-item-meta"><b><DisplayPrice item={item} /></b>
         {!services && <small>{item.condition}</small>}</span></span>
     </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></>}

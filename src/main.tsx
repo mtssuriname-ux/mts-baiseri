@@ -1,6 +1,7 @@
+import { CurrencySelector, DisplayPrice, PricingProvider, useDealsLabel } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { AccountType, BusinessDirectory, BusinessFields, ListingRow, MarketplaceTabs, PublicMarketplaceProfile } from './MarketplaceProfiles';
-import { blankBusiness, listingPrice, profileHandle, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
+import { blankBusiness, profileHandle, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
 import { PhotoScan } from './PhotoScan';
 import type { PhotoOffer } from './photo-market';
 import { AdminDashboard, ProfileOverview } from './AccountDashboards';
@@ -400,8 +401,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
         {listing.seller_name && <span>Aangeboden door <a href={publicProfilePath(listing.seller_name)} data-public-profile>{listing.seller_name}</a></span>}
       </div>
       <div className="listing-price-row">
-        <p className="listing-price">{listing.price_mode && listing.price_mode !== 'fixed' ? listingPrice(listing) :
-          <><span>SRD</span> {Number(listing.price).toLocaleString('nl-NL')}</>}</p>
+        <p className="listing-price"><DisplayPrice item={listing} details /></p>
         {listing.negotiable && !listing.demo && <span className="price-negotiable">Bespreekbaar</span>}
         {!listing.demo && !listing.test && views !== undefined && <span className="listing-views">
           <Eye aria-hidden /> {views.toLocaleString('nl-SR')} {views === 1 ? 'weergave' : 'weergaven'}
@@ -504,6 +504,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [editing, setEditing] = useState(false);
   const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
   const [layout, setLayout] = useState<'compact' | 'grid' | 'feed'>('compact');
+  const dealsLabel = useDealsLabel();
   const [searchType, setSearchType] = useState<SearchType>(() => filters.category === 'Diensten' ? 'services' : 'products');
   const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -845,7 +846,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           <label>Collectie<select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
             <option value="recent">Nieuw binnen</option>
             <option value="popular">Populair op SukuFeni</option>
-            <option value="deals">Onder SRD 500</option>
+            <option value="deals">{dealsLabel}</option>
             {userId && <option value="personal">Voor jou</option>}
           </select></label>
           <label>Weergave<select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
@@ -876,7 +877,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={listingPhoto(item)} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b>{listingPrice(item)}</b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span>{mine && !item.demo && item.view_count !== undefined && <small>{item.view_count} {item.view_count === 1 ? 'weergave' : 'weergaven'}</small>}</span>
+          <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span>{mine && !item.demo && item.view_count !== undefined && <small>{item.view_count} {item.view_count === 1 ? 'weergave' : 'weergaven'}</small>}</span>
         </button>
       </li>)}</ul>}
     <div className="discovery-more" ref={loadMore}>
@@ -1106,6 +1107,7 @@ function App() {
     <header className={compactMarketplace ? "top market-compact" : "top"}><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
       <div className="top-actions">
+      <CurrencySelector />
       <ReleaseNotes allowAutoOpen={loaded && page === 'home' && !homeListing && !authDialog && !pushView} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
         aria-current={active === 'profile' ? 'page' : undefined}
@@ -1260,14 +1262,13 @@ function App() {
       </div>
     </main>
     {user && <FeniIntro key={user.id} owner={user.id}/>}
-    <Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
-      open={openAlerts} />
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>
-    </button>)}<Guide navigation moderator={page === 'moderation'} /></div></nav>
+    </button>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
+      open={openAlerts} moderator={page === 'moderation'} /></div></nav>
   </>;
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><PricingProvider><App /></PricingProvider></StrictMode>);
 
 if (import.meta.env.PROD) registerWebWorker()?.catch(() => {});

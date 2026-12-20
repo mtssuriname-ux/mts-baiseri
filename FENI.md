@@ -8,6 +8,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
+6. Kies bovenaan bij Valuta voor prijzen tussen SRD en USD. Een bedrag met ≈ is omgerekend. Bij de advertentie zie je ook de originele vraagprijs. Als de koers tijdelijk ontbreekt, zie je het originele bedrag.
+
+## Meldingen van Feni <!-- feni-feedback -->
+1. Feni toont een spraakballon boven zijn knop. Hij glimlacht als iets lukt en kijkt verdrietig bij een fout of een tegenvaller.
+2. Zie je Bekijk gesprekken, Bekijk verkoopkansen of Bekijk matches? Tik erop om de bijbehorende rubriek te openen. Tik op Sluit melding als je verder wilt.
+3. Als een actie mislukt, lees dan ook de melding bij het formulier of in het gesprek voordat je het opnieuw probeert.
 
 ## Wat is nieuw in SukuFeni? <!-- app-release -->
 1. Tik bovenaan op het belletje om de nieuwste wijzigingen terug te lezen. Bij een nieuwe versie verschijnt de uitleg automatisch op Home.
@@ -60,8 +66,8 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Verkopen · Naam en prijs <!-- details -->
 1. Geef je aanbod een herkenbare titel en kies een categorie.
-2. Vul bij een product de prijs in SRD in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen.
-3. Kies bij een dienst je district, beschrijf wat je doet en kies Vaste prijs, Vanafprijs of Op aanvraag.
+2. Kies bij een dienst de Dienstencategorie die past bij wat je aanbiedt. Voor het schoonmaken van een pc kies je bij Computer en digitaal voor Computerreparatie en onderhoud.
+3. Kies bij een product of een betaalde dienst bij Valuta voor SRD of USD en vul het bedrag in die valuta in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen. Kies bij een dienst je district, beschrijf wat je doet en kies Vaste prijs, Vanafprijs of Op aanvraag.
 4. Kies Voorbeeld bekijken om je dienst te controleren voordat je die plaatst.
 
 ## Verkopen · Publiceer je advertentie <!-- publish -->
@@ -236,7 +242,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Log in, open je eigen Profiel en kies Diensten. Tik op Categorieën beheren.
 2. Vul Nieuwe categorie in en kies Categorie toevoegen. Je ziet Categorie toegevoegd zodra de categorie is opgeslagen.
 3. Kies Wijzigen naast een bestaande categorie en tik op Categorie opslaan. Als opslaan mislukt, lees de foutmelding en probeer het opnieuw.
-4. Kies bij het toevoegen of bewerken van een dienst een Categorie op je profiel. Kies Geen categorie om de indeling te wissen.
+4. Kies bij het toevoegen of bewerken van een dienst een Categorie op je profiel (optioneel). Kies Geen categorie om de indeling te wissen.
 5. Sla de dienst op of plaats de advertentie. Zodra de categorie een actieve dienst bevat, zien kopers een gekleurde tab en badges in dezelfde kleur bij de bijbehorende diensten.
 
 ## Profielfoto en omslag <!-- profile-appearance -->

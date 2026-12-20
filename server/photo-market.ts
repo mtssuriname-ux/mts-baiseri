@@ -1,3 +1,4 @@
+import { getExchangeRate } from './exchange-rate.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { categories } from '../src/catalog.js';
 import { photoSubjects } from '../src/photo-market.js';
@@ -16,10 +17,11 @@ export async function photoMarket(request: Request, url: URL, sql: NeonQueryFunc
     item.terms.includes(query.toLowerCase()));
   const category = selected || group?.category || '';
   const terms = group?.terms ?? [query];
-  const viewer = await currentUser(request);
+  const [viewer, rate] = await Promise.all([currentUser(request), getExchangeRate()]);
   const [result] = await sql`
     WITH comparable AS (
-      SELECT id,title,price::float8,condition,district
+      SELECT id,title,price::float8,currency,condition,district,
+        CASE WHEN currency = 'USD' THEN price * ${rate?.srdPerUsd ?? null}::numeric ELSE price END AS price_srd
       FROM public.listings l
       WHERE status='active' AND NOT is_example AND price>0
         AND (${category}='' OR l.category=${category})
@@ -45,9 +47,9 @@ export async function photoMarket(request: Request, url: URL, sql: NeonQueryFunc
         )
     )
     SELECT
-      (SELECT json_build_object('count',count(*)::int,'low',min(price),'high',max(price),
-        'median',percentile_cont(.5) WITHIN GROUP(ORDER BY price)) FROM comparable) AS prices,
-      coalesce((SELECT json_agg(c) FROM (SELECT * FROM comparable LIMIT 6) c),'[]'::json) AS listings,
+      (SELECT json_build_object('count',count(price_srd)::int,'low',min(price_srd),'high',max(price_srd),
+        'median',percentile_cont(.5) WITHIN GROUP(ORDER BY price_srd)) FROM comparable) AS prices,
+      coalesce((SELECT json_agg(c) FROM (SELECT id,title,price,currency,condition,district FROM comparable LIMIT 6) c),'[]'::json) AS listings,
       (SELECT count(DISTINCT owner_id)::int FROM matches) AS interested,
       coalesce((SELECT json_agg(m) FROM (
         SELECT id,query,category,district FROM matches ORDER BY created_at DESC,id DESC LIMIT 8

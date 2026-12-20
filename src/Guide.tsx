@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, MousePointer2, BookOpen } from 'lucide-react';
 import source from '../FENI.md?raw';
-import { Mascot } from './Mascot';
+import { Mascot, type FeniMood } from './Mascot';
 import './guide.css';
 
 const tips = [
@@ -21,7 +21,7 @@ const topics = source.split(/^## /m).slice(1).map(block => {
 
 // Only point to visible controls. Never trigger a transaction or submit a form.
 const targets: Record<string, string[]> = {
-  home: ['.home-action.buy', '.home-action.sell', '.opportunities'],
+  home: ['.home-action.buy', '.home-action.sell', '.opportunities', '', '', '.currency-selector'],
   'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', '.request-confirmation button'],
   'app-release': ['', '.release-actions button:last-child', '.release-close'],
   search: ['.market-query input', '.market-tabs button', '.market-search-tools select', '.market-scan', '.request-offer button[type=submit]'],
@@ -30,10 +30,10 @@ const targets: Record<string, string[]> = {
   listing: ['.listing-image', '.listing-favorite', '.listing-contact button', '.listing-share button'],
   example: ['.listing-image'], photo: ['[aria-label="Inzoomen"]','[aria-label="Foto sluiten"]'],
   sell: ['.market-choices button', '.photo-actions label', 'form .centered'],
-  details: ['.seller-fields input', '.seller-fields select', '.price-input input'],
+  details: ['.seller-fields input, .market-service-title', '.market-service-category select', '.price-input input', 'form .primary'],
   publish: ['.seller-extra select', '.price-input input', 'form .primary'],
   manage: ['.listing-manage-row .primary', '.listing-actions > .secondary', '.listing-actions > .secondary + .secondary', '.listing-trash'],
-  edit: ['.photo-actions label', '.seller-extra select', 'form .primary'],
+  edit: ['.photo-actions label, .market-photo-add', '.seller-extra select, .market-service-category select', 'form .primary'],
   delete: ['.delete-dialog-actions .secondary', '.delete-confirm'],
   recovery: ['input[type=email]', 'input[name=otp]', 'input[name=password]'],
   'close-account': ['[data-guide=close-account] h2', 'input[name=password]'],
@@ -64,8 +64,8 @@ function currentTopic() {
   return active?.matches('details') ? 'filters' : active?.dataset.guide ?? 'home';
 }
 
-export function Guide({ screen, moderator = false, navigation = false }: {
-  screen?: string; moderator?: boolean; navigation?: boolean;
+export function Guide({ screen, moderator = false, navigation = false, feedback }: {
+  screen?: string; moderator?: boolean; navigation?: boolean; feedback?: { mood: FeniMood; text: string };
 }) {
   const heading = useId();
   const [tip,setTip] = useState(0);
@@ -88,7 +88,7 @@ export function Guide({ screen, moderator = false, navigation = false }: {
   function find(index: number) {
     const selector = targets[topic]?.[index];
     if (topic !== start || !selector) return;
-    const root = trigger.current?.closest('dialog') ?? document.querySelector('main');
+    const root = trigger.current?.closest('dialog') ?? document.querySelector(selector === '.currency-selector' ? '.top' : 'main');
     return Array.from(root?.querySelectorAll<HTMLElement>(selector) ?? []).find(el =>
       el.getClientRects().length && !el.closest('[hidden]') && !el.matches(':disabled'));
   }
@@ -108,7 +108,7 @@ export function Guide({ screen, moderator = false, navigation = false }: {
         choose(id);
         dialog.current?.showModal();
       }}>
-      <span className="feni-help-icon"><Mascot mood="tip"/><span className="feni-question" aria-hidden="true">?</span></span>
+      <span className="feni-help-icon"><Mascot key={feedback?.text} mood={feedback?.mood ?? 'tip'} speaking={!!feedback} />{!feedback && <span className="feni-question" aria-hidden="true">?</span>}</span>
       {navigation && <span>Feni</span>}
     </button>
     {createPortal(<dialog ref={dialog} className="seri-guide" aria-labelledby={heading}

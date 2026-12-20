@@ -1,3 +1,5 @@
+import { CurrencyChoices } from './Pricing';
+import { isCurrency } from './currency';
 import { serviceArtwork } from './serviceArtwork';
 import { SellerSlots } from './Slots';
 import { say } from './Feni';
@@ -5,7 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Box, Camera, ChevronRight, ImagePlus, Wrench } from 'lucide-react';
 import type { PhotoOffer } from './photo-market';
-import { categories, conditions, districts, payments, type Listing } from './catalog';
+import { categories, conditions, districts, legacyServiceCategories, payments, serviceCategoryGroups, type Listing } from './catalog';
 import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from './client';
 
 import { listingPrice, servicePriceModes, type CatalogKind, type PriceMode, type StorefrontCategory } from './marketplace';
@@ -21,7 +23,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
 }) {
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
-    price: listing.price ?? '', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
+    price: listing.price ?? '', currency: listing.currency ?? 'SRD', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
     district: listing.district, payment: listing.payment, description: listing.description, seller_note: listing.seller_note ?? '',
     ...(listing.storefront_category_id && { storefront_category_id: listing.storefront_category_id }),
   } } : {
@@ -42,6 +44,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const extraHeading = useRef<HTMLLegendElement>(null);
   const stage = useRef<HTMLHeadingElement>(null);
   const { id, step, fields, photo } = draft;
+  const currency = isCurrency(fields.currency) ? fields.currency : 'SRD';
+  const currencyField = <label>Valuta<select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
   const service = fields.category === 'Diensten';
   const subs = categories[fields.category] ?? [];
   const owner = userId ?? 'guest';
@@ -124,6 +128,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       const form = new FormData();
       for (const [key, value] of Object.entries(fields)) form.set(key, value);
       if (photo) form.set('photo', photo);
+      form.set('currency', currency);
       form.set('id', id);
       await call(listing ? 'edit' : 'publish', { method: 'POST', body: form });
       if (!listing) {
@@ -190,7 +195,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       <form onSubmit={submit}>
         {servicePreview ? <div className="market-service-preview">
           <img src={servicePhoto || illustration} alt={servicePhoto ? "Foto van je dienst" : "Illustratie van de dienstencategorie"} />
-          <h2>{fields.title}</h2><strong>{listingPrice({ price: fields.price || null, price_mode: priceMode })}</strong>
+          <h2>{fields.title}</h2><strong>{listingPrice({ price: fields.price?.replace(',', '.') || null, price_mode: priceMode, currency })}</strong>
           <p>{fields.subcategory} · {fields.district}</p><p className="listing-description">{fields.description}</p>
         </div> : <>
           <div className="market-service-upload">
@@ -204,15 +209,27 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
               <small>{servicePhoto ? 'Voorbeeld van je foto' : 'Optioneel. Zonder foto tonen we een illustratie van je categorie.'}</small>
             </div>
           </div>
-          <label>Titel<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
-          <label>Diensttype<span className="market-service-category"><img src={illustration} alt="" /><select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
-            <Options choices={categories.Diensten} empty="Kies een diensttype" /></select></span></label>
-          {userId && <label>Categorie op je profiel
+          <label>Titel<input className="market-service-title" required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
+          <label>Dienstencategorie
+            <span className="market-service-category">
+              <img src={illustration} alt="" />
+              <select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
+                <option value="">Kies een dienstencategorie</option>
+                {fields.subcategory && legacyServiceCategories.includes(fields.subcategory) &&
+                  <option>{fields.subcategory}</option>}
+                {serviceCategoryGroups.map(group => <optgroup key={group.label} label={group.label}>
+                  {group.choices.map(choice => <option key={choice}>{choice}</option>)}
+                </optgroup>)}
+              </select>
+            </span>
+          </label>
+          {userId && <label>Categorie op je profiel (optioneel)
             <select className="storefront-category-select" value={fields.storefront_category_id ?? ''} disabled={busy || !!storefrontError}
               onChange={event => update('storefront_category_id', event.target.value)}>
               <option value="">Geen categorie</option>
               {storefrontCategories.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
             </select>
+            <small className="field-hint">Bepaalt onder welke tab de dienst op je profiel verschijnt.</small>
           </label>}
           {storefrontError && <p role="alert" className="error">{storefrontError} <button type="button" className="text-button"
             onClick={() => setStorefrontRetry(value => value + 1)}>Probeer opnieuw</button></p>}
@@ -220,9 +237,9 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
             <Options choices={districts} empty="Kies een district" /></select></label>
           <label>Prijs<select value={priceMode} onChange={e => update('price_mode', e.target.value)}>
             {Object.entries(servicePriceModes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select><small className="field-hint">Je kunt ook een vaste prijs of vanafprijs in SRD kiezen.</small></label>
-          {priceMode !== 'quote' && <label>Bedrag (SRD)<input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
-            value={fields.price ?? ''} onChange={e => update('price', e.target.value)} /></label>}
+          </select></label>
+          {priceMode !== 'quote' && <>{currencyField}<label>Bedrag ({currency})<input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
+            value={fields.price ?? ''} onChange={e => update('price', e.target.value)} /></label></>}
           <label>Omschrijving<textarea required={!listing} rows={3} maxLength={1000}
             value={fields.description ?? ''} onChange={e => update('description', e.target.value)} /></label>
 
@@ -285,7 +302,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
         {subs.length > 0 && <label>Subcategorie<select required value={fields.subcategory ?? ''} onChange={event => update('subcategory', event.target.value)}>
           <Options choices={subs} empty="Kies een subcategorie" />
         </select></label>}
-        <label>Prijs <span className="price-input"><span>SRD</span><input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" value={fields.price ?? ''} onChange={event => update('price', event.target.value)} /></span></label>
+        {currencyField}
+        <label>Prijs <span className="price-input"><span>{currency}</span><input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" value={fields.price ?? ''} onChange={event => update('price', event.target.value)} /></span></label>
         <label className="checkbox"><input type="checkbox" checked={fields.negotiable === 'on'} onChange={event => update('negotiable', event.target.checked ? 'on' : '')} /> Prijs is bespreekbaar</label>
       </div>}
       {step === 3 && <fieldset className="seller-extra step-enter">

@@ -1,4 +1,4 @@
-import { listingPrice, type PriceMode } from '../src/marketplace.js';
+import { listingPrice, type ListingAmount } from '../src/marketplace.js';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ const imageWidth = 1200;
 const imageHeight = 630;
 const noStore = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
 
-type PublicListing = { title: string; description: string; price: string | null; price_mode: PriceMode; district: string; photo_path: string };
+type PublicListing = ListingAmount & { title: string; description: string; district: string; photo_path: string };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 
@@ -92,7 +92,7 @@ export default {
     try {
       const sql = neon(process.env.DATABASE_URL!);
       const [listing] = await sql`
-        SELECT title, description, price, price_mode, district, photo_path FROM public.listings
+        SELECT title, description, price, currency, price_mode, district, photo_path FROM public.listings
         WHERE id = ${id} AND status = 'active'
       ` as PublicListing[];
       if (image === null) return await listingPage(id, listing);

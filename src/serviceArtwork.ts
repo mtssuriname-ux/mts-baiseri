@@ -1,3 +1,5 @@
+import { serviceCategoryGroup } from './catalog.js';
+
 const illustrations: Record<string, string> = {
   'Reparatie en onderhoud': 'repair',
   'ICT en digitaal': 'digital',
@@ -7,4 +9,8 @@ const illustrations: Record<string, string> = {
   'Overig': 'other',
 };
 
-export const serviceArtwork = (subcategory: string) => '/icons/service-' + (Object.hasOwn(illustrations, subcategory) ? illustrations[subcategory] : 'other') + '.svg';
+export function serviceArtwork(subcategory: string) {
+  const artwork = serviceCategoryGroup(subcategory)?.artwork ??
+    (Object.hasOwn(illustrations, subcategory) ? illustrations[subcategory] : 'other');
+  return `/icons/service-${artwork}.svg`;
+}
