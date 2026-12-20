@@ -9,7 +9,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
 6. Kies bovenaan bij Valuta voor prijzen tussen SRD en USD. De gele balk toont de wisselkoers zodra die beschikbaar is. Een bedrag met ≈ is omgerekend. Bij de advertentie zie je ook de originele vraagprijs. Als de koers tijdelijk ontbreekt, zie je het originele bedrag.
-7. Op de website laat Zo werkt SukuFeni in 40 seconden zien hoe je zoekt, verkoopt en bedrijven vindt. De video start stil. Tik op Geluid aanzetten als je de uitleg wilt horen. De timer toont hoeveel tijd er over is. Kies Pauzeren of Overslaan. Met Bekijk de uitleg open je de video opnieuw.
+7. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
+
+## Introductievideo · Zo werkt SukuFeni <!-- intro-video -->
+1. Tik op Home op Bekijk introductie. De video begint met geluid. Zet het geluid zo nodig uit via de videoknoppen.
+2. Kies Volledig scherm om het beeld te vergroten. Draai je telefoon voor breed beeld als het scherm rechtop blijft.
+3. Tik op Sluit introductie om terug te gaan naar Home.
 
 ## Meldingen van Feni <!-- feni-feedback -->
 1. Feni toont een spraakballon boven zijn knop. Hij glimlacht als iets lukt en kijkt verdrietig bij een fout of een tegenvaller.
