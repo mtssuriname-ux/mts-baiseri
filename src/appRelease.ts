@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De introductievideo op Home heeft een nieuwe Nederlands-Nederlandse stem.',
+    'De introductievideo toont telefoons, auto-onderdelen en kleding, en laat zien hoe je zelf iets verkoopt of een zoekvraag plaatst.',
   ],
 };
 
