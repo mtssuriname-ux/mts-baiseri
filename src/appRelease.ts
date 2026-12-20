@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De introductievideo heeft een duidelijkere openingszin en toont tuinonderhoud bij Diensten.',
+    'Open je de geïnstalleerde app als gast? Je ziet één keer hoe je een account aanmaakt, inlogt of eerst rondkijkt.',
   ],
 };
 

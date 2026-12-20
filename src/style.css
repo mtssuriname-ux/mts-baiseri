@@ -1210,3 +1210,21 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .admin-rate span { font-size: .9375rem; line-height: 1.45; }
 .admin-filters { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin-block: 12px; }
 .admin-filters select { width: 100%; min-height: 44px; }
+
+.account-welcome {
+  width: min(430px, calc(100% - 28px));
+  max-width: none;
+  padding: clamp(16px, 5vw, 24px);
+  border: 1px solid #cbdace;
+  border-radius: 18px;
+  background: var(--cream);
+  color: #10251c;
+}
+.account-welcome::backdrop { background: #10251c99; }
+.account-welcome-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.account-welcome-header > img { width: 42px; height: 42px; }
+.account-welcome h2 { margin: 0 0 7px; font-size: clamp(1.28rem, 5vw, 1.6rem); }
+.account-welcome p { margin: 0 0 16px; }
+.account-welcome-actions { display: grid; gap: 8px; }
+.account-welcome-actions button { min-height: 44px; }
+.account-welcome-actions .text-button { justify-content: center; }
