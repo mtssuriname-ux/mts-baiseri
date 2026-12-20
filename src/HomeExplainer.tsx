@@ -6,8 +6,8 @@ import './home-explainer.css';
 
 const durationSeconds = 48;
 const sessionKey = 'sukufeni:intro-dismissed';
-const videoSource = '/media/sukufeni-intro.mp4?v=3';
-const poster = '/media/sukufeni-intro.webp?v=3';
+const videoSource = '/media/sukufeni-intro.mp4?v=4';
+const poster = '/media/sukufeni-intro.webp?v=4';
 
 function dismissed() {
   try { return sessionStorage.getItem(sessionKey) === 'yes'; } catch { return false; }
@@ -144,7 +144,7 @@ export function HomeExplainer() {
           onLoadedMetadata={event => updateTime(event.currentTarget)}
           onTimeUpdate={event => updateTime(event.currentTarget)}
           onError={() => setFailed(true)}>
-          <track kind="captions" src="/media/sukufeni-intro-nl.vtt?v=3" srcLang="nl" label="Nederlands" />
+          <track kind="captions" src="/media/sukufeni-intro-nl.vtt?v=4" srcLang="nl" label="Nederlands" />
         </video>
         <p className="intro-rotation">Draai je telefoon voor breed beeld</p>
         {failed && <p className="intro-error" role="status">De video kon niet laden. <button type="button" onClick={() => {
