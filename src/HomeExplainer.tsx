@@ -1,8 +1,8 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import './home-explainer.css';
 
-const durationSeconds = 52;
+const durationSeconds = 40;
 const sessionKey = 'sukufeni:home-explainer';
 let sessionFallback = '';
 
@@ -23,6 +23,7 @@ export function HomeExplainer() {
   const [remaining, setRemaining] = useState(durationSeconds);
   const [progress, setProgress] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [ended, setEnded] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -81,11 +82,20 @@ export function HomeExplainer() {
     });
   }
 
+  function toggleSound() {
+    const player = video.current;
+    if (!player) return;
+    remember('started');
+    player.muted = !player.muted;
+    setMuted(player.muted);
+  }
+
   function skip() {
     video.current?.pause();
     remember('skipped');
     setCollapsed(true);
     setPlaying(false);
+    setMuted(true);
     setEnded(false);
     setFailed(false);
     setRemaining(durationSeconds);
@@ -104,15 +114,15 @@ export function HomeExplainer() {
 
   return <section className="home-explainer" aria-label="Zo werkt SukuFeni">
     {collapsed ? <button type="button" className="explainer-reopen" ref={replay} onClick={reopen}>
-      <Play aria-hidden /> Bekijk de uitleg <span>0:52</span>
+      <Play aria-hidden /> Bekijk de uitleg <span>0:{durationSeconds}</span>
     </button> : <>
       <header className="explainer-header">
         <h2>Zo werkt SukuFeni</h2>
         <button type="button" onClick={skip}>Overslaan</button>
       </header>
-      <video ref={video} src="/media/sukufeni-uitleg-52s.mp4" poster="/media/sukufeni-uitleg.webp"
+      <video ref={video} src="/media/sukufeni-uitleg-met-stem.mp4" poster="/media/sukufeni-uitleg.webp"
         aria-label="Voorbeeld van zoeken, verkopen en bedrijven bekijken op SukuFeni"
-        playsInline muted preload="none"
+        playsInline muted={muted} preload="none"
         onLoadedMetadata={event => updateTime(event.currentTarget)}
         onTimeUpdate={event => updateTime(event.currentTarget)}
         onPlay={() => { setPlaying(true); setEnded(false); }}
@@ -126,6 +136,10 @@ export function HomeExplainer() {
         </button>
         <progress aria-label="Voortgang uitlegvideo" max={1} value={progress} />
         <span>{ended ? 'Afgelopen' : `0:${String(remaining).padStart(2, '0')} resterend`}</span>
+        <button type="button" className="explainer-sound" aria-label={muted ? 'Geluid aanzetten' : 'Geluid uitzetten'}
+          title={muted ? 'Geluid aanzetten' : 'Geluid uitzetten'} onClick={toggleSound}>
+          {muted ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+        </button>
       </div>
       {failed && <p className="explainer-error" role="status">De uitlegvideo kon niet laden.</p>}
     </>}
