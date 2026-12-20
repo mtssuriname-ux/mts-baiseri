@@ -132,7 +132,10 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
       WHERE ${filters} AND (${after}::uuid IS NULL OR l.id < ${after}::uuid)
       ORDER BY l.id DESC LIMIT ${limit + 1}
     `,
-    sql`SELECT count(*)::int AS total FROM public.listings l WHERE ${filters}`,
+    sql`SELECT count(*) FILTER (WHERE ${filters})::int AS total,
+        count(*) FILTER (WHERE l.category <> 'Diensten')::int AS products,
+        count(*) FILTER (WHERE l.category = 'Diensten')::int AS services
+      FROM public.listings l WHERE ${scope}`,
     services ? sql`
       SELECT c.id, c.name FROM public.market_service_categories c
       WHERE c.user_id = ${row.owner_id}::uuid AND EXISTS (
@@ -145,7 +148,7 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
     username: row.username, district: row.district, business: row.business, contact_listing: row.contact_listing,
     appearance: { bio: row.bio, avatar: row.avatar, cover: row.cover, revision: row.revision },
     items: rows.slice(0, limit), next: rows.length > limit ? rows[limit - 1].id : null,
-    total: count.total, serviceCategories,
+    total: count.total, counts: { products: count.products, services: count.services }, serviceCategories,
     sellerIntakeLimited: process.env.BAISERI_SELLER_INTAKE_LIMITED === 'true',
   });
 }

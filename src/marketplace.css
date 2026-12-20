@@ -83,6 +83,9 @@
 .profile-icon-button.secondary svg { width: 19px; height: 19px; }
 .profile-pencil.secondary { color: var(--deep); background: var(--yellow); border-color: var(--yellow); }
 .profile-contact-buttons .profile-icon-button { background: #eef4eb; border-color: transparent; }
+.profile-storefront-tabs .market-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; }
+.catalog-count { min-width: 1.55rem; padding: 0 .35rem; line-height: 1.55rem; border-radius: 99px; background: #d9e7dc; font-variant-numeric: tabular-nums; }
+.market-tabs [aria-pressed=true] .catalog-count { background: #fff; color: var(--green); }
 .profile-storefront-tabs { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; padding-top: 9px; border-top: 1px solid #d3ded2; }
 .profile-catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; margin-top: 8px; }
 .profile-catalog-item {
@@ -239,4 +242,13 @@ span.listing-category-badge {
   .brand .top-profile { padding:.3rem; justify-content:center; min-width:44px; }
   .top-profile span { display:none; }
   .brand .top-version { flex-basis:36px; }
+}
+
+@media (max-width: 460px) {
+  .profile-add-listing.secondary { width: 44px; padding: 0; }
+  .profile-add-listing span { display: none; }
+}
+@media (max-width: 350px) {
+  .profile-storefront-tabs .market-tabs button { padding-inline: 5px; gap: 3px; }
+  .catalog-count { min-width: 1.3rem; line-height: 1.3rem; padding-inline: .2rem; }
 }
