@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'In Zoeken → Bedrijven zie je het logo of de profielfoto naast de bedrijfsnaam.',
+    'Op de website zie je op Home in 52 seconden hoe je zoekt, verkoopt en bedrijven vindt.',
   ],
 };
 
