@@ -20,7 +20,8 @@ import { listingWithSeller, sellerCardFields, sellerJoins } from '../server/list
 import { alerts } from '../server/alerts.js';
 import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
-import { flushPush, pushSettings } from '../server/push.js';
+import { recordRegistration } from '../server/admin-registrations.js';
+import { flushPush, notifyRegistration, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
 import sharp from 'sharp';
@@ -230,7 +231,20 @@ export default {
       if (action && ['forgot','reset-password','delete-account'].includes(action)) return await accounts(request,action,database());
       if (action === 'verification') return await verification(request, database());
       if (action === 'slots' || action === 'slot-requests') return await capacity(request, database(), action === 'slot-requests');
-      if (action && ['session', 'register', 'login', 'logout'].includes(action)) return await auth(request, action);
+      if (action && ['session', 'register', 'login', 'logout'].includes(action)) {
+        const response = await auth(request, action);
+        if (action === 'register' && response.ok) {
+          try {
+            const { user } = await response.clone().json();
+            if (typeof user?.id === 'string' && uuid.test(user.id)) {
+              const sql = database();
+              const event = await recordRegistration(sql, user.id);
+              if (event) notifyRegistration(sql, event.user_id, event.total_users);
+            }
+          } catch { console.error('Admin registration notification could not be recorded'); }
+        }
+        return response;
+      }
       if (request.method === 'POST' && (action === 'publish' || action === 'edit')) {
         const response = await saveListing(request, action === 'edit');
         if (response.ok) flushPush(database());

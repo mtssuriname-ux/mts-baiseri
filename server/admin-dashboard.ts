@@ -1,6 +1,7 @@
 import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
+import { isRegistrationAdmin, markRegistrationsRead, registrationPage } from './admin-registrations.js';
 import { siteTraffic } from './site-traffic.js';
 import { cleanPhotos } from './accounts.js';
 
@@ -37,13 +38,20 @@ export async function profileDashboard(request: Request, sql: Sql) {
 export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   const user = await currentUser(request);
   if (!user) return fail('Log eerst in.', 401);
-  const [role] = await sql`SELECT 1 FROM public.market_admins a JOIN neon_auth."user" u ON u.id=a.user_id
-    WHERE a.user_id=${user.id}::uuid AND u."emailVerified" AND NOT coalesce(u.banned,false)`;
+  const role = await isRegistrationAdmin(sql, user.id);
   if (request.method === 'GET' && url.searchParams.get('access') === '1') return respond({ allowed: !!role });
   if (!role) return fail('Je hebt geen toegang tot het beheerdashboard.', 403);
 
   if (request.method === 'POST') {
     const input = await request.json().catch(() => null);
+    if (input?.action === 'read-registrations') {
+      const ids: unknown = input.ids;
+      if (!Array.isArray(ids) || ids.length < 1 || ids.length > 20 || !ids.every(id => typeof id === 'string' && uuid.test(id))) {
+        return fail('Ongeldige registratiemeldingen.', 400);
+      }
+      await markRegistrationsRead(sql, user.id, ids);
+      return respond({ ok: true });
+    }
     if (typeof input?.id !== 'string' || !uuid.test(input.id) ||
       !['block','unblock','set-extra','delete'].includes(input.action) ||
       (input.action === 'delete' && input.confirm !== 'VERWIJDEREN') ||
@@ -63,6 +71,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   }
   const id = url.searchParams.get('id');
   const page = Math.min(100000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
+  if (url.searchParams.get('section') === 'registrations') return respond(await registrationPage(sql, user.id, page));
   if (id !== null) {
     if (!uuid.test(id)) return fail('Account niet gevonden.', 404);
     const [account] = await sql`

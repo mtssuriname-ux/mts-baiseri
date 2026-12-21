@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Beheerders kunnen op de website bezoekers en paginaweergaven bekijken voor de laatste 7 of 30 dagen.',
+    'Beheerders krijgen op de website een melding bij nieuwe registraties, met de naam en het actuele aantal accounts.',
   ],
 };
 

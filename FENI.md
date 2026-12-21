@@ -171,6 +171,8 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
 6. Kies op de website bij Websitebezoek de laatste 7 of 30 dagen. Je ziet een schatting van Unieke browsers en het aantal Paginaweergaven.
 7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
+8. Bij Nieuwe registraties zie je wie zich heeft aangemeld en het totaal aantal accounts op dat moment. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
+9. Feni meldt nieuwe registraties op de website. Met ingeschakelde webpush kun je ook een melding ontvangen als de site dicht is.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status, advertenties en weergaven van deze gebruiker.

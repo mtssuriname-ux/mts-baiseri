@@ -933,7 +933,7 @@ function App() {
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : 'home');
+  const [page, setPage] = useState<Page>(() => sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -945,7 +945,7 @@ function App() {
   const [authDialog, setAuthDialog] = useState(false);
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [mineSelection,setMineSelection]=useState<string>();
-  const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0),0);
+  const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0), counts.registrations ?? 0);
   useEffect(()=>setCounts({}),[user?.id]);
   useEffect(()=>{
     if(android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
@@ -1000,7 +1000,7 @@ function App() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account') {
+    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || pushView === 'registrations') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
       url.searchParams.delete('thread');
@@ -1270,9 +1270,10 @@ function App() {
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
           {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}
         </>}
+        {page === 'admin-users' && loaded && !user && <Account onUser={next => setUser(next)} />}
         {page === 'admin-users' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
-          <AdminDashboard />
+          <AdminDashboard unreadRegistrations={counts.registrations ?? 0} />
         </>}
         {page === 'moderation' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
@@ -1299,7 +1300,7 @@ function App() {
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>
     </button>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
-      open={openAlerts} moderator={page === 'moderation'} /></div></nav>
+      open={openAlerts} openRegistrations={() => go('admin-users')} moderator={page === 'moderation'} /></div></nav>
   </>;
 }
 

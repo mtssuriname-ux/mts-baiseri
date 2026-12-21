@@ -4,10 +4,12 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { call } from './client';
+import { android } from './PhoneAlerts';
 import './seri.css';
 
 type Inbox = 'chats' | 'matches' | 'opportunities';
-type Note = { text: string; mood: FeniMood; tab?: Inbox };
+type AlertDestination = Inbox | 'registrations';
+type Note = { text: string; mood: FeniMood; tab?: AlertDestination };
 const alertMoods: Partial<Record<string, FeniMood>> = {
   offer: 'happy',
   counter: 'happy',
@@ -25,12 +27,12 @@ function notificationDialog() {
   return [...document.querySelectorAll<HTMLDialogElement>('dialog[open]:not(.seri-guide)')].at(-1) ?? null;
 }
 const events = new EventTarget();
-export function say(text: string, mood: FeniMood = 'happy', tab?: Inbox) {
+export function say(text: string, mood: FeniMood = 'happy', tab?: AlertDestination) {
   events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text, mood, tab } }));
 }
 
-export function Feni({ userId, onCounts, open, moderator }: {
-  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox) => void; moderator: boolean;
+export function Feni({ userId, onCounts, open, openRegistrations, moderator }: {
+  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox) => void; openRegistrations: () => void; moderator: boolean;
 }) {
   const [queue, setQueue] = useState<Note[]>([]);
   const note = queue[0];
@@ -70,14 +72,14 @@ export function Feni({ userId, onCounts, open, moderator }: {
     const controller = new AbortController();
     const options = { signal: controller.signal };
     let busy = false;
-    const latest:Partial<Record<Inbox,string>>={};
+    const latest:Partial<Record<AlertDestination,string>>={};
     let pending=false;
     async function check() {
       if (document.hidden || !navigator.onLine) return;
       if (busy) {pending=true;return}
       busy=true;
       try {
-        const data=await call<{owner:string;items:{tab:Inbox;kind:string;text:string;created_at:string;total:number}[]}>('alerts',options);
+        const data=await call<{owner:string;items:{tab:AlertDestination;kind:string;text:string;created_at:string;total:number}[]}>('alerts',options, android ? undefined : { adminRegistrations: '1' });
         if(controller.signal.aborted||data.owner!==userId)return;
         onCounts(Object.fromEntries(data.items.map(item=>[item.tab,item.total])));
         for(const item of data.items){
@@ -116,8 +118,9 @@ export function Feni({ userId, onCounts, open, moderator }: {
       <div role="status"><strong>Feni</strong>{note.text}</div>
       {note.tab && <button type="button" className="seri-link" onClick={() => {
         dismiss();
-        if (note.tab) open(note.tab);
-      }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab === 'opportunities' ? 'verkoopkansen' : 'matches'}</button>}
+        if (note.tab === 'registrations') openRegistrations();
+        else if (note.tab) open(note.tab);
+      }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab === 'opportunities' ? 'verkoopkansen' : note.tab === 'registrations' ? 'registraties' : 'matches'}</button>}
       <button type="button" className="seri-close" aria-label="Sluit melding" onClick={dismiss}><X size={18} aria-hidden /></button>
     </div>
     {host && <Mascot mood={note.mood} speaking />}
