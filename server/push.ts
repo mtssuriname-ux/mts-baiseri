@@ -1,3 +1,4 @@
+import { recoverRegistrations } from './admin-registrations.js';
 import { wakeAndroid } from './firebase.js';
 import { labels } from './alerts.js';
 import { cleanPhotos } from './accounts.js';
@@ -27,13 +28,32 @@ function config() {
   return publicKey && privateKey ? { publicKey, privateKey, subject: 'https://mts-baiseri.vercel.app' } : null;
 }
 
-function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string) {
+function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, registrationBody?: string) {
   const details = config();
   if (!details) throw Error('Push configuration missing');
-  const body = labels[kind] ?? labels.message;
+  const body = registrationBody ?? labels[kind] ?? labels.message;
   return webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify({
-    body, tag, thread, target: thread ? 'chats' : kind === 'opportunity' ? 'opportunities' : 'notifications',
+    body, tag, thread, target: registrationBody ? 'registrations' : thread ? 'chats' : kind === 'opportunity' ? 'opportunities' : 'notifications',
   }), { vapidDetails: details, TTL: 3600, timeout: 4500 });
+}
+
+export function notifyRegistration(sql: Sql, userId: string, total: number) {
+  if (!config()) return;
+  waitUntil((async () => {
+    const devices = await sql`
+      SELECT d.endpoint, d.p256dh, d.auth_key, p.username
+      FROM public.market_admins a JOIN neon_auth."user" u ON u.id = a.user_id
+      JOIN public.push_devices d ON d.owner_id = a.user_id::text
+      LEFT JOIN public.market_public_names p ON p.owner_id = ${userId}
+      WHERE u."emailVerified" AND NOT coalesce(u.banned,false) AND d.endpoint LIKE 'https://%'
+    `;
+    const count = new Intl.NumberFormat('nl-SR').format(total);
+    await Promise.allSettled(devices.filter(device => validEndpoint(device.endpoint)).map(device => {
+      const body = device.username ? `Nieuw account: @${device.username}. Totaal: ${count} accounts.`
+        : `Nieuw account. Totaal: ${count} accounts.`;
+      return send(device.endpoint, device.p256dh, device.auth_key, 'registration', 'registration:' + userId, undefined, body);
+    }));
+  })().catch(() => console.error('Admin registration web push unavailable')));
 }
 
 async function drain(sql: Sql) {
@@ -108,6 +128,10 @@ export async function pushCron(request: Request, sql: Sql) {
   if (request.method !== 'GET') return json({ message: 'Ongeldige aanvraag.' }, 405);
   await sql`DELETE FROM public.account_throttle WHERE latest < now() - interval '1 day'`;
   await cleanPhotos(sql).catch(() => console.error("Photo cleanup will retry"));
+  try {
+    const recovered = await recoverRegistrations(sql);
+    for (const event of recovered) notifyRegistration(sql, event.user_id, event.total_users);
+  } catch { console.error('Admin registration recovery will retry'); }
   for (let batch = 0; batch < 4; batch++) await drain(sql);
   await sql`DELETE FROM public.push_queue WHERE created_at < now() - interval '14 days'`;
   return json({ ok: true });

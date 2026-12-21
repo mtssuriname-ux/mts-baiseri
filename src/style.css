@@ -1234,3 +1234,9 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .admin-traffic-days table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .admin-traffic-days th, .admin-traffic-days td { padding: 8px 4px; text-align: right; border-bottom: 1px solid #dce7dc; }
 .admin-traffic-days th:first-child { text-align: left; }
+
+.admin-registrations { margin-block: 16px; }
+.admin-registration-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.admin-registration-list li { padding: 8px 0; border-bottom: 1px solid #dce7dc; overflow-wrap: anywhere; }
+.admin-registration-list small { display: block; color: #365344; }
+.admin-registration-list .unread { margin-inline-start: 8px; color: var(--green); font-weight: 700; }

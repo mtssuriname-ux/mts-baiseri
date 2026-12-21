@@ -99,7 +99,58 @@ function SiteVisitors() {
   </section>;
 }
 
-export function AdminDashboard() {
+type RegistrationNotice = {
+  id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean;
+};
+
+function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
+  const [page, setPage] = useState(0);
+  const [version, setVersion] = useState(0);
+  const [result, setResult] = useState<{ items: RegistrationNotice[]; more: boolean }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    call<NonNullable<typeof result>>('admin-dashboard', { signal: controller.signal }, { section: 'registrations', page: String(page) })
+      .then(data => { if (!controller.signal.aborted) setResult(data); })
+      .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
+    return () => controller.abort();
+  }, [page, version, unreadCount]);
+  const unread = result?.items.filter(item => item.unread).map(item => item.id) ?? [];
+
+  async function markRead() {
+    if (!unread.length || busy) return;
+    setBusy(true); setError('');
+    try {
+      await call('admin-dashboard', post({ action: 'read-registrations', ids: unread }));
+      setResult(current => current && { ...current, items: current.items.map(item => unread.includes(item.id) ? { ...item, unread: false } : item) });
+      window.dispatchEvent(new Event('baiseri-refresh'));
+    } catch (error) { setError(errorText(error)); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="admin-registrations" aria-labelledby="admin-registrations-title">
+    <h2 id="admin-registrations-title">Nieuwe registraties</h2>
+    {error && <p role="alert">{error}</p>}
+    {!result && !error && <p role="status">Registraties laden…</p>}
+    {!result && error && <button className="secondary" type="button" onClick={() => {
+      setError(''); setVersion(value => value + 1);
+    }}>Opnieuw proberen</button>}
+    {result && (result.items.length ? <>
+      <ul className="admin-registration-list">
+        {result.items.map(item => <li key={item.id}>
+          <strong>{item.name}</strong>{item.username && <span> @{item.username}</span>}
+          {item.unread && <span className="unread">Nieuw</span>}
+          <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
+        </li>)}
+      </ul>
+      {!!unread.length && <button className="secondary admin-registration-read" type="button" onClick={() => void markRead()} disabled={busy}>Markeer getoonde meldingen als gelezen</button>}
+      <Pages page={page} more={result.more} go={next => { setResult(undefined); setError(''); setPage(next); }} />
+    </> : <p>Nog geen registratiemeldingen sinds deze functie beschikbaar is.</p>)}
+  </section>;
+}
+
+export function AdminDashboard({ unreadRegistrations }: { unreadRegistrations: number }) {
   const rate = useExchangeRate();
   const [filter,setFilter] = useState('all');
   const [sort,setSort] = useState('default');
@@ -205,6 +256,7 @@ export function AdminDashboard() {
     {notice}
     {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
       [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertentieweergaven',list.stats.views ]]} />}
+    {!android && list && <AdminRegistrations unreadCount={unreadRegistrations} />}
     {!android && <SiteVisitors />}
     <div className="admin-rate">
       <strong>{rate ? rate.label : 'Geen koers beschikbaar'}</strong>

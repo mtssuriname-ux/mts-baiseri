@@ -1,4 +1,5 @@
 import type { NeonQueryFunction } from '@neondatabase/serverless';
+import { isRegistrationAdmin, latestRegistration } from './admin-registrations.js';
 import { currentUser } from './auth.js';
 
 export const labels:Record<string,string>={
@@ -58,8 +59,12 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>)
     LEFT JOIN public.search_match_notifications n ON ${preview} AND a.tab='matches' AND n.id=a.id
     LEFT JOIN public.listings matched ON matched.id=n.listing_id
     LEFT JOIN public.search_requests opportunity ON ${preview} AND a.tab='opportunities' AND opportunity.id=a.id`;
-  return json({owner:user.id,items:rows.map(({sender_name,subject,excerpt,...row})=>({
+  const wantsRegistrations = new URL(request.url).searchParams.get('adminRegistrations') === '1';
+  const registration = wantsRegistrations && await isRegistrationAdmin(sql, user.id)
+    ? await latestRegistration(sql, user.id) : null;
+  const items = rows.map(({sender_name,subject,excerpt,...row})=>({
     ...row,text:labels[row.kind],
     ...(preview ? {sender:sender_name,subject,excerpt} : {})
-  }))});
+  }));
+  return json({owner:user.id,items:registration ? [...items, registration] : items});
 }
