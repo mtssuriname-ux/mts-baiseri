@@ -45,6 +45,7 @@ const targets: Record<string, string[]> = {
   'seller-upgrade': ['.slot-panel progress', '.slot-request', '.seller-profile-sheet .secondary:not(.storefront-category-close)'],
   'module-notices': ['', '.module-notices-read', '.module-notices-admin'],
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-module-detail .text-button'],
+  'site-copy': ['', '', '.site-copy-save', '.site-copy-reset'],
   'profile-management': ['.owner-profile-management > button', '.owner-menu-group summary', '.owner-menu-dashboard .open-admin', '.owner-account-group summary'],
   'public-profile': ['', '.profile-storefront-tabs .market-tabs', '.storefront-search input', '.storefront-filter-tabs button', '.profile-cover-action button', '.profile-storefront-message', '.profile-photo-trigger', '.storefront-register button', '.visitor-counts'],
   'storefront-categories': ['', '.storefront-category-sheet form input', '.storefront-category-row button', '.storefront-category-select'],
@@ -82,6 +83,7 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
   const [query, setQuery] = useState('');
   const entry = topics.find(item => item.id === topic);
   const available = topics.filter(item => (item.id !== 'moderation' || moderator || start === 'moderation') &&
+    (item.id !== 'site-copy' || start === 'site-copy') &&
     [item.title,...item.steps].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   function choose(id: string) {
     setTopic(id);

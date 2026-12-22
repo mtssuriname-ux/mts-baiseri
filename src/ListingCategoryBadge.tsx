@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { serviceCategoryGroup, type Listing } from './catalog';
 import type { StorefrontCategory } from './marketplace';
 
@@ -26,8 +27,9 @@ export function storefrontCategoryTone(id: string) {
 export function ListingCategoryBadge({ item, storefront }: {
   item: Pick<Listing, 'category' | 'subcategory'>; storefront?: StorefrontCategory;
 }) {
+  const t = useT();
   const label = storefront?.name || (item.category === 'Diensten' ? item.subcategory || item.category : item.category);
   if (!label) return null;
   const tone = storefront ? storefrontCategoryTone(storefront.id) : serviceCategoryGroup(label)?.tone ?? categoryTones[label] ?? 'neutral';
-  return <span className="listing-category-badge" data-category-tone={tone}>{label}</span>;
+  return <span className="listing-category-badge" data-category-tone={tone}>{storefront ? label : t(label)}</span>;
 }

@@ -91,8 +91,8 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
 
   return <article className="feed-post" aria-label={item.title}>
     {!grid && <div className="feed-post-meta">
-      <div className="feed-seller"><UserRound aria-hidden /><strong>{item.seller_name || 'Verkoper'}</strong></div>
-      <span><MapPin aria-hidden />{item.district}</span><span>{item.condition}</span>
+      <div className="feed-seller"><UserRound aria-hidden /><strong>{item.seller_name || t('Verkoper')}</strong></div>
+      <span><MapPin aria-hidden />{item.district}</span><span>{t(item.condition)}</span>
     </div>}
     <div className="feed-post-media">
       <button type="button" className="feed-photo" aria-label={`Open ${item.title}`} onClick={photoClick}>
@@ -105,7 +105,7 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
     </div>
     <div className="feed-post-body">
       <button type="button" ref={cardRef} className="feed-open" aria-label={`Bekijk ${item.title}`} onClick={() => open(item)}>
-        <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{grid && <small>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}</small>}<ListingViewedCount item={item} />{(item.demo || item.test) && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
+        <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{grid && <small>{item.seller_name || t('Verkoper')} · {item.district} · {t(item.condition)}</small>}<ListingViewedCount item={item} />{(item.demo || item.test) && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
         <ArrowUpRight aria-hidden />
       </button>
       {!grid && !item.test && !item.demo && (!userId || state && !state.own) && <div className="feed-post-actions">

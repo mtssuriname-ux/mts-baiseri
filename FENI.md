@@ -186,6 +186,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Klap Accountinstellingen open voor verificatie, uitloggen en Account verwijderen.
 5. Kies Maak kennis met Feni onder Accountinstellingen om de uitleg opnieuw te bekijken.
 
+## Vaste websiteteksten bewerken <!-- site-copy -->
+1. Log in met het account met tekstbeheer en kies Profiel → Meer → Teksten bewerken. Kies bovenaan NED, ENG of SRT voor de taal die je wilt aanpassen.
+2. Tik op een gestippeld kader, bijvoorbeeld Nieuw binnen of Onder. Bij Onder wijzigt alleen het woord voor het bedrag. Advertentienamen, bedragen en andere gegevens uit formulieren blijven vanuit hun eigen scherm beheerd.
+3. Pas Tekst, Tekstgrootte (px) of Stijl aan. Laat de grootte leeg als je de normale grootte wilt gebruiken. Bekijk het voorbeeld en kies Opslaan en publiceren.
+4. Kies Standaardtekst herstellen om de ingebouwde tekst en stijl voor die taal terug te zetten. Tik op Stoppen om de bewerkmodus af te sluiten. Deze tekstwijzigingen sturen geen versiemelding.
+
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
 2. Bekijk de koers met bron en tijdstip in Suriname. Ontbreekt de koers, controleer je verbinding en probeer het later opnieuw.

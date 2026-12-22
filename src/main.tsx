@@ -1,3 +1,4 @@
+import { EditableCopy, SiteCopyProvider, SiteCopyToggle } from './SiteCopyEditor';
 import { ListingViewedCount, ViewedCount } from './VisitorCounts';
 import { ModuleNotices } from './ModuleNotices';
 import { LanguageSelector, LocaleProvider, useT } from './Locale';
@@ -111,6 +112,7 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
         </button>}
       </div>
     </details>
+    <SiteCopyToggle />
     <details className="owner-menu-group owner-account-group" open={accountEntry || undefined}>
       <summary className="owner-menu-row"><Settings aria-hidden /><span>Accountinstellingen</span><ChevronDown aria-hidden /></summary>
       <div className="owner-menu-panel owner-menu-account">
@@ -129,7 +131,7 @@ function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; chil
   const t = useT();
   const [expanded, setExpanded] = useState(initiallyOpen);
   return <div className="owner-profile-more">
-    <div className="owner-profile-more-heading"><h2>{t("Mijn advertenties")}</h2><button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
+    <div className="owner-profile-more-heading"><h2><EditableCopy id="profile-listings-title" /></h2><button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
       aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
       {t("Meer")} <ChevronDown aria-hidden />
     </button></div>
@@ -796,19 +798,19 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer}
         sellerName={open.seller_name ?? undefined} onClose={() => setChatListing(undefined)} />}
     <section className="listing-facts">
-      <h2>{open.category === 'Diensten' ? 'Over deze dienst' : 'Productdetails'}</h2>
+      <h2><EditableCopy id={open.category === 'Diensten' ? 'listing-service-details' : 'listing-product-details'} /></h2>
       <dl>{[
-        { label: 'Conditie', value: open.condition, Icon: ShieldCheck },
+        { label: 'Conditie', value: t(open.condition), Icon: ShieldCheck },
         { label: 'District', value: open.district, Icon: MapPin },
-        { label: 'Categorie', value: [open.category, open.subcategory].filter(Boolean).join(' · '), Icon: Tags },
-        { label: 'Betaalmethode', value: open.payment, Icon: Wallet },
+        { label: 'Categorie', value: [open.category, open.subcategory].filter(Boolean).map(t).join(' · '), Icon: Tags },
+        { label: 'Betaalmethode', value: t(open.payment), Icon: Wallet },
       ].filter(detail => detail.value && (open.category !== 'Diensten' || detail.label !== 'Conditie')).map(({ label, value, Icon }) => <div key={label}>
         <dt><Icon aria-hidden /> <span>{t(label)}</span></dt>
         <dd>{value}</dd>
       </div>)}</dl>
     </section>
-    {open.description && <section className="listing-copy"><h2>Extra details</h2><p className="listing-description">{open.description}</p></section>}
-    {open.seller_note && <section className="listing-copy seller-note"><h2>Notitie van de verkoper</h2>
+    {open.description && <section className="listing-copy"><h2><EditableCopy id="listing-extra-details" /></h2><p className="listing-description">{open.description}</p></section>}
+    {open.seller_note && <section className="listing-copy seller-note"><h2><EditableCopy id="listing-note-title" /></h2>
       <p className="listing-description">{open.seller_note}</p></section>}
     </>}
     </ListingMedia>
@@ -821,8 +823,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   return <section data-guide={browse ? 'search' : savedSelection?.kind === 'seller' ? 'seller' : undefined}
     className={browse ? 'market-search' : undefined} data-screen-refresh {...listGesture}>
     {!browse && <Breadcrumb trail={trail} />}
-    <h1 tabIndex={-1} ref={listHeading}>{mine ? 'Mijn advertenties' : savedSelection?.kind === 'listing' ? 'Advertentie' :
-      savedSelection ? 'Advertenties van deze verkoper' : 'Zoeken'}</h1>
+    <h1 tabIndex={-1} ref={listHeading}>{mine ? <EditableCopy id="profile-listings-title" /> : savedSelection?.kind === 'listing' ? t('Advertentie') :
+      savedSelection ? t('Advertenties van deze verkoper') : <EditableCopy id={searchType === 'businesses' ? 'business-directory-title' : 'search-title'} />}</h1>
     {mine && userId && <SellerSlots key={userId} />}
     {savedRequest && openRequests && <RequestConfirmation request={savedRequest} openRequests={openRequests} />}
     {browse && <form className="market-search-form" onSubmit={event => { event.preventDefault(); search(); }}>
@@ -848,23 +850,23 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           <Options choices={districts} empty="Alle districten" />
         </select></label>
         {openPhotoScan && searchType === 'products' && <button type="button" className="market-scan"
-          onClick={() => openPhotoScan({ ...params, q: query.trim() })}><ScanLine aria-hidden /> Foto scannen</button>}
+          onClick={() => openPhotoScan({ ...params, q: query.trim() })}><ScanLine aria-hidden />{t('Foto scannen')}</button>}
       </div>
       {searchType !== 'businesses' && <details className="market-more-filters" open={params.sort !== 'recent' || undefined}>
-        <summary><SlidersHorizontal aria-hidden /> Meer filters</summary>
+        <summary><SlidersHorizontal aria-hidden />{t('Meer filters')}</summary>
         <div className="feed-filter-fields">
           {searchType === 'products' && <label>{t("Categorie")}<select value={params.category}
             onChange={event => search({ ...params, q: query.trim(), category: event.target.value })}>
             <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Alle categorieën" />
           </select></label>}
-          <label>Collectie<select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
+          <label>{t('Collectie')}<select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
             <option value="recent">{t("Nieuw binnen")}</option>
             <option value="popular">{t("Populair op SukuFeni")}</option>
             <option value="deals">{dealsLabel}</option>
             {userId && <option value="personal">{t("Voor jou")}</option>}
           </select></label>
-          <label>Weergave<select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
-            <option value="compact">Compacte lijst</option><option value="grid">Raster</option><option value="feed">Uitgebreide lijst</option>
+          <label>{t('Weergave')}<select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
+            <option value="compact">{t('Compacte lijst')}</option><option value="grid">{t('Raster')}</option><option value="feed">{t('Uitgebreide lijst')}</option>
           </select></label>
         </div>
       </details>}
@@ -1147,7 +1149,7 @@ function App() {
     <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
       openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
   </ProfileMore>;
-  return <>
+  return <SiteCopyProvider userId={user?.id}>
     <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
     <header className={compactMarketplace ? "top market-compact" : "top"}><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
@@ -1195,8 +1197,8 @@ function App() {
       <div hidden={!!publicUsername} className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
-          <h1>{t("Zoek je iets?")}</h1>
-          <p className="discovery-intro">{t("Vraag het op SukuFeni. Verkopers kunnen reageren.")}</p>
+          <h1><EditableCopy id="home-title" /></h1>
+          <p className="discovery-intro"><EditableCopy id="home-intro" /></p>
           {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
           <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>{t("Ik zoek iets")}</strong><small>{t("Vind wat je nodig hebt")}</small></span></button>
           <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>{t("Ik wil verkopen")}</strong><small>{t("Maak van je spullen geld")}</small></span></button>
@@ -1322,7 +1324,7 @@ function App() {
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0))}</span><span>{t(label)}</span>
     </button>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={openAlerts} openRegistrations={() => go('admin-users')} moderator={page === 'moderation'} /></div></nav>
-  </>;
+  </SiteCopyProvider>;
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><PricingProvider><App /></PricingProvider></LocaleProvider></StrictMode>);
