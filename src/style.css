@@ -176,8 +176,6 @@ legend { font-weight: 700; }
 .listing-summary h1 { margin: 0 0 .32rem; }
 .listing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; color: var(--green); font-size: .875rem; }
 .listing-meta:not(:empty) { margin-block: .35rem .65rem; }
-.listing-views { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .5rem; border-radius: 99px; background: #eef5ef; color: var(--green); font-size: .875rem; white-space: nowrap; }
-.listing-views svg { width: 1rem; height: 1rem; flex: none; }
 .listing-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: .38rem .75rem; }
 .listing-price { margin: 0; color: var(--green); font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 700; line-height: 1.05; }
 .listing-price span { font-size: .48em; }

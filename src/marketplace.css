@@ -322,3 +322,17 @@ span.listing-category-badge {
   .alert-tabs.alert-tabs-with-modules { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .alert-tabs.alert-tabs-with-modules button { min-height: 48px; }
 }
+
+.viewed-count {
+  display: inline-block; color: #426052; font-size: .8rem; font-weight: 400; line-height: 1.25;
+}
+.visitor-counts {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px;
+  color: #426052; font-size: .8rem; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.visitor-counts strong { color: var(--nav-green); }
+.visitor-counts small { font-size: inherit; }
+.market-stats > .visitor-counts {
+  justify-content: center; padding: 5px 8px; background: #fff5d7; color: #3f553c;
+}
+.market-public-profile > .visitor-counts { margin-block: 8px; }

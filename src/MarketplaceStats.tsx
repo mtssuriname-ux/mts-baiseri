@@ -1,8 +1,9 @@
+import { VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { call } from './client';
 
-type Counts = { registeredUsers: number; availableListings: number };
+type Counts = { registeredUsers: number; availableListings: number; traffic?: TrafficTotals };
 
 const formatCount = new Intl.NumberFormat('nl-SR');
 
@@ -46,6 +47,7 @@ export function MarketplaceStats() {
   </>;
 
   return <section className="market-stats" aria-label="SukuFeni in cijfers">
+    {counts.traffic && <VisitorCounts scope="Website" traffic={counts.traffic} />}
     <div className="market-stats-inner" data-paused={paused}>
       <div className="market-stats-window" tabIndex={0} role="group" aria-label="Marktplaatsstatistieken">
         <div className="market-stats-track">

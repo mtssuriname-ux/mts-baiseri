@@ -1,3 +1,5 @@
+import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
+import { useSiteTraffic } from './siteTraffic';
 import { useT } from './Locale';
 import { SellerProfileActions } from './SellerProfileActions';
 import { DisplayPrice } from './Pricing';
@@ -73,6 +75,7 @@ export function ListingRow({ item, open, buttonRef }: { item: Listing; open?: ()
       item.category === 'Diensten' ? item.seller_name && (item.seller_name.startsWith('lid-') ? item.seller_name : '@' + item.seller_name) : null,
       item.district, item.category !== 'Diensten' && item.condition,
     ].filter(Boolean).join(' · ')}</small><b><DisplayPrice item={item} /></b>
+    <ListingViewedCount item={item} />
     {item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
     <ChevronRight aria-hidden />
   </>;
@@ -140,7 +143,9 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
   </section>;
 }
 
-type ProfileResult = ResultPage<Listing> & { username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData; total: number; counts?: CatalogCounts; serviceCategories?: StorefrontCategory[]; sellerIntakeLimited?: boolean };
+type ProfileResult = ResultPage<Listing> & {
+  shopTraffic?: TrafficTotals | null;
+  username: string; district?: string; business?: BusinessInfo; contact_listing?: string; appearance?: ProfileAppearanceData; total: number; counts?: CatalogCounts; serviceCategories?: StorefrontCategory[]; sellerIntakeLimited?: boolean };
 
 function WhatsAppIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -154,8 +159,9 @@ function FacebookIcon() {
   </svg>;
 }
 
-export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, registerSeller, openListing, ownerActions, editProfile, ownerCatalog }: {
+export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, registerSeller, openListing, ownerActions, editProfile, ownerCatalog, recordPublicShop }: {
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
+  recordPublicShop?: boolean;
   ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
 }) {
   const t = useT();
@@ -203,6 +209,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   const whatsapp = business?.whatsapp_enabled ? businessWhatsAppNumber(business.phone) : '';
   const ownsProfile = !!userId && ownUsername === username;
   const managing = ownsProfile && !!ownerCatalog;
+  useSiteTraffic(recordPublicShop && header && !ownsProfile ? 'shop:' + username : null, username);
   const name = business?.business_name ?? username;
   const shareUrl = canonical + publicProfilePath(username);
 
@@ -266,6 +273,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       </div>}
       {shareStatus && <p role="status">{shareStatus}</p>}
       {managing && ownerCatalog && <SellerProfileActions business={!!business} username={username} add={ownerCatalog.add} />}
+      {header.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
       {showLink && <label>{t("Profiellink")}<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
     {managing && ownerActions}
@@ -287,7 +295,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       <span><strong>{item.title}</strong><ListingCategoryBadge item={item}
         storefront={data.serviceCategories?.find(category => category.id === item.storefront_category_id)} />
       <span className="storefront-item-meta"><b><DisplayPrice item={item} /></b>
-        {!services && <small>{item.condition}</small>}</span></span>
+        {!services && <small>{item.condition}</small>}</span><ListingViewedCount item={item} /></span>
     </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {data?.next && !message && <button className="secondary market-more" onClick={more} disabled={loadingMore}>
