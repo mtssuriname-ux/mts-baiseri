@@ -1,8 +1,9 @@
+import { SellerProfileActions } from './SellerProfileActions';
 import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
 import { StorefrontCategories } from './StorefrontCategories';
 import { ProfileCover, ProfileImage, profilePhotoUrl } from './ProfileAppearance';
-import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Plus, Search, Share2, X } from 'lucide-react';
+import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Search, Share2, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import { conditions, type Listing } from './catalog';
 import { Chat } from './Chat';
@@ -195,6 +196,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   const business = header?.business;
   const whatsapp = business?.whatsapp_enabled ? businessWhatsAppNumber(business.phone) : '';
   const ownsProfile = !!userId && ownUsername === username;
+  const managing = ownsProfile && !!ownerCatalog;
   const name = business?.business_name ?? username;
   const shareUrl = canonical + publicProfilePath(username);
 
@@ -208,7 +210,24 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
     }
   }
 
-  return <section className="market-public-profile" data-guide="public-profile">
+  const catalogFilters = <>
+    <div className="storefront-search">
+      <Search aria-hidden />
+      <input type="search" aria-label={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
+        placeholder={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
+        maxLength={100} value={query} onChange={event => search(event.target.value)} />
+      {query && <button type="button" aria-label="Wis zoekterm" onClick={() => search('')}><X aria-hidden /></button>}
+    </div>
+    <div className="storefront-filter-tabs" role="group" aria-label={services ? 'Dienstcategorieën' : 'Staat van producten'}>
+      {(services ? [{ id: '', name: 'Alles' }, ...(header?.serviceCategories ?? [])]
+        : ['', ...conditions].map(value => ({ id: value, name: value || 'Alles' }))).map(tab =>
+        <button key={tab.id} type="button" aria-pressed={tab.id === (services ? serviceCategory : condition)}
+          data-category-tone={services && tab.id ? storefrontCategoryTone(tab.id) : undefined}
+          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{tab.name}</button>)}
+    </div>
+  </>;
+
+  return <section className={'market-public-profile' + (managing ? ' owner-storefront' : '')} data-guide={managing ? 'profile' : 'public-profile'}>
     {!header && message ? <><h1>Profiel</h1><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></> :
     !header ? <p role="status">Profiel laden…</p> : <>
       <ProfileCover name={name} company={!!business} expandable
@@ -217,19 +236,19 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         action={<>
           {ownsProfile && editProfile && <button type="button" className="secondary profile-icon-button profile-pencil"
             aria-label="Profiel bewerken" title="Profiel bewerken" onClick={editProfile}><Pencil aria-hidden /></button>}
-          <button type="button" className="secondary profile-icon-button" aria-label="Profiel delen"
-            title="Profiel delen" onClick={() => void share()}><Share2 aria-hidden /></button>
+          <button type="button" className="secondary profile-share" aria-label={business ? 'Winkel delen' : 'Profiel delen'}
+            onClick={() => void share()}><Share2 aria-hidden /> Delen</button>
         </>} />
       <div className="profile-storefront-identity">
-        <span className="market-role">{business ? 'Bedrijf' : 'Particulier'}</span>
+        {!managing && <span className="market-role">{business ? 'Bedrijf' : 'Particulier'}</span>}
         <h1>{name}</h1><small>@{header.username}{header.district && ' · ' + header.district}</small>
-        {header.appearance?.bio && <p>{header.appearance.bio}</p>}
+        {!managing && header.appearance?.bio && <p>{header.appearance.bio}</p>}
       </div>
       {header.contact_listing && ownUsername !== username && <button type="button" className="primary profile-storefront-message"
         onClick={() => { setContact(header.contact_listing); if (!userId) signIn?.(); }}>
         <MessageCircle aria-hidden /> Stuur bericht
       </button>}
-      {business && (business.phone || business.website || business.facebook) && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
+      {!managing && business && (business.phone || business.website || business.facebook) && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
         {business.phone && <a className="secondary profile-icon-button" href={'tel:' + business.phone.replace(/[^+\d]/g, '')}
           aria-label={'Bellen ' + business.phone} title="Bellen"><Phone aria-hidden /></a>}
         {whatsapp && <a className="secondary profile-icon-button" href={'https://wa.me/' + whatsapp} target="_blank"
@@ -240,32 +259,16 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
           rel="noopener noreferrer" aria-label="Website" title="Website"><Globe2 aria-hidden /></a>}
       </div>}
       {shareStatus && <p role="status">{shareStatus}</p>}
+      {managing && ownerCatalog && <SellerProfileActions business={!!business} username={username} add={ownerCatalog.add} />}
       {showLink && <label>Profiellink<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
-    {ownsProfile && ownerActions}
+    {managing && ownerActions}
     {header && <><div className="profile-storefront-tabs">
       <MarketplaceTabs value={kind} counts={header.counts} onChange={setKind} />
-      {ownsProfile && ownerCatalog && <button type="button" className="secondary profile-add-listing"
-        aria-label={kind === 'services' ? 'Dienst toevoegen' : 'Product toevoegen'} onClick={() => ownerCatalog.add(kind)}>
-        <Plus aria-hidden /><span>Toevoegen</span>
-      </button>}
     </div>
-    {ownsProfile && services && <button type="button" className="text-button storefront-category-manage"
+    {managing && services && <button type="button" className="text-button storefront-category-manage"
       onClick={() => setManagingCategories(true)}>Categorieën beheren</button>}
-    <div className="storefront-search">
-      <Search aria-hidden />
-      <input type="search" aria-label={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
-        placeholder={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
-        maxLength={100} value={query} onChange={event => search(event.target.value)} />
-      {query && <button type="button" aria-label="Wis zoekterm" onClick={() => search('')}><X aria-hidden /></button>}
-    </div>
-    <div className="storefront-filter-tabs" role="group" aria-label={services ? 'Dienstcategorieën' : 'Staat van producten'}>
-      {(services ? [{ id: '', name: 'Alles' }, ...(header.serviceCategories ?? [])]
-        : ['', ...conditions].map(value => ({ id: value, name: value || 'Alles' }))).map(tab =>
-        <button key={tab.id} type="button" aria-pressed={tab.id === (services ? serviceCategory : condition)}
-          data-category-tone={services && tab.id ? storefrontCategoryTone(tab.id) : undefined}
-          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{tab.name}</button>)}
-    </div>
+    {managing ? <details className="seller-catalog-filters"><summary>Zoeken en filters</summary>{catalogFilters}</details> : catalogFilters}
     {data && (filtered || !header.counts) && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
       ? (data.total ?? data.items.length) === 1 ? 'dienst' : 'diensten'
       : (data.total ?? data.items.length) === 1 ? 'product' : 'producten'}</p>}
@@ -289,7 +292,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       {data.sellerIntakeLimited && <p>Beperkt aantal plekken beschikbaar.</p>}
       <button type="button" className="primary" onClick={registerSeller}>Registreer gratis</button>
     </aside>}
-    {ownsProfile && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
+    {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
       onChange={() => setCategoryRevision(value => value + 1)} />}
     {contact && userId && <Chat listingId={contact} sellerName={name} onClose={() => setContact(undefined)} />}
   </section>;

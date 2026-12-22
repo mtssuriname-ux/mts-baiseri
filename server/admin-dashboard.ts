@@ -1,3 +1,5 @@
+import { isSellerModule } from '../src/sellerModules.js';
+import { pendingSellerModules } from './seller-modules.js';
 import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
@@ -44,6 +46,15 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
 
   if (request.method === 'POST') {
     const input = await request.json().catch(() => null);
+    if (input?.action === 'review-seller-module') {
+      if (typeof input.id !== 'string' || !uuid.test(input.id) || !isSellerModule(input.module)) {
+        return fail('Ongeldige moduleaanvraag.', 400);
+      }
+      await sql`UPDATE public.market_seller_module_requests
+        SET reviewed_at=now(), reviewer_id=${user.id}::uuid
+        WHERE user_id=${input.id}::uuid AND module=${input.module} AND reviewed_at IS NULL`;
+      return respond(await pendingSellerModules(sql));
+    }
     if (input?.action === 'read-registrations') {
       const ids: unknown = input.ids;
       if (!Array.isArray(ids) || ids.length < 1 || ids.length > 20 || !ids.every(id => typeof id === 'string' && uuid.test(id))) {
@@ -71,6 +82,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   }
   const id = url.searchParams.get('id');
   const page = Math.min(100000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
+  if (url.searchParams.get('section') === 'seller-modules') return respond(await pendingSellerModules(sql));
   if (url.searchParams.get('section') === 'registrations') return respond(await registrationPage(sql, user.id, page));
   if (id !== null) {
     if (!uuid.test(id)) return fail('Account niet gevonden.', 404);

@@ -1,3 +1,4 @@
+import { sellerModules, type SellerModule } from './sellerModules';
 import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
@@ -150,8 +151,49 @@ function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
   </section>;
 }
 
+type SellerModuleReview = { id: string; name: string; username: string | null; module: SellerModule };
+
+function SellerModuleQueue() {
+  const [rows, setRows] = useState<SellerModuleReview[]>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    call<SellerModuleReview[]>('admin-dashboard', { signal: controller.signal }, { section: 'seller-modules' })
+      .then(setRows).catch(reason => { if (!controller.signal.aborted) setError(errorText(reason)); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  async function review(row: SellerModuleReview) {
+    setBusy(true);
+    setError('');
+    try {
+      setRows(await call<SellerModuleReview[]>('admin-dashboard', post({
+        action: 'review-seller-module', id: row.id, module: row.module,
+      })));
+    } catch (reason) { setError(errorText(reason)); }
+    finally { setBusy(false); }
+  }
+
+  return <>
+    {error && <p className="error" role="alert">{error}</p>}
+    {!rows && error && <button className="secondary" type="button" onClick={() => {
+      setError(''); setAttempt(value => value + 1);
+    }}>Probeer opnieuw</button>}
+    {!rows && !error && <p role="status">Aanvragen laden…</p>}
+    {rows?.length === 0 && <p role="status">Geen openstaande moduleaanvragen.</p>}
+    {rows?.map(row => <article key={row.id + ':' + row.module}>
+      <strong>{row.name}{row.username && ' · @' + row.username}</strong>
+      <span>{sellerModules[row.module].label}</span>
+      <button className="secondary" type="button" disabled={busy} onClick={() => void review(row)}>Markeer als bekeken</button>
+    </article>)}
+  </>;
+}
+
 export function AdminDashboard({ unreadRegistrations }: { unreadRegistrations: number }) {
   const rate = useExchangeRate();
+  const [showModules, setShowModules] = useState(false);
   const [filter,setFilter] = useState('all');
   const [sort,setSort] = useState('default');
   const [selected,setSelected] = useState<string>();
@@ -258,6 +300,10 @@ export function AdminDashboard({ unreadRegistrations }: { unreadRegistrations: n
       [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertentieweergaven',list.stats.views ]]} />}
     {!android && list && <AdminRegistrations unreadCount={unreadRegistrations} />}
     {!android && <SiteVisitors />}
+    {list && <details className="admin-seller-modules" onToggle={event => setShowModules(event.currentTarget.open)}>
+      <summary>Moduleaanvragen</summary>
+      {showModules && <SellerModuleQueue />}
+    </details>}
     <div className="admin-rate">
       <strong>{rate ? rate.label : 'Geen koers beschikbaar'}</strong>
       {rate && <span>{rate.source} · <time dateTime={rate.observedAt}>{new Date(rate.observedAt).toLocaleString('nl-NL', {

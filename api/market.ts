@@ -1,3 +1,4 @@
+import { sellerModuleRequests } from '../server/seller-modules.js';
 import { exchangeRateResponse } from '../server/exchange-rate.js';
 import { isCurrency } from '../src/currency.js';
 import { storefrontCategories } from '../server/storefront-categories.js';
@@ -284,6 +285,7 @@ export default {
         return response;
       }
       if (action === 'profile') return await profile(request, database());
+      if (action === 'seller-modules') return await sellerModuleRequests(request, database());
       if (action === 'storefront-categories') return await storefrontCategories(request, database());
       if (action === 'profile-appearance') return await profileAppearance(request, database());
       if (action === 'push') return await pushSettings(request, database());

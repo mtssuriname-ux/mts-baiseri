@@ -151,10 +151,27 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Tik rechtsboven op Profiel om je omslag, bio en actieve producten of diensten te zien zoals op je openbare pagina. Ben je uitgelogd, dan staat daar Inloggen.
+1. Tik rechtsboven op Profiel. Ben je uitgelogd, dan staat daar Inloggen.
 2. Tik op het potlood op je omslag om je profiel te bewerken. Kies Meer voor je advertenties, activiteit en accountinstellingen.
-3. Tik op het deelicoon boven op je omslag om je openbare profiel te delen.
-4. Open Producten of Diensten en tik op Toevoegen om direct vanuit je profiel een advertentie te plaatsen.
+3. Tik op Delen op je omslag om je openbare link te delen. Als je browser niet kan delen of kopiëren, selecteer je de getoonde link.
+4. Kies Advertentie maken en daarna Product of Dienst om het formulier te openen.
+5. Kies Mijn winkel om je openbare winkel te zien. Als particulier heet die knop Openbaar profiel.
+6. Tik op Upgraden om te zien hoeveel actieve advertentieplaatsen je gebruikt.
+7. Tik als ondernemer op Modules om beschikbare aanvragen te bekijken.
+
+## Advertentie maken vanuit je profiel <!-- profile-listing-type -->
+1. Kies Product om een artikel aan te bieden.
+2. Kies Dienst om diensten zoals advies of onderhoud aan te bieden. Vul daarna het gewone advertentieformulier in en plaats je advertentie.
+
+## Upgraden · Extra advertentieplaatsen <!-- seller-upgrade -->
+1. Bekijk hoeveel van je advertentieplaatsen in gebruik zijn. Alleen actieve advertenties tellen mee.
+2. Is je limiet bereikt? Kies Vraag 50 extra plaatsen aan. Je ziet dat de aanvraag bij de beheerder ligt.
+3. Als plaatsen laden niet lukt, tik op Probeer opnieuw. Je kunt ook een bestaande advertentie pauzeren via Mijn advertenties.
+
+## Modules · Voor je bedrijf <!-- seller-modules -->
+1. Open Modules op je eigen bedrijfsprofiel en kies Klanten, Voorraad & kassa of Online bestellingen.
+2. Tik op Vraag module aan om je interesse door te geven. Aanvraag in behandeling betekent dat de aanvraag is ontvangen.
+3. Kies Terug naar modules om een andere module te bekijken. Aanvraag bekeken betekent dat de beheerder je aanvraag heeft gezien. De module zelf is nog in voorbereiding.
 
 ## Profiel beheren <!-- profile-management -->
 1. Tik op Mijn advertenties om ook gepauzeerde en verkochte advertenties te beheren.
@@ -173,6 +190,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
 8. Bij Nieuwe registraties zie je wie zich heeft aangemeld en het totaal aantal accounts op dat moment. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
 9. Feni meldt nieuwe registraties op de website. Met ingeschakelde webpush kun je ook een melding ontvangen als de site dicht is.
+10. Open Moduleaanvragen om te zien wat verkopers hebben aangevraagd. Met Markeer als bekeken ziet de verkoper dat je de aanvraag hebt gezien.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status, advertenties en weergaven van deze gebruiker.
