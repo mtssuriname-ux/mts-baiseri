@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { say } from './Feni';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
@@ -69,12 +70,13 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
 export function RequestConfirmation({ request, openRequests }: {
   request: SearchRequest; openRequests: () => void;
 }) {
+  const t = useT();
   return <div className="success request-confirmation">
     <p role="status">
       {request.status === 'expired' ? 'Je hebt deze zoekvraag al. Verleng ze bij Mijn zoekvragen.' : 'Zoekvraag opgeslagen.'}
       <br /><strong>{request.query}</strong><br />{scopeLabel(request.district, request.category)}
     </p>
-    <button className="secondary" onClick={openRequests}>Mijn zoekvragen</button>
+    <button className="secondary" onClick={openRequests}>{t("Mijn zoekvragen")}</button>
   </div>;
 }
 
@@ -90,6 +92,7 @@ export function NewSearchRequest({ userId, signIn, openRequests }: {
 }
 
 export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
+  const t = useT();
   const [requests, setRequests] = useState<SearchRequest[]>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -121,11 +124,11 @@ export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
   }
 
   return <section>
-    <h1>Mijn zoekvragen</h1>
+    <h1>{t("Mijn zoekvragen")}</h1>
     <p>Passende advertenties verschijnen bij Berichten → Passende advertenties.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
-    {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
+    {!requests && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>{t("Probeer opnieuw")}</button>}
     {requests?.length === 0 && <p>Je hebt nog geen zoekvragen.</p>}
     {requests && <button className="secondary requests-create" onClick={onCreate}>Plaats een zoekvraag</button>}
     {!!requests?.length && <ul className="listing-list">{requests.map(entry => <li key={entry.id} className="empty request-entry">

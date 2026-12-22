@@ -1,5 +1,5 @@
 import { isSellerModule } from '../src/sellerModules.js';
-import { pendingSellerModules } from './seller-modules.js';
+import { handleModuleRequest, pendingSellerModules } from './seller-modules.js';
 import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
@@ -47,12 +47,11 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   if (request.method === 'POST') {
     const input = await request.json().catch(() => null);
     if (input?.action === 'review-seller-module') {
-      if (typeof input.id !== 'string' || !uuid.test(input.id) || !isSellerModule(input.module)) {
+      if (typeof input.id !== 'string' || !uuid.test(input.id) || !isSellerModule(input.module) ||
+        (input.kind !== 'viewed' && input.kind !== 'approved' && input.kind !== 'declined')) {
         return fail('Ongeldige moduleaanvraag.', 400);
       }
-      await sql`UPDATE public.market_seller_module_requests
-        SET reviewed_at=now(), reviewer_id=${user.id}::uuid
-        WHERE user_id=${input.id}::uuid AND module=${input.module} AND reviewed_at IS NULL`;
+      await handleModuleRequest(sql, user.id, input.id, input.module, input.kind);
       return respond(await pendingSellerModules(sql));
     }
     if (input?.action === 'read-registrations') {

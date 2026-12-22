@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { Maximize, Minimize, Play, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -17,6 +18,7 @@ type MobileVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 type LockableOrientation = ScreenOrientation & { lock?: (orientation: 'landscape') => Promise<void> };
 
 export function HomeExplainer() {
+  const t = useT();
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -151,7 +153,7 @@ export function HomeExplainer() {
           setFailed(false);
           video.current?.load();
           play();
-        }}>Probeer opnieuw</button></p>}
+        }}>{t("Probeer opnieuw")}</button></p>}
       </div>
     </dialog>, document.body)}
   </>;

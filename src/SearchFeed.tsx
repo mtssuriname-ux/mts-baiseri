@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
@@ -48,6 +49,7 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
   item: Listing; userId?: string; state?: FeedState; signIn?: () => void;
   open: (item: Listing, action?: FeedAction) => void; cardRef?: Ref<HTMLButtonElement>; grid: boolean;
 }) {
+  const t = useT();
   const tap = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [override, setOverride] = useState<boolean>();
   const [busy, setBusy] = useState(false);
@@ -106,7 +108,7 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
         <ArrowUpRight aria-hidden />
       </button>
       {!grid && !item.test && !item.demo && (!userId || state && !state.own) && <div className="feed-post-actions">
-        <button type="button" className="secondary" onClick={() => open(item, 'message')}><MessageCircle aria-hidden /> Bericht</button>
+        <button type="button" className="secondary" onClick={() => open(item, 'message')}><MessageCircle aria-hidden /> {t("Bericht")}</button>
         <button type="button" className="primary" onClick={() => open(item, 'offer')}><Tag aria-hidden /> Doe een bod</button>
       </div>}
       {error && <p className="error" role="alert">{error}</p>}

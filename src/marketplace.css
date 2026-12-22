@@ -291,3 +291,34 @@ span.listing-category-badge {
   .seller-profile-primary > * { font-size: .82rem; gap: 4px; }
   .seller-profile-primary svg { width: 18px; height: 18px; }
 }
+
+.language-selector {
+  min-height: 44px; width: auto; flex: none; padding: 0 .28rem;
+  border: 1px solid #ffffff66; border-radius: 9px;
+  color: var(--cream); background: var(--nav-green); font-size: .85rem; font-weight: 700;
+}
+.exchange-rate-strip {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 11px;
+  padding: 4px 7px; color: var(--nav-green); background: #fff3cc;
+  font-variant-numeric: tabular-nums; font-size: .76rem; line-height: 1.4;
+}
+.exchange-rate-strip a { color: inherit; font-weight: 700; }
+.exchange-rate-strip span { white-space: nowrap; }
+@media (max-width: 450px) {
+  .top .brand { padding-inline: 8px; gap: 4px; }
+  .top .brand > button:first-child { font-size: clamp(1.1rem, 6vw, 1.48rem); gap: 5px; }
+  .top .brand > button .mark { width: clamp(24px, 7.5vw, 34px); height: auto; aspect-ratio: 1; }
+  .top .brand .top-profile { min-width: 40px; }
+  .top .brand .top-version { flex-basis: 34px; }
+}
+@media (max-width: 360px) {
+  .top .brand > button:first-child { font-size: 1.14rem; }
+  .top .top-actions { gap: 3px; }
+  .top select { font-size: .76rem; padding-inline: 3px; }
+}
+.alert-tabs.alert-tabs-with-modules { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.alert-tabs-with-modules button { overflow-wrap: anywhere; }
+@media (max-width: 330px) {
+  .alert-tabs.alert-tabs-with-modules { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .alert-tabs.alert-tabs-with-modules button { min-height: 48px; }
+}

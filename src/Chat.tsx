@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { DisplayPrice, useListingPrices } from './Pricing';
 import { UserReport } from './UserReport';
 import { Guide } from './Guide';
@@ -45,6 +46,7 @@ const formatAmount = new Intl.NumberFormat('nl-SR', { minimumFractionDigits: 2, 
 export function Chat({ conversationId, listingId, startOffer = false, sellerName, onClose }: {
   conversationId?: string; listingId?: string; startOffer?: boolean; sellerName?: string; onClose: () => void;
 }) {
+  const t = useT();
   const { priceText } = useListingPrices();
   const [thread, setThread] = useState<Thread>();
   const [body, setBody] = useState('');
@@ -252,7 +254,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
         followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
       }}>
         {thread.messages.length === 0 && <p className="chat-empty">Stel je vraag over deze advertentie.</p>}
-        <ol className="chat-messages" aria-label="Berichten">
+        <ol className="chat-messages" aria-label={t("Berichten")}>
           {thread.messages.map((message, index) => {
             const date = new Date(message.created_at);
             const previous = thread.messages[index - 1];
@@ -305,7 +307,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           <strong>Verkocht aan {thread.partner || 'deze koper'}?</strong>
           <small>Bevestig alleen na betaling en overdracht. De advertentie gaat uit de verkoop.</small>
           <button className="primary" disabled={sending} onClick={()=>deal('request')}>Overdracht bevestigen</button>
-          <button className="text-button" disabled={sending} onClick={()=>setConfirming(false)}>Annuleren</button>
+          <button className="text-button" disabled={sending} onClick={()=>setConfirming(false)}>{t("Annuleren")}</button>
         </div> : <button className="secondary" onClick={()=>setConfirming(true)}>Verkoop afronden</button>)}
       {thread.blocked && <p role="status">Berichten en biedingen zijn geblokkeerd.</p>}
       {!thread.blocked && canStartOffer && !offerDraft && <button className="secondary" disabled={sending} onClick={() => setOfferDraft({})}>Doe een bod</button>}
@@ -319,7 +321,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
         </label>
         <div className="offer-actions">
           <button className="primary" disabled={sending}>{counterTarget ? 'Verstuur tegenbod' : 'Verstuur bod'}</button>
-          <button className="secondary" type="button" disabled={sending} onClick={() => { setOfferDraft(null); setAmount(''); }}>Annuleren</button>
+          <button className="secondary" type="button" disabled={sending} onClick={() => { setOfferDraft(null); setAmount(''); }}>{t("Annuleren")}</button>
         </div>
       </form>}
       {thread.deal==='confirmed' && !thread.rating && !thread.blocked && id && <details><summary>{thread.buyer?'Beoordeel de verkoper':'Beoordeel de koper'}</summary><form className="offer-form" onSubmit={async event => {
@@ -372,7 +374,7 @@ export function Chat({ conversationId, listingId, startOffer = false, sellerName
           <button className="attach-listing secondary" type="button" disabled={sending} aria-expanded={pickerOpen}
             aria-controls={pickerOpen ? 'chat-listing-picker' : undefined} aria-label="Advertentie bijvoegen"
             title="Advertentie bijvoegen" onClick={() => setPickerOpen(!pickerOpen)}><Paperclip aria-hidden /></button>
-          <textarea aria-label="Bericht" placeholder="Schrijf een bericht…" rows={2} value={body} maxLength={2000} readOnly={sending}
+          <textarea aria-label={t("Bericht")} placeholder={t("Schrijf een bericht…")} rows={2} value={body} maxLength={2000} readOnly={sending}
             onChange={event => setBody(event.target.value)}
             onKeyDown={event => {
               if (!enterSends || event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.repeat) return;
@@ -415,6 +417,7 @@ function ConversationRow({ thread, open }: { thread: Conversation; open: (id: st
 }
 
 export function ChatInbox({ open }: { open: (id: string) => void }) {
+  const t = useT();
   const [threads, setThreads] = useState<Conversation[]>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -447,19 +450,19 @@ export function ChatInbox({ open }: { open: (id: string) => void }) {
     return () => { controller.abort(); clearTimeout(timer); window.removeEventListener('baiseri-refresh', load); };
   }, [term, unreadOnly, attempt]);
 
-  return <section className="inbox" aria-label="Gesprekken">
+  return <section className="inbox" aria-label={t("Gesprekken")}>
     <div className="inbox-tools">
       <div className="inbox-search">
         <Search size={19} aria-hidden />
-        <input type="search" aria-label="Zoek in je berichten" placeholder="Zoek in je berichten" value={query}
+        <input type="search" aria-label={t("Zoek in je berichten")} placeholder={t("Zoek in je berichten")} value={query}
           maxLength={100} onChange={event => setQuery(event.target.value)} />
       </div>
       <div className="inbox-filters" role="group" aria-label="Filter gesprekken">
-        <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>Alle</button>
-        <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Ongelezen</button>
+        <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>{t("Alle")}</button>
+        <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>{t("Ongelezen")}</button>
       </div>
     </div>
-    {error && <p className="error" role="alert">{error} <button type="button" className="text-button" onClick={() => setAttempt(attempt + 1)}>Probeer opnieuw</button></p>}
+    {error && <p className="error" role="alert">{error} <button type="button" className="text-button" onClick={() => setAttempt(attempt + 1)}>{t("Probeer opnieuw")}</button></p>}
     {!threads && !error && <p role="status">{term ? 'Zoeken…' : 'Berichten laden…'}</p>}
     {threads?.length === 0 && <p className="empty" role="status">{term ? 'Geen gesprekken gevonden. Probeer een andere zoekterm of kies Alle.' : unreadOnly ? 'Je hebt geen ongelezen gesprekken.' : 'Je hebt nog geen gesprekken.'}</p>}
     {!!threads?.length && <ul className="listing-list inbox-list">{threads.map(thread => <ConversationRow key={thread.id} thread={thread} open={open} />)}</ul>}

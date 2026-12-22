@@ -7,8 +7,9 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Vanuit je profiel kun je direct een advertentie maken, je openbare winkel openen of je profiel delen.',
-    'Bekijk je advertentielimiet onder Upgraden. Ondernemers kunnen bij Modules hun interesse doorgeven aan de beheerder.',
+    'Je kunt prijzen invoeren en bekijken in SRD, USD en EUR. De koersbalk gebruikt de contante verkoopkoers van CME.',
+    'Kies naast de valuta voor Nederlands, English of Sranan Tongo bij de belangrijkste schermen.',
+    'Beheerders kunnen moduleaanvragen goedkeuren of afwijzen. Je krijgt meldingen over nieuwe aanvragen en updates.',
   ],
 };
 

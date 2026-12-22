@@ -151,7 +151,7 @@ function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
   </section>;
 }
 
-type SellerModuleReview = { id: string; name: string; username: string | null; module: SellerModule };
+type SellerModuleReview = { id: string; name: string; username: string | null; module: SellerModule; reviewed: boolean };
 
 function SellerModuleQueue() {
   const [rows, setRows] = useState<SellerModuleReview[]>();
@@ -165,13 +165,14 @@ function SellerModuleQueue() {
     return () => controller.abort();
   }, [attempt]);
 
-  async function review(row: SellerModuleReview) {
+  async function review(row: SellerModuleReview, kind: 'viewed' | 'approved' | 'declined') {
     setBusy(true);
     setError('');
     try {
       setRows(await call<SellerModuleReview[]>('admin-dashboard', post({
-        action: 'review-seller-module', id: row.id, module: row.module,
+        action: 'review-seller-module', id: row.id, module: row.module, kind,
       })));
+      window.dispatchEvent(new Event('baiseri-refresh'));
     } catch (reason) { setError(errorText(reason)); }
     finally { setBusy(false); }
   }
@@ -186,14 +187,19 @@ function SellerModuleQueue() {
     {rows?.map(row => <article key={row.id + ':' + row.module}>
       <strong>{row.name}{row.username && ' · @' + row.username}</strong>
       <span>{sellerModules[row.module].label}</span>
-      <button className="secondary" type="button" disabled={busy} onClick={() => void review(row)}>Markeer als bekeken</button>
+      <div className="offer-actions">
+        {!row.reviewed && <button className="secondary" type="button" disabled={busy}
+          onClick={() => void review(row, 'viewed')}>Markeer als bekeken</button>}
+        <button className="primary" type="button" disabled={busy} onClick={() => void review(row, 'approved')}>Goedkeuren</button>
+        <button className="secondary" type="button" disabled={busy} onClick={() => void review(row, 'declined')}>Afwijzen</button>
+      </div>
     </article>)}
   </>;
 }
 
-export function AdminDashboard({ unreadRegistrations }: { unreadRegistrations: number }) {
+export function AdminDashboard({ unreadRegistrations, openModules }: { unreadRegistrations: number; openModules: boolean }) {
   const rate = useExchangeRate();
-  const [showModules, setShowModules] = useState(false);
+  const [showModules, setShowModules] = useState(openModules);
   const [filter,setFilter] = useState('all');
   const [sort,setSort] = useState('default');
   const [selected,setSelected] = useState<string>();
@@ -300,12 +306,12 @@ export function AdminDashboard({ unreadRegistrations }: { unreadRegistrations: n
       [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertentieweergaven',list.stats.views ]]} />}
     {!android && list && <AdminRegistrations unreadCount={unreadRegistrations} />}
     {!android && <SiteVisitors />}
-    {list && <details className="admin-seller-modules" onToggle={event => setShowModules(event.currentTarget.open)}>
+    {list && <details className="admin-seller-modules" open={showModules} onToggle={event => setShowModules(event.currentTarget.open)}>
       <summary>Moduleaanvragen</summary>
       {showModules && <SellerModuleQueue />}
     </details>}
     <div className="admin-rate">
-      <strong>{rate ? rate.label : 'Geen koers beschikbaar'}</strong>
+      <strong>{rate ? rate.labels.join(' · ') : 'Geen koers beschikbaar'}</strong>
       {rate && <span>{rate.source} · <time dateTime={rate.observedAt}>{new Date(rate.observedAt).toLocaleString('nl-NL', {
         timeZone: 'America/Paramaribo', dateStyle: 'medium', timeStyle: 'short',
       })}</time> (Suriname)</span>}
