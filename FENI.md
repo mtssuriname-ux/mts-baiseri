@@ -8,7 +8,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
-6. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
+6. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR, met het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
 7. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
 8. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
 

@@ -95,12 +95,19 @@ export function CurrencySelector() {
   </select>;
 }
 
+const marketTime = new Intl.DateTimeFormat('nl-SR', {
+  dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Paramaribo',
+});
+
 export function ExchangeRateStrip() {
   const rate = useExchangeRate();
   const t = useT();
   return <div className="exchange-rate-strip" aria-label={t('CME-verkoopkoers')}>
     <a href="https://www.cme.sr/" target="_blank" rel="noopener noreferrer" title={t('CME-verkoopkoers')}>CME</a>
-    {rate ? rate.labels.map(label => <span key={label}>{label}</span>) : <span>{t('Koers niet beschikbaar')}</span>}
+    {rate ? <>
+      {rate.labels.map(label => <span key={label}>{label}</span>)}
+      <time dateTime={rate.observedAt}>{marketTime.format(new Date(rate.observedAt))}</time>
+    </> : <span>{t('Koers niet beschikbaar')}</span>}
   </div>;
 }
 
