@@ -1,3 +1,4 @@
+import { EditableCopy } from './SiteCopyEditor';
 import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useSiteTraffic } from './siteTraffic';
 import { useT } from './Locale';
@@ -69,11 +70,12 @@ export function BusinessFields({ value, onChange, confirmed, onConfirm }: {
 }
 
 export function ListingRow({ item, open, buttonRef }: { item: Listing; open?: () => void; buttonRef?: Ref<HTMLButtonElement> }) {
+  const t = useT();
   const content = <>
     <img src={listingPhoto(item)} alt="" loading="lazy" />
     <span className="market-row-text"><strong>{item.title}</strong><ListingCategoryBadge item={item} /><small>{[
       item.category === 'Diensten' ? item.seller_name && (item.seller_name.startsWith('lid-') ? item.seller_name : '@' + item.seller_name) : null,
-      item.district, item.category !== 'Diensten' && item.condition,
+      item.district, item.category !== 'Diensten' && t(item.condition),
     ].filter(Boolean).join(' · ')}</small><b><DisplayPrice item={item} /></b>
     <ListingViewedCount item={item} />
     {item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
@@ -123,8 +125,8 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
     'business-directory', { q, district }, JSON.stringify([q, district]));
   return <section aria-label={t("Bedrijven")}>
     {message && <><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
-    {!data && !message && <p role="status">Bedrijven laden…</p>}
-    {data?.items.length === 0 && <p className="empty">Geen bedrijven gevonden.</p>}
+    {!data && !message && <p role="status">{t("Bedrijven laden…")}</p>}
+    {data?.items.length === 0 && <p className="empty">{t("Geen bedrijven gevonden.")}</p>}
     {data && <div className="market-results">{data.items.map(company => {
       const logo = company.avatar ? profilePhotoUrl(company.username, 'avatar', company.avatar_revision ?? 0) : undefined;
       return <a className="market-row" key={company.username} href={publicProfilePath(company.username)} data-public-profile>
@@ -236,7 +238,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         : ['', ...conditions].map(value => ({ id: value, name: value || 'Alles' }))).map(tab =>
         <button key={tab.id} type="button" aria-pressed={tab.id === (services ? serviceCategory : condition)}
           data-category-tone={services && tab.id ? storefrontCategoryTone(tab.id) : undefined}
-          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{t(tab.name)}</button>)}
+          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{services && tab.id ? tab.name : t(tab.name)}</button>)}
     </div>
   </>;
 
@@ -281,7 +283,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       <MarketplaceTabs value={kind} counts={header.counts} onChange={setKind} />
     </div>
     {managing && services && <button type="button" className="text-button storefront-category-manage"
-      onClick={() => setManagingCategories(true)}>Categorieën beheren</button>}
+      onClick={() => setManagingCategories(true)}>{t("Categorieën beheren")}</button>}
     {managing ? <details className="seller-catalog-filters"><summary>{t("Zoeken en filters")}</summary>{catalogFilters}</details> : catalogFilters}
     {data && (filtered || !header.counts) && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
       ? (data.total ?? data.items.length) === 1 ? 'dienst' : 'diensten'
@@ -295,15 +297,15 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       <span><strong>{item.title}</strong><ListingCategoryBadge item={item}
         storefront={data.serviceCategories?.find(category => category.id === item.storefront_category_id)} />
       <span className="storefront-item-meta"><b><DisplayPrice item={item} /></b>
-        {!services && <small>{item.condition}</small>}</span><ListingViewedCount item={item} /></span>
+        {!services && <small>{t(item.condition)}</small>}</span><ListingViewedCount item={item} /></span>
     </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {data?.next && !message && <button className="secondary market-more" onClick={more} disabled={loadingMore}>
       {t(loadingMore ? 'Advertenties laden…' : 'Meer advertenties')}
     </button>}
     {data && !data.next && !userId && registerSeller && <aside className="storefront-register">
-      <h2>Wil je ook zo’n webshop opzetten?</h2>
-      {data.sellerIntakeLimited && <p>Beperkt aantal plekken beschikbaar.</p>}
+      <h2><EditableCopy id="store-cta-title" /></h2>
+      {data.sellerIntakeLimited && <p><EditableCopy id="store-cta-caption" /></p>}
       <button type="button" className="primary" onClick={registerSeller}>{t("Registreer gratis")}</button>
     </aside>}
     {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}

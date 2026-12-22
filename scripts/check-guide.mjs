@@ -15,7 +15,7 @@ for (const block of read('FENI.md').split(/^## /m).slice(1)) {
 }
 for (const id of [...pages.filter(p => p !== 'notifications'), ...tabs,
   'login','register','recovery','close-account','filters','listing','example','manage','delete','seller','photo',
-  'deal','review','user-report','report','details','publish','edit','offer','chat','app-release','account-welcome','intro-video','admin-user','public-profile','feni-feedback','profile-appearance','profile-crop','profile-management','storefront-categories','profile-listing-type','seller-upgrade','seller-modules']) {
+  'deal','review','user-report','report','details','publish','edit','offer','chat','app-release','account-welcome','intro-video','admin-user','public-profile','feni-feedback','profile-appearance','profile-crop','profile-management','site-copy','storefront-categories','profile-listing-type','seller-upgrade','seller-modules']) {
   assert(ids.has(id), 'Missing Feni guide for ' + id);
 }
 console.log(ids.size + ' Feni topics verified');

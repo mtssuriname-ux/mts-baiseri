@@ -1,3 +1,4 @@
+import { siteCopyRequest } from '../server/site-copy.js';
 import { moduleNotifications, sellerModuleRequests } from '../server/seller-modules.js';
 import { exchangeRateResponse } from '../server/exchange-rate.js';
 import { isCurrency } from '../src/currency.js';
@@ -273,6 +274,7 @@ export default {
         return target ? json({ ok: true }) : fail('Advertentie niet beschikbaar.', 404);
       }
       if (action === 'user-reports') return await reports(request,database());
+      if (action === 'site-copy') return await siteCopyRequest(request, url, database());
       if (action === 'site-view') return await recordSiteView(request, url, database());
       if (action === 'admin-dashboard') return await adminDashboard(request, url, database());
       if (action === 'photo-market-check') return await photoMarket(request, url, database());

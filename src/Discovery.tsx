@@ -1,5 +1,7 @@
+import { EditableCopy } from './SiteCopyEditor';
+import { useT } from './Locale';
 import { ListingViewedCount } from './VisitorCounts';
-import { DisplayPrice, useDealsLabel } from './Pricing';
+import { DisplayPrice, useListingPrices } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { serviceArtwork } from './serviceArtwork';
 import { useEffect, useState } from 'react';
@@ -48,20 +50,21 @@ export function rememberListing(item: Listing, userId?: string) {
 export function DiscoveryHome({ district, userId, refresh, browse, open }: {
   district?: string; userId?: string; refresh: number; browse: (filters: DiscoveryFilters) => void; open: (item: Listing, collection: Listing[]) => void;
 }) {
-  const dealsLabel = useDealsLabel();
+  const t = useT();
+  const dealsAmount = useListingPrices().priceText({ price: 500 });
   const [sections, setSections] = useState<Record<string, Listing[]>>({});
   const [pending, setPending] = useState(true);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
 
   const groups = [
-    { key: 'popular', title: 'Populair op SukuFeni', Icon: Flame, filters: { ...initialDiscovery, sort: 'popular' } },
-    { key: 'recent', title: 'Nieuw binnen', Icon: Sparkles, filters: initialDiscovery },
-    { key: 'deals', title: dealsLabel, Icon: Wallet, filters: { ...initialDiscovery, sort: 'deals' } },
-    { key: 'district', title: 'In jouw district', Icon: MapPin, filters: { ...initialDiscovery, district: district ?? '' } },
-    { key: 'personal', title: 'Voor jou', Icon: Heart, filters: { ...initialDiscovery, sort: 'personal' } },
-    { key: 'history', title: 'Recent bekeken', Icon: Clock3, filters: null },
-  ] satisfies { key: string; title: string; Icon: typeof Flame; filters: DiscoveryFilters | null }[];
+    { key: 'popular', copy: 'home-popular', title: 'Populair op SukuFeni', Icon: Flame, filters: { ...initialDiscovery, sort: 'popular' } },
+    { key: 'recent', copy: 'home-recent', title: 'Nieuw binnen', Icon: Sparkles, filters: initialDiscovery },
+    { key: 'deals', copy: 'home-deals-prefix', title: t('Onder') + ' ' + dealsAmount, Icon: Wallet, filters: { ...initialDiscovery, sort: 'deals' } },
+    { key: 'district', copy: 'home-district', title: 'In jouw district', Icon: MapPin, filters: { ...initialDiscovery, district: district ?? '' } },
+    { key: 'personal', copy: 'home-personal', title: 'Voor jou', Icon: Heart, filters: { ...initialDiscovery, sort: 'personal' } },
+    { key: 'history', copy: 'home-history', title: 'Recent bekeken', Icon: Clock3, filters: null },
+  ] as const;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,14 +99,14 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
     if (!items?.length || group.key === 'personal' && !userId || group.key === 'district' && !district) return null;
     return <section className="discovery-shelf" data-shelf={group.key} key={group.key} aria-labelledby={`shelf-${group.key}`}>
       <div className="discovery-heading">
-        <h2 id={`shelf-${group.key}`}><group.Icon aria-hidden />{group.title}</h2>
-        {filters && <button type="button" className="text-button" onClick={() => browse(filters)}>Bekijk alles<span className="sr-only"> in {group.title}</span><ArrowRight aria-hidden /></button>}
+        <h2 id={`shelf-${group.key}`}><group.Icon aria-hidden /><EditableCopy id={group.copy} />{group.key === 'deals' && <span>{dealsAmount}</span>}</h2>
+        {filters && <button type="button" className="text-button" onClick={() => browse(filters)}>{t("Bekijk alles")}<span className="sr-only"> · {t(group.title)}</span><ArrowRight aria-hidden /></button>}
       </div>
       <ul className="discovery-rail">
         {items.map(item => <li key={item.id}>
           <button type="button" className="discovery-card" onClick={() => open(item, items)}>
             <img src={listingPhoto(item)} alt="" loading="lazy" decoding="async" />
-            <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b><small>{item.seller_name || 'Verkoper'} · {item.district}</small><ListingViewedCount item={item} />{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
+            <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b><small>{item.seller_name || t('Verkoper')} · {item.district}</small><ListingViewedCount item={item} />{item.demo && <small className="fixture-label">Voorbeeld</small>}</span>
           </button>
         </li>)}
       </ul>
@@ -113,15 +116,15 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
   return <div className="discovery-home">
     {shelf(groups[0])}
     <section className="discovery-categories" aria-labelledby="category-heading">
-      <div className="discovery-heading"><h2 id="category-heading">Ontdek categorieën</h2></div>
+      <div className="discovery-heading"><h2 id="category-heading"><EditableCopy id="home-categories" /></h2></div>
       <div>{categoryShortcuts.map(({ category, label, Icon }) =>
-        <button className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}><Icon aria-hidden />{label}</button>)}</div>
+        <button className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}><Icon aria-hidden />{t(label)}</button>)}</div>
     </section>
     {groups.slice(1).map(shelf)}
     {pending && !sections.recent && <div className="discovery-placeholder" aria-hidden="true">
       <span className="skeleton-photo" /><span className="skeleton-photo" />
     </div>}
-    {failed && <div className="empty"><p role="status">Advertenties laden is niet gelukt.</p><button className="secondary" onClick={() => setRetry(value => value + 1)}>Opnieuw laden</button></div>}
-    {!pending && !failed && !sections.recent?.length && <div className="empty"><p><Package aria-hidden /> Er zijn nog geen actieve advertenties.</p></div>}
+    {failed && <div className="empty"><p role="status">{t("Advertenties laden is niet gelukt.")}</p><button className="secondary" onClick={() => setRetry(value => value + 1)}>Opnieuw laden</button></div>}
+    {!pending && !failed && !sections.recent?.length && <div className="empty"><p><Package aria-hidden /> {t("Er zijn nog geen actieve advertenties.")}</p></div>}
   </div>;
 }

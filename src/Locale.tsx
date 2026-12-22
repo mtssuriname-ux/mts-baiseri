@@ -1,3 +1,4 @@
+import type { CopyLocale } from './siteCopy';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { translations } from './translations';
 
@@ -6,7 +7,7 @@ const languages = [
   { code: 'en', label: 'ENG', name: 'English' },
   { code: 'srn', label: 'SRT', name: 'Sranan Tongo' },
 ] as const;
-type Language = typeof languages[number]['code'];
+type Language = CopyLocale;
 const preference = 'sukufeni:language';
 const LocaleContext = createContext<{ language: Language; selectLanguage: (language: Language) => void }>({
   language: 'nl', selectLanguage: () => {},
@@ -26,8 +27,12 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   return <LocaleContext.Provider value={{ language, selectLanguage: setLanguage }}>{children}</LocaleContext.Provider>;
 }
 
+export function useLanguage() {
+  return useContext(LocaleContext).language;
+}
+
 export function useT() {
-  const { language } = useContext(LocaleContext);
+  const language = useLanguage();
   return (text: string) => language === 'nl' ? text : translations[text]?.[language === 'en' ? 0 : 1] ?? text;
 }
 

@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Bij een nieuwe versie verschijnt de updatemelding ook terwijl je SukuFeni gebruikt. Kies Nu vernieuwen of Later.',
-    'Bij advertenties staat hoe vaak ze zijn bekeken. Op de website en bij openbare winkels en profielen zie je ook hoeveel unieke browsers er langskwamen.',
+    'De Sranantongo-teksten zijn aangescherpt en meer categorieën, filters en knoppen zijn vertaald.',
+    'Het MTS-beheerdersaccount kan vaste websiteteksten, lettergrootte en stijl rechtstreeks op de site aanpassen.',
   ],
 };
 

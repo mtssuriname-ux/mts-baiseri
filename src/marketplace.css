@@ -336,3 +336,31 @@ span.listing-category-badge {
   justify-content: center; padding: 5px 8px; background: #fff5d7; color: #3f553c;
 }
 .market-public-profile > .visitor-counts { margin-block: 8px; }
+
+.edited-copy, .editable-copy, .site-copy-preview p { white-space: pre-line; overflow-wrap: anywhere; }
+.editable-copy {
+  font: inherit; color: inherit; text-align: inherit; vertical-align: baseline;
+  min-height: 44px; min-width: 0; max-width: 100%; padding: 2px 6px;
+  border: 1px dashed var(--green); border-radius: 5px; background: #f1f7ee;
+}
+.site-copy-tools {
+  position: fixed; inset: auto 10px calc(70px + env(safe-area-inset-bottom)) 10px; z-index: 4;
+  width: min(calc(100% - 20px), 500px); margin-inline: auto; padding: 5px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border: 1px solid #b3c9b4; border-radius: 10px; background: var(--cream); color: var(--green);
+  box-shadow: 0 3px 12px #12352724;
+}
+.site-copy-tools small { display: block; font-size: .75rem; }
+.site-copy-tools button { min-height: 44px; padding: 3px 9px; font-size: .85rem; }
+body:has(.site-copy-tools) main { padding-bottom: 80px; }
+.site-copy-sheet form { gap: 10px; }
+.site-copy-field { display: grid; gap: 5px; }
+.site-copy-sheet textarea {
+  width: 100%; padding: 8px; border: 1px solid #68736b; border-radius: 8px; font: inherit; resize: vertical;
+}
+.site-copy-language { margin: 3px 0 8px; }
+.site-copy-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.site-copy-controls > label { min-width: 0; font-size: .83rem; }
+.site-copy-preview { padding: 6px 9px; border: 1px solid #d3ded2; border-radius: 8px; }
+.site-copy-preview p { margin: 0; line-height: 1.25; }
+.site-copy-reset { justify-self: center; }

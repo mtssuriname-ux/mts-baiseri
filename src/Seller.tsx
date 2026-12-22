@@ -14,7 +14,8 @@ import { call, endpoint, errorText, localDraft, preparePhoto, type Draft } from 
 import { listingPrice, servicePriceModes, type CatalogKind, type PriceMode, type StorefrontCategory } from './marketplace';
 
 export function Options({ choices, empty }: { choices: readonly string[]; empty: string }) {
-  return <><option value="">{empty}</option>{choices.map(option => <option key={option}>{option}</option>)}</>;
+  const t = useT();
+  return <><option value="">{t(empty)}</option>{choices.map(option => <option key={option} value={option}>{t(option)}</option>)}</>;
 }
 
 const newServiceFields = { category: 'Diensten', price_mode: 'quote' };
@@ -212,15 +213,15 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
             </div>
           </div>
           <label>{t("Titel")}<input className="market-service-title" required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
-          <label>Dienstencategorie
+          <label>{t("Dienstencategorie")}
             <span className="market-service-category">
               <img src={illustration} alt="" />
               <select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
-                <option value="">Kies een dienstencategorie</option>
+                <option value="">{t("Kies een dienstencategorie")}</option>
                 {fields.subcategory && legacyServiceCategories.includes(fields.subcategory) &&
-                  <option>{fields.subcategory}</option>}
-                {serviceCategoryGroups.map(group => <optgroup key={group.label} label={group.label}>
-                  {group.choices.map(choice => <option key={choice}>{choice}</option>)}
+                  <option value={fields.subcategory}>{t(fields.subcategory)}</option>}
+                {serviceCategoryGroups.map(group => <optgroup key={group.label} label={t(group.label)}>
+                  {group.choices.map(choice => <option key={choice} value={choice}>{t(choice)}</option>)}
                 </optgroup>)}
               </select>
             </span>
@@ -228,7 +229,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
           {userId && <label>Categorie op je profiel (optioneel)
             <select className="storefront-category-select" value={fields.storefront_category_id ?? ''} disabled={busy || !!storefrontError}
               onChange={event => update('storefront_category_id', event.target.value)}>
-              <option value="">Geen categorie</option>
+              <option value="">{t("Geen categorie")}</option>
               {storefrontCategories.map(category => <option value={category.id} key={category.id}>{category.name}</option>)}
             </select>
             <small className="field-hint">Bepaalt onder welke tab de dienst op je profiel verschijnt.</small>
