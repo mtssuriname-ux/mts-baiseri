@@ -5,15 +5,17 @@ import { say } from './Feni';
 type Slots = {used:number; capacity:number; verified:boolean; pending:boolean; declined:boolean};
 type Review = Slots & {owner:string; name:string; requested:string};
 
-export function SellerSlots() {
+export function useSellerSlots() {
   const [slots, setSlots] = useState<Slots>();
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    call<Slots>('slots',{signal:controller.signal}).then(setSlots).catch(() => {});
+    call<Slots>('slots',{signal:controller.signal}).then(setSlots)
+      .catch(reason => { if (!controller.signal.aborted) setError(errorText(reason)); });
     return () => controller.abort();
-  },[]);
+  },[attempt]);
   async function request() {
     setBusy(true);
     setError('');
@@ -24,7 +26,14 @@ export function SellerSlots() {
     } catch (e) { setError(errorText(e)); }
     finally { setBusy(false); }
   }
-  if (!slots) return null;
+  return { slots, busy, error, request, retry: () => { setError(''); setAttempt(value => value + 1); } };
+}
+
+export function SlotPanel({ slots, busy, error, request, retry, showStatus = false }: ReturnType<typeof useSellerSlots> & { showStatus?: boolean }) {
+  if (!slots) return showStatus ? error ? <>
+    <p className="error" role="alert">{error}</p>
+    <button className="secondary" type="button" onClick={retry}>Probeer opnieuw</button>
+  </> : <p role="status">Advertentieplaatsen laden…</p> : null;
   return <aside className="slot-panel">
     <strong>{slots.used} van {slots.capacity} actieve advertenties</strong>
     <progress aria-label="Gebruikte advertentieplaatsen" max={slots.capacity} value={slots.used}/>
@@ -33,10 +42,16 @@ export function SellerSlots() {
       slots.declined ? <p>Je aanvraag is afgewezen. Je kunt na 24 uur opnieuw een aanvraag doen.</p> :
       slots.used >= slots.capacity && <>
         <p>Je limiet is bereikt. Pauzeer een advertentie of vraag de beheerder om meer ruimte.</p>
-        <button type="button" disabled={busy} className="secondary" onClick={request}>Vraag 50 extra plaatsen aan</button>
+        <button type="button" disabled={busy} className="secondary slot-request" onClick={request}>Vraag 50 extra plaatsen aan</button>
       </>}
+    {showStatus && !slots.pending && !slots.declined && slots.used < slots.capacity &&
+      <p>Je kunt 50 extra plaatsen aanvragen zodra je je limiet bereikt.</p>}
     {error && <p role="alert">{error}</p>}
   </aside>;
+}
+
+export function SellerSlots() {
+  return <SlotPanel {...useSellerSlots()} />;
 }
 
 export function SlotRequests() {

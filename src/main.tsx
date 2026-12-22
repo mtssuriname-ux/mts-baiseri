@@ -23,7 +23,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Ellipsis, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -122,11 +122,11 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
 
 function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; children: ReactNode }) {
   const [expanded, setExpanded] = useState(initiallyOpen);
-  return <div className="owner-profile-more" data-guide={expanded ? undefined : 'profile'}>
-    <button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
+  return <div className="owner-profile-more">
+    <div className="owner-profile-more-heading"><h2>Mijn advertenties</h2><button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
       aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
-      <Ellipsis aria-hidden /> Meer <ChevronDown aria-hidden />
-    </button>
+      Meer <ChevronDown aria-hidden />
+    </button></div>
     <div id="owner-profile-management" hidden={!expanded}>{expanded && children}</div>
   </div>;
 }
@@ -1286,7 +1286,7 @@ function App() {
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
                 userId={user.id} ownerActions={profileManagement}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
-                  add: kind => { go('sell'); setProfileSellKind(kind); } }}
+                  add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); } }}
                 editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />
               : <><h1>Profiel</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
