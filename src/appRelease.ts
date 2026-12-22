@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Je kunt prijzen invoeren en bekijken in SRD, USD en EUR. De koersbalk gebruikt de contante verkoopkoers van CME.',
+    'Je kunt prijzen invoeren en bekijken in SRD, USD en EUR. De koersbalk toont de contante verkoopkoers en het tijdstip van CME.',
     'Kies naast de valuta voor Nederlands, English of Sranan Tongo bij de belangrijkste schermen.',
     'Beheerders kunnen moduleaanvragen goedkeuren of afwijzen. Je krijgt meldingen over nieuwe aanvragen en updates.',
   ],

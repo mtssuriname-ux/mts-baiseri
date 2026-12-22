@@ -303,7 +303,7 @@ span.listing-category-badge {
   font-variant-numeric: tabular-nums; font-size: .76rem; line-height: 1.4;
 }
 .exchange-rate-strip a { color: inherit; font-weight: 700; }
-.exchange-rate-strip span { white-space: nowrap; }
+.exchange-rate-strip span, .exchange-rate-strip time { white-space: nowrap; }
 @media (max-width: 450px) {
   .top .brand { padding-inline: 8px; gap: 4px; }
   .top .brand > button:first-child { font-size: clamp(1.1rem, 6vw, 1.48rem); gap: 5px; }
