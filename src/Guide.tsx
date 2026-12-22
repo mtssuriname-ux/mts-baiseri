@@ -46,7 +46,7 @@ const targets: Record<string, string[]> = {
   'module-notices': ['', '.module-notices-read', '.module-notices-admin'],
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-module-detail .text-button'],
   'profile-management': ['.owner-profile-management > button', '.owner-menu-group summary', '.owner-menu-dashboard .open-admin', '.owner-account-group summary'],
-  'public-profile': ['', '.profile-storefront-tabs .market-tabs', '.storefront-search input', '.storefront-filter-tabs button', '.profile-cover-action button', '.profile-storefront-message', '.profile-photo-trigger', '.storefront-register button'],
+  'public-profile': ['', '.profile-storefront-tabs .market-tabs', '.storefront-search input', '.storefront-filter-tabs button', '.profile-cover-action button', '.profile-storefront-message', '.profile-photo-trigger', '.storefront-register button', '.visitor-counts'],
   'storefront-categories': ['', '.storefront-category-sheet form input', '.storefront-category-row button', '.storefront-category-select'],
   'profile-appearance': ['.profile-file-button', 'textarea', 'form .primary'],
   'profile-crop': ['.profile-crop-window', 'input[type=range]', '.profile-crop-dialog > .primary'],

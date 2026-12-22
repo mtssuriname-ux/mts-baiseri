@@ -4,7 +4,7 @@ import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
 import { isRegistrationAdmin, markRegistrationsRead, registrationPage } from './admin-registrations.js';
-import { siteTraffic } from './site-traffic.js';
+import { siteTraffic, storeTraffic } from './site-traffic.js';
 import { cleanPhotos } from './accounts.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -87,19 +87,21 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     if (!uuid.test(id)) return fail('Account niet gevonden.', 404);
     const [account] = await sql`
       SELECT u.id, u.name, u.email, u."emailVerified" AS verified, coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
-        u."createdAt" AS registered, a.user_id IS NOT NULL AS admin, coalesce(c.extra,0) AS extra, s.capacity
+        u."createdAt" AS registered, a.user_id IS NOT NULL AS admin, coalesce(c.extra,0) AS extra, s.capacity,
+        EXISTS (SELECT 1 FROM public.market_business_profiles b WHERE b.user_id=u.id) AS business
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
       LEFT JOIN public.seller_capacity c ON c.owner_id=u.id::text
       CROSS JOIN LATERAL public.seller_slots(u.id::text) s WHERE u.id=${id}::uuid
     `;
     if (!account) return fail('Account niet gevonden.', 404);
-    const [metrics, listings] = await Promise.all([
+    const [metrics, listings, traffic] = await Promise.all([
       listingSummary(sql,id),
       sql`SELECT id,title,description,status,price,currency,price_mode,district,view_count,is_example FROM public.listings
            WHERE owner_id=${id} AND status<>'removed'
            ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ${page*20}`,
+      storeTraffic(sql, id),
     ]);
-    return respond({ account, metrics, listings: listings.slice(0,20), more: listings.length > 20 });
+    return respond({ account, metrics, traffic, listings: listings.slice(0,20), more: listings.length > 20 });
   }
 
   const filter = url.searchParams.get('filter') ?? 'all';

@@ -16,17 +16,21 @@ function getVisitor() {
   }
 }
 
-export function useSiteTraffic(screen: string | null) {
+export function allowsTrafficMeasurement() {
+  return navigator.doNotTrack !== '1' && !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl;
+}
+
+export function useSiteTraffic(screen: string | null, shop?: string) {
   const recorded = useRef<string>(undefined);
   useEffect(() => {
-    if (!screen) return;
+    if (!screen) { recorded.current = undefined; return; }
     function record() {
       if (!screen || recorded.current === screen || document.hidden || !navigator.onLine ||
-          navigator.doNotTrack === '1' || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
+          !allowsTrafficMeasurement()) return;
       recorded.current = screen;
       const visitor = getVisitor();
       if (!visitor) return;
-      void fetch(endpoint('site-view'), { ...post({ visitor }), credentials: 'omit', keepalive: true }).catch(() => {});
+      void fetch(endpoint('site-view'), { ...post({ visitor, shop }), credentials: 'omit', keepalive: true }).catch(() => {});
     }
     record();
     document.addEventListener('visibilitychange', record);
@@ -35,5 +39,5 @@ export function useSiteTraffic(screen: string | null) {
       document.removeEventListener('visibilitychange', record);
       window.removeEventListener('online', record);
     };
-  }, [screen]);
+  }, [screen, shop]);
 }

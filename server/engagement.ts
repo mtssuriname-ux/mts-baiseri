@@ -7,6 +7,8 @@ const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
 export async function recordListingView(request: Request, sql: NeonQueryFunction<false, false>) {
+  if (request.headers.get('dnt') === '1' || request.headers.get('sec-gpc') === '1' ||
+      /bot|crawler|spider|preview/i.test(request.headers.get('user-agent') ?? '')) return json({});
   const { id, browser } = await request.json().catch(() => ({})) ?? {};
   if (typeof id !== 'string' || !uuid.test(id) || typeof browser !== 'string' || !uuid.test(browser)) {
     return json({ message: 'Ongeldige advertentie.' }, 400);

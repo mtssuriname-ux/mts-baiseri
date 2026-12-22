@@ -1,6 +1,7 @@
+import { ListingViewedCount, ViewedCount } from './VisitorCounts';
 import { ModuleNotices } from './ModuleNotices';
 import { LanguageSelector, LocaleProvider, useT } from './Locale';
-import { useSiteTraffic } from './siteTraffic';
+import { allowsTrafficMeasurement, useSiteTraffic } from './siteTraffic';
 import { AccountWelcome, rememberAccountWelcome, shouldOfferAccountWelcome } from './AccountWelcome';
 import { HomeExplainer } from './HomeExplainer';
 import { CurrencySelector, DisplayPrice, ExchangeRateStrip, PricingProvider, useDealsLabel } from './Pricing';
@@ -25,7 +26,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -338,9 +339,11 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
   const [seller, setSeller] = useState<SellerSummary>();
   const [sellerRefresh, setSellerRefresh] = useState(0);
   const [views, setViews] = useState(listing.view_count);
+  const publicListing = !mine && status === 'active' && !listing.test && !listing.demo;
+  useSiteTraffic(!android && publicListing ? 'listing:' + id : null);
 
   useEffect(() => {
-    if (status !== 'active' || listing.test || listing.demo) return;
+    if (mine || status !== 'active' || listing.test || listing.demo || !allowsTrafficMeasurement()) return;
     const controller = new AbortController();
     try {
       const storageKey = 'baiseri-viewer';
@@ -351,7 +354,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
         .catch(() => {});
     } catch { /* Viewing a listing works with browser storage disabled. */ }
     return () => controller.abort();
-  }, [id, status, listing.test, listing.demo]);
+  }, [id, status, listing.test, listing.demo, mine]);
 
   useEffect(() => {
     if (status !== 'active' || listing.test) return;
@@ -414,9 +417,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
       <div className="listing-price-row">
         <p className="listing-price"><DisplayPrice item={listing} details /></p>
         {listing.negotiable && !listing.demo && <span className="price-negotiable">Bespreekbaar</span>}
-        {!listing.demo && !listing.test && views !== undefined && <span className="listing-views">
-          <Eye aria-hidden /> {views.toLocaleString('nl-SR')} {views === 1 ? 'weergave' : 'weergaven'}
-        </span>}
+        {!listing.demo && !listing.test && views !== undefined && <ViewedCount count={views} />}
       </div>
     </div>
     {status === 'active' && !listing.test && !listing.demo && <ShareListing id={id} title={title} />}
@@ -890,7 +891,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
         <button className="listing" ref={returnCard.current === item.id ? selectedCard : undefined} onClick={() => openListing(item)}>
           <img src={listingPhoto(item)} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span>{mine && !item.demo && item.view_count !== undefined && <small>{item.view_count} {item.view_count === 1 ? 'weergave' : 'weergaven'}</small>}</span>
+          <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{item.demo && <small className="fixture-label">Voorbeeld</small>}<span>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}{mine && ` · ${listingStatusLabels[item.status]}`}</span><ListingViewedCount item={item} /></span>
         </button>
       </li>)}</ul>}
     <div className="discovery-more" ref={loadMore}>
@@ -1120,10 +1121,8 @@ function App() {
 
   const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
   const showAccountWelcome = welcomeVisit && !welcomeDismissed && loaded && guestConfirmed && !offline && !user && onHome;
-  useSiteTraffic(android || page === 'admin-users' || page === 'moderation' ? null :
-    publicUsername ? 'public-profile:' + publicUsername :
-      sharedId ? 'shared-listing:' + sharedId :
-        homeListing ? 'home-listing:' + homeListing.id : page);
+  useSiteTraffic(android || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
+    publicUsername ? 'public-profile:' + publicUsername : page);
   const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
   const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
@@ -1155,7 +1154,7 @@ function App() {
       <div className="top-actions">
       <CurrencySelector />
       <LanguageSelector />
-      <ReleaseNotes allowAutoOpen={loaded && onHome && (!welcomeVisit || !!user)} />
+      <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
         aria-current={active === 'profile' ? 'page' : undefined}
         aria-label={user ? t('Profiel') + (activityCount ? ', ' + activityCount : '') : t('Inloggen')}>
@@ -1187,6 +1186,7 @@ function App() {
         </>}
         <div hidden={!!profileListing || !!profileSignIn}>
           <PublicMarketplaceProfile key={publicUsername} username={publicUsername} ownUsername={profile?.username}
+            recordPublicShop={!android && loaded && (!user || !!profile) && !profileListing && !profileSignIn}
             userId={user?.id} signIn={() => { setProfileScroll(window.scrollY); setProfileSignIn('login'); window.scrollTo(0, 0); }}
             registerSeller={() => { setProfileScroll(window.scrollY); setProfileSignIn('register'); window.scrollTo(0, 0); }}
             openListing={item => { setProfileScroll(window.scrollY); setProfileListing(item); window.scrollTo(0, 0); }} />

@@ -1,3 +1,4 @@
+import { ListingViewedCount } from './VisitorCounts';
 import { useT } from './Locale';
 import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
@@ -104,7 +105,7 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
     </div>
     <div className="feed-post-body">
       <button type="button" ref={cardRef} className="feed-open" aria-label={`Bekijk ${item.title}`} onClick={() => open(item)}>
-        <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{grid && <small>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}</small>}{(item.demo || item.test) && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
+        <span><strong>{item.title}</strong><ListingCategoryBadge item={item} /><b><DisplayPrice item={item} /></b>{grid && <small>{item.seller_name || 'Verkoper'} · {item.district} · {item.condition}</small>}<ListingViewedCount item={item} />{(item.demo || item.test) && <small className="fixture-label">{item.demo ? 'Voorbeeld' : 'Testadvertentie'}</small>}</span>
         <ArrowUpRight aria-hidden />
       </button>
       {!grid && !item.test && !item.demo && (!userId || state && !state.own) && <div className="feed-post-actions">

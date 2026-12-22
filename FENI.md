@@ -7,7 +7,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Kies Ik wil verkopen om een product of dienst aan te bieden.
 3. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
-5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
+5. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk staan ook accounts en actieve advertenties.
 6. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR, met het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
 7. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
 8. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
@@ -28,9 +28,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Als een actie mislukt, lees dan ook de melding bij het formulier of in het gesprek voordat je het opnieuw probeert.
 
 ## Wat is nieuw in SukuFeni? <!-- app-release -->
-1. Tik bovenaan op het belletje om de nieuwste wijzigingen terug te lezen. Bij een nieuwe versie verschijnt de uitleg automatisch op Home.
-2. Kies Begrepen als je klaar bent. Staat er Nu vernieuwen? Dan kun je de nieuwste webversie meteen openen.
-3. Kies Later of tik op het kruisje om verder te gaan. Via het belletje kun je het overzicht altijd weer openen.
+1. Tik bovenaan op het belletje om de nieuwste wijzigingen terug te lezen. Als tijdens het gebruik een nieuwe webversie verschijnt, opent deze melding ook op Zoeken, Berichten of een ander scherm. Heb je een ander venster open, dan wacht SukuFeni tot dat gesloten is.
+2. Kies Nu vernieuwen om de nieuwe webversie te openen. Als je offline bent, maak je eerst verbinding. Bij de Android-app staat welke versie je gebruikt.
+3. Kies Later of tik op het kruisje om verder te gaan op hetzelfde scherm. Via het belletje kun je het overzicht en Nu vernieuwen opnieuw openen.
 
 ## Foto scannen · Vraagprijs en verkoopkansen <!-- photo-scan -->
 1. Open Zoeken en tik onder de zoekbalk op Foto scannen. Tik op Maak een foto of Kies een foto van iets dat je mag aanbieden. De herkenning gebeurt op je apparaat.
@@ -192,14 +192,14 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Zoek op naam of e-mailadres. Kies bij Accountstatus bijvoorbeeld Geblokkeerd. Geen resultaat? Kies Alle gebruikers en wis de zoektekst.
 4. Kies bij Sorteren op bijvoorbeeld Nieuwste eerst of Naam A–Z.
 5. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
-6. Kies op de website bij Websitebezoek de laatste 7 of 30 dagen. Je ziet een schatting van Unieke browsers en het aantal Paginaweergaven.
+6. Kies op de website bij Websitebezoek de laatste 7 of 30 dagen. Je ziet Bezoekers (geschat) en Pagina’s bekeken. De bezoekersschatting is gebaseerd op unieke browsers.
 7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
 8. Bij Nieuwe registraties zie je wie zich heeft aangemeld en het totaal aantal accounts op dat moment. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
 9. Feni meldt nieuwe registraties op de website. Met ingeschakelde webpush kun je ook een melding ontvangen als de site dicht is.
 10. Open Moduleaanvragen. Kies Markeer als bekeken als je de aanvraag al hebt gezien maar nog wilt beslissen. Kies Goedkeuren om toegang voor die module toe te kennen of Afwijzen om de aanvraag af te sluiten. Feni meldt nieuwe aanvragen en de verkoper krijgt een modulemelding bij je besluit.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
-1. Bekijk de status, advertenties en weergaven van deze gebruiker.
+1. Bekijk de status van de gebruiker, hoe vaak advertenties zijn bekeken en het bezoek aan diens openbare profiel of winkel.
 2. Vul bij Extra advertentieplaatsen het gewenste totale aantal extra plaatsen in en kies Plaatsen opslaan.
 3. Kies Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
 4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
@@ -268,7 +268,6 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Kies Meld gebruiker bij een advertentie of via Veiligheid en melden in een gesprek. Kies de reden.
 2. Beschrijf wat er is gebeurd zonder privégegevens. Alleen de beheerder ziet je melding.
 3. Tik op Melding versturen. Om contact te stoppen kies je apart Blokkeer gebruiker in het gesprek.
-
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Open Profiel om je openbare profiel te zien. Op een advertentie kun je ook op de naam van de aanbieder tikken.
 2. Bij Producten en Diensten zie je hoeveel actieve advertenties er zijn, ook als je filtert. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Je kunt altijd wisselen, ook bij 0. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
@@ -278,6 +277,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 6. Kies Stuur bericht om in SukuFeni over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
 7. Tik op een profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
 8. Kies Registreer gratis onder het aanbod om een eigen SukuFeni-account aan te maken. Na het inloggen opent je eigen Profiel.
+9. Onder de profielgegevens zie je hoe vaak de winkel of het openbare profiel in 30 dagen is bekeken en hoeveel bezoekers er naar schatting waren. Dit staat ook op je eigen profiel. Bij elke advertentie staat het eigen aantal Keer bekeken.
 
 ## Dienstcategorieën op je profiel <!-- storefront-categories -->
 1. Log in, open je eigen Profiel en kies Diensten. Tik op Categorieën beheren.

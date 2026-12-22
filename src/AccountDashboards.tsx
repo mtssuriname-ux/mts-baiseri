@@ -1,3 +1,4 @@
+import { ViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { sellerModules, type SellerModule } from './sellerModules';
 import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate } from './Pricing';
@@ -12,7 +13,7 @@ type Item = ListingAmount & { id: string; title: string; status: ListingStatus; 
 type Account = { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
 type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
-type AccountDetail = { account: Account & { registered: string; extra: number; capacity: number }; metrics: Metrics;
+type AccountDetail = { account: Account & { registered: string; extra: number; capacity: number; business: boolean }; metrics: Metrics; traffic?: TrafficTotals | null;
   listings: (Item & { description: string; district: string; is_example: boolean })[]; more: boolean };
 
 const number = new Intl.NumberFormat('nl-SR');
@@ -41,11 +42,11 @@ export function ProfileOverview({ openListings, openItem, openAdmin, compact = f
       <button type="button" className="text-button" onClick={openListings}>Alles bekijken <ChevronRight size={17} aria-hidden /></button>
     </div>}
     {summary ? <>
-      <Figures rows={[[ 'Actief',summary.metrics.active ],[ 'Verkocht',summary.metrics.sold ],[ 'Weergaven',summary.metrics.views ]]} />
+      <Figures rows={[[ 'Actief',summary.metrics.active ],[ 'Verkocht',summary.metrics.sold ],[ 'Advertenties bekeken',summary.metrics.views ]]} />
       {summary.listings.length ? <ul className="account-rows">
         {summary.listings.map(item => <li key={item.id}><button type="button" onClick={() => openItem(item.id)}>
           <img src={endpoint('photo',{id:item.id})} alt="" loading="lazy" />
-          <span><strong>{item.title}</strong><small>{listingStatusLabels[item.status]} · <DisplayPrice item={item} /></small></span>
+          <span><strong>{item.title}</strong><small>{listingStatusLabels[item.status]} · <DisplayPrice item={item} /></small><ViewedCount count={item.view_count} /></span>
           <ChevronRight size={18} aria-hidden />
         </button></li>)}
       </ul> : <p>Je hebt nog geen eigen advertenties.</p>}
@@ -84,12 +85,12 @@ function SiteVisitors() {
       <p role="alert">{error}</p>
       <button type="button" className="secondary" onClick={() => { setError(''); setRetry(value => value + 1); }}>Opnieuw proberen</button>
     </> : traffic ? <>
-      <Figures rows={[[ 'Unieke browsers', traffic.visitors ], [ 'Paginaweergaven', traffic.views ]]} />
-      <p className="field-hint">Unieke browsers zijn een schatting. De meting is gestart bij deze update.</p>
+      <Figures rows={[[ 'Bezoekers (geschat)', traffic.visitors ], [ 'Pagina’s bekeken', traffic.views ]]} />
+      <p className="field-hint">We schatten het aantal bezoekers op basis van unieke browsers. Eén bezoeker kan meerdere pagina’s bekijken.</p>
       {traffic.daily.length ? <details className="admin-traffic-days">
         <summary>Bekijk per dag</summary>
         <table>
-          <thead><tr><th scope="col">Datum</th><th scope="col">Browsers</th><th scope="col">Weergaven</th></tr></thead>
+          <thead><tr><th scope="col">Datum</th><th scope="col">Bezoekers (geschat)</th><th scope="col">Pagina’s bekeken</th></tr></thead>
           <tbody>{traffic.daily.map(day => <tr key={day.day}>
             <th scope="row">{trafficDate.format(new Date(day.day + 'T00:00:00Z'))}</th>
             <td>{number.format(day.visitors)}</td><td>{number.format(day.views)}</td>
@@ -265,7 +266,8 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
     {detail && account && metrics ? <>
       <h1>{account.name}</h1>
       <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.admin && ' · Beheerder'}</p>
-      <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Weergaven',metrics.views ]]} />
+      <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
+      {detail.traffic && <VisitorCounts scope={account.business ? "Winkel" : "Openbaar profiel"} traffic={detail.traffic} />}
       <section className="dashboard-panel">
         <h2>Account beheren</h2>
         <form key={account.id+':'+account.extra} onSubmit={(event:FormEvent<HTMLFormElement>) => {
@@ -293,7 +295,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
       {detail.listings.length ? <ul className="account-rows admin-listings">
         {detail.listings.map(item => <li key={item.id}><details>
           <summary><strong>{item.title}</strong><small>{item.is_example ? 'Voorbeeld' : listingStatusLabels[item.status]} · <DisplayPrice item={item} /></small></summary>
-          <p>{item.district} · {number.format(item.view_count)} weergaven</p>
+          <p>{item.district} · {item.is_example ? 'Voorbeeld' : <ViewedCount count={item.view_count} />}</p>
           {item.description && <p>{item.description}</p>}
         </details></li>)}
       </ul> : <p>Dit account heeft geen advertenties.</p>}
@@ -303,7 +305,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
     <h1>Beheerdashboard</h1>
     {notice}
     {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
-      [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertentieweergaven',list.stats.views ]]} />}
+      [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertenties bekeken',list.stats.views ]]} />}
     {!android && list && <AdminRegistrations unreadCount={unreadRegistrations} />}
     {!android && <SiteVisitors />}
     {list && <details className="admin-seller-modules" open={showModules} onToggle={event => setShowModules(event.currentTarget.open)}>

@@ -8,9 +8,8 @@ import { call } from './client';
 
 const seenKey = 'baiseri:seen-release';
 
-export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
+export function ReleaseNotes({ showInstalledNotes, offline }: { showInstalledNotes: boolean; offline: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   const heading = useId();
   const summary = useId();
   const [release, setRelease] = useState(appRelease);
@@ -19,6 +18,8 @@ export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
     try { return localStorage.getItem(seenKey) ?? ''; } catch { return ''; }
   });
   const unread = isNewerVersion(release.version, acknowledged);
+  const updateAvailable = isNewerVersion(release.version, appRelease.version);
+  const shouldAnnounce = unread && (updateAvailable || showInstalledNotes);
   const newer = isNewerVersion(displayed.version, appRelease.version);
   const native = Capacitor.isNativePlatform();
 
@@ -43,10 +44,12 @@ export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
     }
 
     void check();
-    const timer = window.setInterval(check, 60_000);
+    const timer = window.setInterval(check, 30_000);
     window.addEventListener('focus', check, options);
     window.addEventListener('online', check, options);
+    window.addEventListener('pageshow', check, options);
     document.addEventListener('visibilitychange', check, options);
+    navigator.serviceWorker?.addEventListener('controllerchange', check, options);
     window.addEventListener('storage', event => {
       if (event.key === seenKey && event.newValue) setAcknowledged(event.newValue);
     }, options);
@@ -57,12 +60,12 @@ export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!allowAutoOpen || !unread) return;
+    if (!shouldAnnounce) return;
     let timer: number;
     function schedule() {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (document.hidden || document.querySelector('dialog[open]')) return;
+        if (document.hidden || document.querySelector('dialog[open], [role=dialog][aria-modal=true]')) return;
         setDisplayed(release);
         dialog.current?.showModal();
       }, 650);
@@ -75,32 +78,34 @@ export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
       document.removeEventListener('visibilitychange', schedule);
       document.removeEventListener('close', schedule, true);
     };
-  }, [allowAutoOpen, release, unread]);
+  }, [release, shouldAnnounce]);
 
   function acknowledge() {
     if (isNewerVersion(displayed.version, acknowledged)) {
       setAcknowledged(displayed.version);
       try { localStorage.setItem(seenKey, displayed.version); } catch { /* Storage is optional. */ }
     }
-    trigger.current?.focus({ preventScroll: true });
   }
 
   return <>
-    <button type="button" className="top-version" ref={trigger}
-      aria-label={`Wat is nieuw in SukuFeni${unread ? ' · nieuwe versie' : ''}`} aria-haspopup="dialog"
+    <button type="button" className="top-version"
+      aria-label={`Wat is nieuw in SukuFeni${unread || updateAvailable ? ' · nieuwe versie' : ''}`} aria-haspopup="dialog"
       onClick={() => { setDisplayed(release); dialog.current?.showModal(); }}>
       <BellRing size={19} aria-hidden />
-      {unread && <span className="top-version-dot" aria-hidden="true" />}
+      {(unread || updateAvailable) && <span className="top-version-dot" aria-hidden="true" />}
     </button>
     {createPortal(<dialog className="release-notes" ref={dialog} aria-labelledby={heading}
-      aria-describedby={summary} data-guide="app-release" onClose={acknowledge}>
+      aria-describedby={summary} data-guide="app-release" onClose={event => { if (event.target === event.currentTarget) acknowledge(); }}>
       <header>
         <Sparkles size={23} aria-hidden />
         <p id={summary}>Versie {displayed.version}</p>
         <button className="release-close" type="button" aria-label="Sluit Wat is nieuw" onClick={() => dialog.current?.close()}><X size={21} aria-hidden /></button>
       </header>
       <h2 id={heading}>Wat is nieuw in SukuFeni?</h2>
-      {newer && <p>{native ? 'Deze Android-installatie gebruikt versie ' : 'Je gebruikt nu versie '}{appRelease.version}.</p>}
+      {newer && <p>Versie {displayed.version} is beschikbaar. Je gebruikt nu versie {appRelease.version}.
+        {native && ' Werk je Android-app bij zodra de nieuwe APK beschikbaar is.'}
+      </p>}
+      {newer && !native && offline && <p role="status">Maak verbinding met internet om te vernieuwen.</p>}
       <ul>{displayed.changes.map(change => <li key={change}>{change}</li>)}</ul>
       <footer>
         <Guide screen="app-release" />
@@ -108,7 +113,7 @@ export function ReleaseNotes({ allowAutoOpen }: { allowAutoOpen: boolean }) {
           <button className={newer && !native ? 'secondary' : 'primary'} type="button" onClick={() => dialog.current?.close()}>
             {newer && !native ? 'Later' : 'Begrepen'}
           </button>
-          {newer && !native && <button type="button" className="primary"
+          {newer && !native && <button type="button" className="primary" disabled={offline}
             onClick={() => { acknowledge(); window.location.reload(); }}>Nu vernieuwen</button>}
         </div>
       </footer>

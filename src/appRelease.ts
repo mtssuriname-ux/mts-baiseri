@@ -7,9 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Je kunt prijzen invoeren en bekijken in SRD, USD en EUR. De koersbalk toont de contante verkoopkoers en het tijdstip van CME.',
-    'Kies naast de valuta voor Nederlands, English of Sranan Tongo bij de belangrijkste schermen.',
-    'Beheerders kunnen moduleaanvragen goedkeuren of afwijzen. Je krijgt meldingen over nieuwe aanvragen en updates.',
+    'Bij een nieuwe versie verschijnt de updatemelding ook terwijl je SukuFeni gebruikt. Kies Nu vernieuwen of Later.',
+    'Bij advertenties staat hoe vaak ze zijn bekeken. Op de website en bij openbare winkels en profielen zie je ook hoeveel unieke browsers er langskwamen.',
   ],
 };
 

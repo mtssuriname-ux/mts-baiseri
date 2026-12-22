@@ -7,7 +7,7 @@ import { serviceArtwork } from '../src/serviceArtwork.js';
 import { profileAppearance, profilePhoto } from '../server/profile-appearance.js';
 import { businessDirectory, publicProfile } from '../server/business-profiles.js';
 import { photoMarket } from '../server/photo-market.js';
-import { recordSiteView } from '../server/site-traffic.js';
+import { recentSiteTraffic, recordSiteView } from '../server/site-traffic.js';
 import { adminDashboard, profileDashboard } from '../server/admin-dashboard.js';
 import { appRelease } from '../src/appRelease.js';
 import { reports } from '../server/reports.js';
@@ -315,12 +315,12 @@ export default {
       if (action === 'public-profile') return await publicProfile(request, url, sql);
       if (action === 'profile-photo') return await profilePhoto(request, url, sql);
       if (action === 'marketplace-stats') {
-        const [counts] = await sql`
+        const [[counts], traffic] = await Promise.all([sql`
           SELECT
             (SELECT count(*)::int FROM neon_auth."user") AS "registeredUsers",
             (SELECT count(*)::int FROM public.listings WHERE status = 'active' AND NOT is_example) AS "availableListings"
-        `;
-        return Response.json(counts, {
+        `, recentSiteTraffic(sql)]);
+        return Response.json({ ...counts, traffic }, {
           headers: {
             'cache-control': 'public, max-age=0, must-revalidate',
             'vercel-cdn-cache-control': 'public, s-maxage=60, stale-while-revalidate=120',

@@ -1,3 +1,4 @@
+import { storeTraffic } from './site-traffic.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { conditions, districts } from '../src/catalog.js';
 import { businessWhatsAppNumber, profileHandle, storefrontCategoryId, type BusinessInfo } from '../src/marketplace.js';
@@ -128,7 +129,7 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
     AND (${q} = '' OR public.market_search_matches(CASE WHEN l.category='Diensten'
       THEN concat_ws(' ', l.title, l.description)
       ELSE concat_ws(' ', l.title, l.category, l.subcategory, l.description) END, ${q}, true))`;
-  const [rows, [count], serviceCategories] = await Promise.all([
+  const [rows, [count], serviceCategories, shopTraffic] = await Promise.all([
     sql`
       ${listingWithSeller(sql, services)}
       WHERE ${filters} AND (${after}::uuid IS NULL OR l.id < ${after}::uuid)
@@ -145,12 +146,13 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
       )
       ORDER BY lower(c.name), c.id
     ` : [],
+    storeTraffic(sql, row.owner_id),
   ]);
   return json({
     username: row.username, district: row.district, business: row.business, contact_listing: row.contact_listing,
     appearance: { bio: row.bio, avatar: row.avatar, cover: row.cover, revision: row.revision },
     items: rows.slice(0, limit), next: rows.length > limit ? rows[limit - 1].id : null,
-    total: count.total, counts: { products: count.products, services: count.services }, serviceCategories,
+    total: count.total, counts: { products: count.products, services: count.services }, serviceCategories, shopTraffic,
     sellerIntakeLimited: process.env.BAISERI_SELLER_INTAKE_LIMITED === 'true',
   });
 }

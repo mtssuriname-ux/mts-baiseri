@@ -132,4 +132,12 @@ export const translations: Record<string, readonly [english: string, sranan: str
   'Even wachten…': ['Please wait…', 'Wakti pikin…'],
   'Wijzigingen opslaan': ['Save changes', 'Kibri den kenki'],
   'Log in om te plaatsen': ['Sign in to publish', 'Go na ini fu poti a advertensi'],
+  'keer bekeken': ['times viewed', 'pasi di den luku en'],
+  'bezoeker': ['visitor', 'sma di ben kon'],
+  'bezoekers': ['visitors', 'sma di ben kon'],
+  'geschat': ['estimated', 'skati'],
+  'Afgelopen 30 dagen': ['Last 30 days', 'Den laste 30 dei'],
+  'Website': ['Website', 'Website'],
+  'Winkel': ['Shop', 'Wenkri'],
+  'Unieke browsers zijn een schatting van het aantal bezoekers.': ['Unique browsers estimate how many visitors there were.', 'Den browser e sori abra omeni sma ben kon.'],
 };
