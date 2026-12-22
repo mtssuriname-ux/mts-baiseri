@@ -1,4 +1,4 @@
-import { sellerModuleRequests } from '../server/seller-modules.js';
+import { moduleNotifications, sellerModuleRequests } from '../server/seller-modules.js';
 import { exchangeRateResponse } from '../server/exchange-rate.js';
 import { isCurrency } from '../src/currency.js';
 import { storefrontCategories } from '../server/storefront-categories.js';
@@ -93,7 +93,7 @@ async function saveListing(request: Request, editing: boolean) {
   if (editing && (existing?.owner_id !== user.id || existing.status === 'removed')) {
     return fail('Advertentie niet gevonden.', 404);
   }
-  if (editing && !hasCurrency && existing?.currency === 'USD') return fail('Vernieuw SukuFeni om deze USD-advertentie te bewerken.', 409);
+  if (editing && !hasCurrency && existing && existing.currency !== 'SRD') return fail('Vernieuw SukuFeni om de valuta van deze advertentie te behouden.', 409);
   if (!editing && existing) {
     return existing.owner_id === user.id && existing.status !== 'removed' ? json({ id }) : fail('Advertentie niet gevonden.', 404);
   }
@@ -285,6 +285,7 @@ export default {
         return response;
       }
       if (action === 'profile') return await profile(request, database());
+      if (action === 'module-notices') return await moduleNotifications(request, database());
       if (action === 'seller-modules') return await sellerModuleRequests(request, database());
       if (action === 'storefront-categories') return await storefrontCategories(request, database());
       if (action === 'profile-appearance') return await profileAppearance(request, database());

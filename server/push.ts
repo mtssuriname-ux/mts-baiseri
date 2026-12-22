@@ -1,3 +1,4 @@
+import { moduleEventLabels, sellerModules, type ModuleEvent, type SellerModule } from '../src/sellerModules.js';
 import { recoverRegistrations } from './admin-registrations.js';
 import { wakeAndroid } from './firebase.js';
 import { labels } from './alerts.js';
@@ -28,12 +29,12 @@ function config() {
   return publicKey && privateKey ? { publicKey, privateKey, subject: 'https://mts-baiseri.vercel.app' } : null;
 }
 
-function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, registrationBody?: string) {
+function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' }) {
   const details = config();
   if (!details) throw Error('Push configuration missing');
-  const body = registrationBody ?? labels[kind] ?? labels.message;
+  const body = extra?.body ?? labels[kind] ?? labels.message;
   return webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify({
-    body, tag, thread, target: registrationBody ? 'registrations' : thread ? 'chats' : kind === 'opportunity' ? 'opportunities' : 'notifications',
+    body, tag, thread, target: extra?.target ?? (thread ? 'chats' : kind === 'opportunity' ? 'opportunities' : 'notifications'),
   }), { vapidDetails: details, TTL: 3600, timeout: 4500 });
 }
 
@@ -51,9 +52,26 @@ export function notifyRegistration(sql: Sql, userId: string, total: number) {
     await Promise.allSettled(devices.filter(device => validEndpoint(device.endpoint)).map(device => {
       const body = device.username ? `Nieuw account: @${device.username}. Totaal: ${count} accounts.`
         : `Nieuw account. Totaal: ${count} accounts.`;
-      return send(device.endpoint, device.p256dh, device.auth_key, 'registration', 'registration:' + userId, undefined, body);
+      return send(device.endpoint, device.p256dh, device.auth_key, 'registration', 'registration:' + userId, undefined, { body, target: 'registrations' });
     }));
   })().catch(() => console.error('Admin registration web push unavailable')));
+}
+
+export function notifyModuleEvent(sql: Sql, eventId: string, sellerId: string, module: SellerModule, kind: ModuleEvent) {
+  if (!config()) return;
+  waitUntil((async () => {
+    const devices = await sql`
+      SELECT d.endpoint, d.p256dh, d.auth_key
+      FROM public.push_devices d JOIN neon_auth."user" u ON u.id::text=d.owner_id
+      WHERE NOT coalesce(u.banned,false) AND d.endpoint LIKE 'https://%'
+        AND (CASE WHEN ${kind}='requested' THEN u."emailVerified" AND
+          EXISTS (SELECT 1 FROM public.market_admins a WHERE a.user_id=u.id)
+          ELSE u.id=${sellerId}::uuid END)
+    `;
+    const body = moduleEventLabels[kind] + ' · ' + sellerModules[module].label;
+    await Promise.allSettled(devices.filter(device => validEndpoint(device.endpoint)).map(device =>
+      send(device.endpoint, device.p256dh, device.auth_key, kind, 'module:' + eventId, undefined, { body, target: 'module-notices' })));
+  })().catch(() => console.error('Module web push unavailable')));
 }
 
 async function drain(sql: Sql) {

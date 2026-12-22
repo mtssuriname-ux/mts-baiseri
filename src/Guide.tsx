@@ -21,7 +21,7 @@ const topics = source.split(/^## /m).slice(1).map(block => {
 
 // Only point to visible controls. Never trigger a transaction or submit a form.
 const targets: Record<string, string[]> = {
-  home: ['.home-action.buy', '.home-action.sell', '.opportunities', '', '', '.currency-selector', '.intro-open'],
+  home: ['.home-action.buy', '.home-action.sell', '.opportunities', '', '', '.currency-selector', '.intro-open', '.language-selector'],
   'account-welcome': ['.welcome-register', '.welcome-login', '.welcome-browse'],
   'intro-video': ['.intro-player video', '.intro-fullscreen', '.intro-close'],
   'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', '.request-confirmation button'],
@@ -43,6 +43,7 @@ const targets: Record<string, string[]> = {
   profile: ['', '.profile-pencil', '.profile-share', '.seller-profile-add', '.seller-profile-public', '.seller-profile-rows button:first-child', '.seller-profile-rows button:nth-child(2)'],
   'profile-listing-type': ['.profile-listing-choices button:first-child', '.profile-listing-choices button:nth-child(2)'],
   'seller-upgrade': ['.slot-panel progress', '.slot-request', '.seller-profile-sheet .secondary:not(.storefront-category-close)'],
+  'module-notices': ['', '.module-notices-read', '.module-notices-admin'],
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-module-detail .text-button'],
   'profile-management': ['.owner-profile-management > button', '.owner-menu-group summary', '.owner-menu-dashboard .open-admin', '.owner-account-group summary'],
   'public-profile': ['', '.profile-storefront-tabs .market-tabs', '.storefront-search input', '.storefront-filter-tabs button', '.profile-cover-action button', '.profile-storefront-message', '.profile-photo-trigger', '.storefront-register button'],
@@ -93,7 +94,7 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
   function find(index: number) {
     const selector = targets[topic]?.[index];
     if (topic !== start || !selector) return;
-    const root = trigger.current?.closest('dialog') ?? document.querySelector(selector === '.currency-selector' ? '.top' : 'main');
+    const root = trigger.current?.closest('dialog') ?? document.querySelector((selector === '.currency-selector' || selector === '.language-selector') ? '.top' : 'main');
     return Array.from(root?.querySelectorAll<HTMLElement>(selector) ?? []).find(el =>
       el.getClientRects().length && !el.closest('[hidden]') && !el.matches(':disabled'));
   }

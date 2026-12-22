@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { SellerProfileActions } from './SellerProfileActions';
 import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
@@ -20,21 +21,23 @@ type CatalogCounts = Record<CatalogKind, number>;
 export function MarketplaceTabs({ value, onChange, directory = false, counts }: {
   value: SearchType; onChange: (value: SearchType) => void; directory?: boolean; counts?: CatalogCounts;
 }) {
+  const t = useT();
   const types: SearchType[] = directory ? ['products', 'services', 'businesses'] : ['products', 'services'];
   return <div className="market-tabs" role="group" aria-label="Soort resultaat">
     {types.map(type => <button key={type} type="button" aria-pressed={value === type}
-      onClick={() => onChange(type)}>{searchLabels[type]}
+      onClick={() => onChange(type)}>{t(searchLabels[type])}
       {counts && type !== 'businesses' && <span className="catalog-count">{counts[type]}</span>}
     </button>)}
   </div>;
 }
 
 export function AccountType({ business, onChange }: { business: boolean; onChange: (value: boolean) => void }) {
+  const t = useT();
   return <div className="market-account-type">
-    <strong>Hoe gebruik je SukuFeni?</strong>
+    <strong>{t("Hoe gebruik je SukuFeni?")}</strong>
     <div className="market-tabs" role="group" aria-label="Accounttype">
-      <button type="button" aria-pressed={!business} onClick={() => onChange(false)}>Particulier</button>
-      <button type="button" aria-pressed={business} onClick={() => onChange(true)}>Ondernemer / professional</button>
+      <button type="button" aria-pressed={!business} onClick={() => onChange(false)}>{t("Particulier")}</button>
+      <button type="button" aria-pressed={business} onClick={() => onChange(true)}>{t("Ondernemer / professional")}</button>
     </div>
   </div>;
 }
@@ -42,9 +45,10 @@ export function AccountType({ business, onChange }: { business: boolean; onChang
 export function BusinessFields({ value, onChange, confirmed, onConfirm }: {
   value: BusinessInfo; onChange: (value: BusinessInfo) => void; confirmed: boolean; onConfirm: (value: boolean) => void;
 }) {
+  const t = useT();
   return <>
     <p className="market-public-notice"><Globe2 aria-hidden /> Iedereen kan deze gegevens zien op je profiel, ook zonder account.</p>
-    <label>Bedrijfsnaam<input autoComplete="organization" maxLength={80} minLength={2} required
+    <label>{t("Bedrijfsnaam")}<input autoComplete="organization" maxLength={80} minLength={2} required
       value={value.business_name} onChange={e => onChange({ ...value, business_name: e.target.value })} /></label>
     <label><span>Zakelijk contactnummer <small>optioneel</small></span><input type="tel" autoComplete="tel" maxLength={24}
       value={value.phone} onChange={e => onChange({ ...value, phone: e.target.value, whatsapp_enabled: false })} /></label>
@@ -111,10 +115,11 @@ function useMarketPage<T, R extends ResultPage<T>>(action: string, params: Recor
 }
 
 export function BusinessDirectory({ q, district }: { q: string; district: string }) {
+  const t = useT();
   const { data, message, more, loadingMore, retry } = useMarketPage<DirectoryEntry, ResultPage<DirectoryEntry>>(
     'business-directory', { q, district }, JSON.stringify([q, district]));
-  return <section aria-label="Bedrijven">
-    {message && <><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></>}
+  return <section aria-label={t("Bedrijven")}>
+    {message && <><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {!data && !message && <p role="status">Bedrijven laden…</p>}
     {data?.items.length === 0 && <p className="empty">Geen bedrijven gevonden.</p>}
     {data && <div className="market-results">{data.items.map(company => {
@@ -153,6 +158,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
   ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
 }) {
+  const t = useT();
   const [localKind, setLocalKind] = useState<CatalogKind>();
   const [catalogSearch, setCatalogSearch] = useState({ products: '', services: '' });
   const [debouncedSearch, setDebouncedSearch] = useState({ products: '', services: '' });
@@ -213,8 +219,8 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   const catalogFilters = <>
     <div className="storefront-search">
       <Search aria-hidden />
-      <input type="search" aria-label={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
-        placeholder={services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper'}
+      <input type="search" aria-label={t(services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper')}
+        placeholder={t(services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper')}
         maxLength={100} value={query} onChange={event => search(event.target.value)} />
       {query && <button type="button" aria-label="Wis zoekterm" onClick={() => search('')}><X aria-hidden /></button>}
     </div>
@@ -223,30 +229,30 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         : ['', ...conditions].map(value => ({ id: value, name: value || 'Alles' }))).map(tab =>
         <button key={tab.id} type="button" aria-pressed={tab.id === (services ? serviceCategory : condition)}
           data-category-tone={services && tab.id ? storefrontCategoryTone(tab.id) : undefined}
-          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{tab.name}</button>)}
+          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{t(tab.name)}</button>)}
     </div>
   </>;
 
   return <section className={'market-public-profile' + (managing ? ' owner-storefront' : '')} data-guide={managing ? 'profile' : 'public-profile'}>
-    {!header && message ? <><h1>Profiel</h1><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></> :
-    !header ? <p role="status">Profiel laden…</p> : <>
+    {!header && message ? <><h1>{t("Profiel")}</h1><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></> :
+    !header ? <p role="status">{t("Profiel laden…")}</p> : <>
       <ProfileCover name={name} company={!!business} expandable
         avatar={header.appearance?.avatar ? profilePhotoUrl(username, 'avatar', header.appearance.revision) : undefined}
         cover={header.appearance?.cover ? profilePhotoUrl(username, 'cover', header.appearance.revision) : undefined}
         action={<>
           {ownsProfile && editProfile && <button type="button" className="secondary profile-icon-button profile-pencil"
-            aria-label="Profiel bewerken" title="Profiel bewerken" onClick={editProfile}><Pencil aria-hidden /></button>}
-          <button type="button" className="secondary profile-share" aria-label={business ? 'Winkel delen' : 'Profiel delen'}
-            onClick={() => void share()}><Share2 aria-hidden /> Delen</button>
+            aria-label={t("Profiel bewerken")} title={t("Profiel bewerken")} onClick={editProfile}><Pencil aria-hidden /></button>}
+          <button type="button" className="secondary profile-share" aria-label={t(business ? 'Winkel delen' : 'Profiel delen')}
+            onClick={() => void share()}><Share2 aria-hidden /> {t("Delen")}</button>
         </>} />
       <div className="profile-storefront-identity">
-        {!managing && <span className="market-role">{business ? 'Bedrijf' : 'Particulier'}</span>}
+        {!managing && <span className="market-role">{t(business ? 'Bedrijf' : 'Particulier')}</span>}
         <h1>{name}</h1><small>@{header.username}{header.district && ' · ' + header.district}</small>
         {!managing && header.appearance?.bio && <p>{header.appearance.bio}</p>}
       </div>
       {header.contact_listing && ownUsername !== username && <button type="button" className="primary profile-storefront-message"
         onClick={() => { setContact(header.contact_listing); if (!userId) signIn?.(); }}>
-        <MessageCircle aria-hidden /> Stuur bericht
+        <MessageCircle aria-hidden /> {t("Stuur bericht")}
       </button>}
       {!managing && business && (business.phone || business.website || business.facebook) && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
         {business.phone && <a className="secondary profile-icon-button" href={'tel:' + business.phone.replace(/[^+\d]/g, '')}
@@ -260,7 +266,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       </div>}
       {shareStatus && <p role="status">{shareStatus}</p>}
       {managing && ownerCatalog && <SellerProfileActions business={!!business} username={username} add={ownerCatalog.add} />}
-      {showLink && <label>Profiellink<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
+      {showLink && <label>{t("Profiellink")}<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
     {managing && ownerActions}
     {header && <><div className="profile-storefront-tabs">
@@ -268,13 +274,13 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
     </div>
     {managing && services && <button type="button" className="text-button storefront-category-manage"
       onClick={() => setManagingCategories(true)}>Categorieën beheren</button>}
-    {managing ? <details className="seller-catalog-filters"><summary>Zoeken en filters</summary>{catalogFilters}</details> : catalogFilters}
+    {managing ? <details className="seller-catalog-filters"><summary>{t("Zoeken en filters")}</summary>{catalogFilters}</details> : catalogFilters}
     {data && (filtered || !header.counts) && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
       ? (data.total ?? data.items.length) === 1 ? 'dienst' : 'diensten'
       : (data.total ?? data.items.length) === 1 ? 'product' : 'producten'}</p>}
     </>}
-    {header && !data && !message && <p role="status">Advertenties laden…</p>}
-    {data?.items.length === 0 && <p className="empty">{filtered ? 'Geen resultaten. Pas je zoekterm of filter aan.' : services ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.'}</p>}
+    {header && !data && !message && <p role="status">{t("Advertenties laden…")}</p>}
+    {data?.items.length === 0 && <p className="empty">{t(filtered ? 'Geen resultaten. Pas je zoekterm of filter aan.' : services ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.')}</p>}
     {data && <div className="profile-catalog-grid">{data.items.map(item => <button className="profile-catalog-item"
       key={item.id} type="button" onClick={() => openListing(item)}>
       <img src={listingPhoto(item)} alt="" loading="lazy" />
@@ -283,14 +289,14 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       <span className="storefront-item-meta"><b><DisplayPrice item={item} /></b>
         {!services && <small>{item.condition}</small>}</span></span>
     </button>)}</div>}
-    {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>Probeer opnieuw</button></>}
+    {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {data?.next && !message && <button className="secondary market-more" onClick={more} disabled={loadingMore}>
-      {loadingMore ? 'Advertenties laden…' : 'Meer advertenties'}
+      {t(loadingMore ? 'Advertenties laden…' : 'Meer advertenties')}
     </button>}
     {data && !data.next && !userId && registerSeller && <aside className="storefront-register">
       <h2>Wil je ook zo’n webshop opzetten?</h2>
       {data.sellerIntakeLimited && <p>Beperkt aantal plekken beschikbaar.</p>}
-      <button type="button" className="primary" onClick={registerSeller}>Registreer gratis</button>
+      <button type="button" className="primary" onClick={registerSeller}>{t("Registreer gratis")}</button>
     </aside>}
     {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
       onChange={() => setCategoryRevision(value => value + 1)} />}

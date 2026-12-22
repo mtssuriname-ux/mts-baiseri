@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { ImagePlus } from 'lucide-react';
 import { ProfileAppearanceEditor } from './ProfileAppearance';
 import { say } from './Feni';
@@ -13,6 +14,7 @@ export type ProfileDetails = { name: string; username: string; district: string;
 export function ProfileSettings({ profile, email, onSave }: {
   profile: ProfileDetails; email: string; onSave: (profile: ProfileDetails) => void;
 }) {
+  const t = useT();
   const [editAppearance, setEditAppearance] = useState(false);
   const [username, setUsername] = useState(profile.username);
   const [district, setDistrict] = useState(profile.district);
@@ -50,11 +52,11 @@ export function ProfileSettings({ profile, email, onSave }: {
     onBack={() => setEditAppearance(false)} />;
 
   return <section>
-    <h1>Profiel bewerken</h1>
+    <h1>{t("Profiel bewerken")}</h1>
     {profile.username && <button type="button" className="secondary profile-appearance-link"
       onClick={() => setEditAppearance(true)}><ImagePlus aria-hidden /> Profielfoto en omslag</button>}
     <form onSubmit={save}>
-      <label>Openbare gebruikersnaam<input autoComplete="username" autoCapitalize="none" spellCheck={false}
+      <label>{t("Openbare gebruikersnaam")}<input autoComplete="username" autoCapitalize="none" spellCheck={false}
         required minLength={3} maxLength={24} pattern={'[A-Za-z][A-Za-z0-9_\\-]{1,22}[A-Za-z0-9]'} value={username}
         onChange={event => { setUsername(event.target.value); }} />
         <small className="field-hint">Dit zien anderen bij je advertenties en gesprekken.</small>

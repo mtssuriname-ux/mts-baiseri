@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useExchangeRate } from './Pricing';
 import { Pause, Play } from 'lucide-react';
 import { call } from './client';
 
@@ -8,7 +7,6 @@ type Counts = { registeredUsers: number; availableListings: number };
 const formatCount = new Intl.NumberFormat('nl-SR');
 
 export function MarketplaceStats() {
-  const rate = useExchangeRate();
   const [counts, setCounts] = useState<Counts>();
   const [paused, setPaused] = useState(false);
 
@@ -40,14 +38,11 @@ export function MarketplaceStats() {
     };
   }, []);
 
-  if (!counts && !rate) return null;
+  if (!counts) return null;
 
   const metrics = <>
-    {rate && <span><strong>Wisselkoers</strong> {rate.label}</span>}
-    {counts && <>
     <span><strong>Geregistreerde gebruikers</strong> {formatCount.format(counts.registeredUsers)}</span>
     <span><strong>Beschikbare advertenties</strong> {formatCount.format(counts.availableListings)}</span>
-    </>}
   </>;
 
   return <section className="market-stats" aria-label="SukuFeni in cijfers">

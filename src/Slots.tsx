@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 import { say } from './Feni';
@@ -30,9 +31,10 @@ export function useSellerSlots() {
 }
 
 export function SlotPanel({ slots, busy, error, request, retry, showStatus = false }: ReturnType<typeof useSellerSlots> & { showStatus?: boolean }) {
+  const t = useT();
   if (!slots) return showStatus ? error ? <>
     <p className="error" role="alert">{error}</p>
-    <button className="secondary" type="button" onClick={retry}>Probeer opnieuw</button>
+    <button className="secondary" type="button" onClick={retry}>{t("Probeer opnieuw")}</button>
   </> : <p role="status">Advertentieplaatsen laden…</p> : null;
   return <aside className="slot-panel">
     <strong>{slots.used} van {slots.capacity} actieve advertenties</strong>

@@ -1,3 +1,4 @@
+import { useT } from './Locale';
 import { CurrencyChoices } from './Pricing';
 import { isCurrency } from './currency';
 import { serviceArtwork } from './serviceArtwork';
@@ -21,6 +22,7 @@ const newServiceFields = { category: 'Diensten', price_mode: 'quote' };
 export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer, initialKind }: {
   userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
     title: listing.title, category: listing.category, subcategory: listing.subcategory,
     price: listing.price ?? '', currency: listing.currency ?? 'SRD', price_mode: listing.price_mode ?? 'fixed', negotiable: listing.negotiable ? 'on' : '', condition: listing.condition,
@@ -45,7 +47,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const stage = useRef<HTMLHeadingElement>(null);
   const { id, step, fields, photo } = draft;
   const currency = isCurrency(fields.currency) ? fields.currency : 'SRD';
-  const currencyField = <label>Valuta<select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
+  const currencyField = <label>{t("Valuta")}<select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
   const service = fields.category === 'Diensten';
   const subs = categories[fields.category] ?? [];
   const owner = userId ?? 'guest';
@@ -173,15 +175,15 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       <button className="secondary market-more" type="button" onClick={() => resume(deviceDraft)}>Open concept van dit apparaat</button>}
   </>;
   if (chooseType) return <section className="market-seller" data-guide="sell">
-    <h1>Wat wil je plaatsen?</h1>
+    <h1>{t("Wat wil je plaatsen?")}</h1>
     <div className="market-choices">
       <button type="button" onClick={() => start('product')}><Box aria-hidden />
-        <span><strong>Een product</strong><small>Bijvoorbeeld een laptop, fiets of meubel.</small></span><ChevronRight aria-hidden /></button>
+        <span><strong>{t("Een product")}</strong><small>Bijvoorbeeld een laptop, fiets of meubel.</small></span><ChevronRight aria-hidden /></button>
       <button type="button" onClick={() => start('service')}><Wrench aria-hidden />
-        <span><strong>Een dienst</strong><small>Bijvoorbeeld reparatie, les of onderhoud.</small></span><ChevronRight aria-hidden /></button>
+        <span><strong>{t("Een dienst")}</strong><small>Bijvoorbeeld reparatie, les of onderhoud.</small></span><ChevronRight aria-hidden /></button>
     </div>
     {draftButtons}
-    <button className="text-button" type="button" onClick={onBack}>Terug</button>
+    <button className="text-button" type="button" onClick={onBack}>{t("Terug")}</button>
   </section>;
 
   if (service) {
@@ -209,7 +211,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
               <small>{servicePhoto ? 'Voorbeeld van je foto' : 'Optioneel. Zonder foto tonen we een illustratie van je categorie.'}</small>
             </div>
           </div>
-          <label>Titel<input className="market-service-title" required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
+          <label>{t("Titel")}<input className="market-service-title" required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
           <label>Dienstencategorie
             <span className="market-service-category">
               <img src={illustration} alt="" />
@@ -232,36 +234,36 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
             <small className="field-hint">Bepaalt onder welke tab de dienst op je profiel verschijnt.</small>
           </label>}
           {storefrontError && <p role="alert" className="error">{storefrontError} <button type="button" className="text-button"
-            onClick={() => setStorefrontRetry(value => value + 1)}>Probeer opnieuw</button></p>}
-          <label>District<select required value={fields.district ?? ''} onChange={e => update('district', e.target.value)}>
+            onClick={() => setStorefrontRetry(value => value + 1)}>{t("Probeer opnieuw")}</button></p>}
+          <label>{t("District")}<select required value={fields.district ?? ''} onChange={e => update('district', e.target.value)}>
             <Options choices={districts} empty="Kies een district" /></select></label>
-          <label>Prijs<select value={priceMode} onChange={e => update('price_mode', e.target.value)}>
-            {Object.entries(servicePriceModes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <label>{t("Prijs")}<select value={priceMode} onChange={e => update('price_mode', e.target.value)}>
+            {Object.entries(servicePriceModes).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
           </select></label>
-          {priceMode !== 'quote' && <>{currencyField}<label>Bedrag ({currency})<input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
+          {priceMode !== 'quote' && <>{currencyField}<label>{t('Bedrag')} ({currency})<input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
             value={fields.price ?? ''} onChange={e => update('price', e.target.value)} /></label></>}
-          <label>Omschrijving<textarea required={!listing} rows={3} maxLength={1000}
+          <label>{t("Omschrijving")}<textarea required={!listing} rows={3} maxLength={1000}
             value={fields.description ?? ''} onChange={e => update('description', e.target.value)} /></label>
 
         </>}
         {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod bij Passende advertenties zien.</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' :
-          !servicePreview ? 'Voorbeeld bekijken' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
+        <button className="primary" disabled={busy}>{t(busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' :
+          !servicePreview ? 'Voorbeeld bekijken' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen')}</button>
         <div className="market-form-actions">
           <button type="button" className="text-button" disabled={busy} onClick={() => {
             if (servicePreview) setServicePreview(false);
             else if (listing || prefill || photoOffer || initialKind) onBack();
             else setChooseType(true);
-          }}>Terug</button>
-          {!listing && <button type="button" className="text-button" disabled={busy} onClick={() => void save()}>Bewaar als concept</button>}
+          }}>{t("Terug")}</button>
+          {!listing && <button type="button" className="text-button" disabled={busy} onClick={() => void save()}>{t("Bewaar als concept")}</button>}
         </div>
       </form>
     </section>;
   }
 
   return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
-    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (prefill || photoOffer || initialKind)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> Terug</button>
+    <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (prefill || photoOffer || initialKind)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> {t("Terug")}</button>
     <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
     {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod met foto bij Passende advertenties zien.</p>}
     {userId && !listing && <SellerSlots key={userId} />}
@@ -274,7 +276,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     <form onSubmit={submit}>
       <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
         {(photo && photoUrl) || listing ? <img src={(photo && photoUrl) || endpoint('photo', { id })} alt="Foto van je artikel" /> :
-          <div className="photo-empty"><ImagePlus size={54} aria-hidden /><span>Voeg een foto toe</span></div>}
+          <div className="photo-empty"><ImagePlus size={54} aria-hidden /><span>{t("Voeg een foto toe")}</span></div>}
         <div className="photo-actions">
           <label className="upload">
             <ImagePlus aria-hidden />{photo || listing ? 'Foto wijzigen' : Capacitor.isNativePlatform() ? 'Kies een foto' : 'Maak of kies een foto'}
@@ -296,14 +298,14 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       </div>
       {step >= 2 && <div className="seller-fields step-enter" data-direction={direction}>
         <label>{service ? 'Naam van je dienst' : 'Naam'}<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
-        <label>Categorie<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
+        <label>{t("Categorie")}<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
           <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Kies een categorie" />
         </select></label>
-        {subs.length > 0 && <label>Subcategorie<select required value={fields.subcategory ?? ''} onChange={event => update('subcategory', event.target.value)}>
+        {subs.length > 0 && <label>{t("Subcategorie")}<select required value={fields.subcategory ?? ''} onChange={event => update('subcategory', event.target.value)}>
           <Options choices={subs} empty="Kies een subcategorie" />
         </select></label>}
         {currencyField}
-        <label>Prijs <span className="price-input"><span>{currency}</span><input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" value={fields.price ?? ''} onChange={event => update('price', event.target.value)} /></span></label>
+        <label>{t("Prijs")} <span className="price-input"><span>{currency}</span><input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" value={fields.price ?? ''} onChange={event => update('price', event.target.value)} /></span></label>
         <label className="checkbox"><input type="checkbox" checked={fields.negotiable === 'on'} onChange={event => update('negotiable', event.target.checked ? 'on' : '')} /> Prijs is bespreekbaar</label>
       </div>}
       {step === 3 && <fieldset className="seller-extra step-enter">
@@ -325,8 +327,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
         <small className="field-hint">De koper ziet deze notitie op je advertentie, onder Productdetails.</small>
       </label>}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary" disabled={busy || (!listing && !photo)}>{busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen'}</button>
-      {!listing && <button className="text-button centered" type="button" disabled={busy} onClick={() => void save()}>Bewaar als concept</button>}
+      <button className="primary" disabled={busy || (!listing && !photo)}>{t(busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen')}</button>
+      {!listing && <button className="text-button centered" type="button" disabled={busy} onClick={() => void save()}>{t("Bewaar als concept")}</button>}
     </form>
   </section>;
 }

@@ -7,7 +7,7 @@ import { call } from './client';
 import { android } from './PhoneAlerts';
 import './seri.css';
 
-type Inbox = 'chats' | 'matches' | 'opportunities';
+type Inbox = 'chats' | 'matches' | 'opportunities' | 'module-notices';
 type AlertDestination = Inbox | 'registrations';
 type Note = { text: string; mood: FeniMood; tab?: AlertDestination };
 const alertMoods: Partial<Record<string, FeniMood>> = {
@@ -21,6 +21,8 @@ const alertMoods: Partial<Record<string, FeniMood>> = {
   decline: 'oops',
   withdraw: 'oops',
   'deal-cancel': 'oops',
+  approved: 'happy',
+  declined: 'oops',
 };
 
 function notificationDialog() {
@@ -79,15 +81,15 @@ export function Feni({ userId, onCounts, open, openRegistrations, moderator }: {
       if (busy) {pending=true;return}
       busy=true;
       try {
-        const data=await call<{owner:string;items:{tab:AlertDestination;kind:string;text:string;created_at:string;total:number}[]}>('alerts',options, android ? undefined : { adminRegistrations: '1' });
+        const data=await call<{owner:string;items:{tab:AlertDestination;kind:string;text:string;created_at:string;total:number}[]}>('alerts',options, { moduleNotices: '1', ...(!android && { adminRegistrations: '1' }) });
         if(controller.signal.aborted||data.owner!==userId)return;
         onCounts(Object.fromEntries(data.items.map(item=>[item.tab,item.total])));
         for(const item of data.items){
-          if (item.created_at > (latest[item.tab] ?? '') && !document.querySelector('dialog[open]')) {
-            const mood = Object.hasOwn(alertMoods, item.kind) ? alertMoods[item.kind] : undefined;
-            say(item.text, mood ?? 'news', item.tab);
-          }
-          if(item.created_at>(latest[item.tab]??''))latest[item.tab]=item.created_at;
+          if (item.created_at <= (latest[item.tab] ?? '')) continue;
+          if (document.querySelector('dialog[open]')) continue;
+          const mood = Object.hasOwn(alertMoods, item.kind) ? alertMoods[item.kind] : undefined;
+          say(item.text, mood ?? 'news', item.tab);
+          latest[item.tab] = item.created_at;
         }
       } catch { /* Keep previous counts during a connection interruption. */ }
       finally {
@@ -99,6 +101,7 @@ export function Feni({ userId, onCounts, open, openRegistrations, moderator }: {
     void check();
     const timer = setInterval(check, 30000);
     document.addEventListener('visibilitychange', check);
+    document.addEventListener('close', check, { capture: true, signal: controller.signal });
     return () => {
       controller.abort();
       clearInterval(timer);
@@ -120,7 +123,7 @@ export function Feni({ userId, onCounts, open, openRegistrations, moderator }: {
         dismiss();
         if (note.tab === 'registrations') openRegistrations();
         else if (note.tab) open(note.tab);
-      }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab === 'opportunities' ? 'verkoopkansen' : note.tab === 'registrations' ? 'registraties' : 'matches'}</button>}
+      }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab === 'opportunities' ? 'verkoopkansen' : note.tab === 'registrations' ? 'registraties' : note.tab === 'module-notices' ? 'modulemeldingen' : 'matches'}</button>}
       <button type="button" className="seri-close" aria-label="Sluit melding" onClick={dismiss}><X size={18} aria-hidden /></button>
     </div>
     {host && <Mascot mood={note.mood} speaking />}

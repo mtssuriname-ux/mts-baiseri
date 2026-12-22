@@ -21,7 +21,7 @@ export async function photoMarket(request: Request, url: URL, sql: NeonQueryFunc
   const [result] = await sql`
     WITH comparable AS (
       SELECT id,title,price::float8,currency,condition,district,
-        CASE WHEN currency = 'USD' THEN price * ${rate?.srdPerUsd ?? null}::numeric ELSE price END AS price_srd
+        CASE currency WHEN 'USD' THEN price * ${rate?.srdPerUsd ?? null}::numeric WHEN 'EUR' THEN price * ${rate?.srdPerEur ?? null}::numeric ELSE price END AS price_srd
       FROM public.listings l
       WHERE status='active' AND NOT is_example AND price>0
         AND (${category}='' OR l.category=${category})

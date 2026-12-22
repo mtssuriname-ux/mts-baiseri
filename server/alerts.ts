@@ -1,3 +1,4 @@
+import { latestModuleNotification } from './seller-modules.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isRegistrationAdmin, latestRegistration } from './admin-registrations.js';
 import { currentUser } from './auth.js';
@@ -59,12 +60,17 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>)
     LEFT JOIN public.search_match_notifications n ON ${preview} AND a.tab='matches' AND n.id=a.id
     LEFT JOIN public.listings matched ON matched.id=n.listing_id
     LEFT JOIN public.search_requests opportunity ON ${preview} AND a.tab='opportunities' AND opportunity.id=a.id`;
-  const wantsRegistrations = new URL(request.url).searchParams.get('adminRegistrations') === '1';
-  const registration = wantsRegistrations && await isRegistrationAdmin(sql, user.id)
-    ? await latestRegistration(sql, user.id) : null;
+  const options = new URL(request.url).searchParams;
+  const wantsRegistrations = options.get('adminRegistrations') === '1';
+  const wantsModuleNotices = options.get('moduleNotices') === '1';
+  const admin = (wantsRegistrations || wantsModuleNotices) && !!(await isRegistrationAdmin(sql, user.id));
+  const [registration, moduleNotice] = await Promise.all([
+    wantsRegistrations && admin ? latestRegistration(sql, user.id) : null,
+    wantsModuleNotices ? latestModuleNotification(sql, user.id, admin) : null,
+  ]);
   const items = rows.map(({sender_name,subject,excerpt,...row})=>({
     ...row,text:labels[row.kind],
     ...(preview ? {sender:sender_name,subject,excerpt} : {})
   }));
-  return json({owner:user.id,items:registration ? [...items, registration] : items});
+  return json({owner:user.id,items:[...items, ...[registration, moduleNotice].filter(Boolean)]});
 }

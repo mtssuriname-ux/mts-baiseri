@@ -90,7 +90,7 @@ export async function discovery(request: Request, url: URL, sql: NeonQueryFuncti
         AND (${category} = '' OR l.category = ${category})
         AND (${kind} = '' OR (l.category = 'Diensten') = (${kind} = 'services'))
         AND (${q} = '' OR public.market_search_matches(concat_ws(' ', l.title, l.category, l.subcategory), ${q}, true))
-        AND (${sort} <> 'deals' OR CASE WHEN l.currency = 'USD' THEN l.price * ${rate?.srdPerUsd ?? null}::numeric ELSE l.price END < 500)
+        AND (${sort} <> 'deals' OR CASE l.currency WHEN 'USD' THEN l.price * ${rate?.srdPerUsd ?? null}::numeric WHEN 'EUR' THEN l.price * ${rate?.srdPerEur ?? null}::numeric ELSE l.price END < 500)
         ${interest}
     )
     SELECT candidates.*, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_date

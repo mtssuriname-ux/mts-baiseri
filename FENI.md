@@ -8,8 +8,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
 4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
 5. Bovenaan zie je hoeveel accounts er zijn en hoeveel echte advertenties beschikbaar zijn. Tik op de pauzeknop om de gele statistiekbalk stil te zetten en veeg opzij om de cijfers te lezen.
-6. Kies bovenaan bij Valuta voor prijzen tussen SRD en USD. De gele balk toont de wisselkoers zodra die beschikbaar is. Een bedrag met ≈ is omgerekend. Bij de advertentie zie je ook de originele vraagprijs. Als de koers tijdelijk ontbreekt, zie je het originele bedrag.
+6. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
 7. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
+8. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
 
 ## Eerste keer openen · Maak een account <!-- account-welcome -->
 1. Open je de geïnstalleerde app voor het eerst als gast? Kies Maak een account om je gratis te registreren.
@@ -78,7 +79,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Verkopen · Naam en prijs <!-- details -->
 1. Geef je aanbod een herkenbare titel en kies een categorie.
 2. Kies bij een dienst de Dienstencategorie die past bij wat je aanbiedt. Voor het schoonmaken van een pc kies je bij Computer en digitaal voor Computerreparatie en onderhoud.
-3. Kies bij een product of een betaalde dienst bij Valuta voor SRD of USD en vul het bedrag in die valuta in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen. Kies bij een dienst je district, beschrijf wat je doet en kies Vaste prijs, Vanafprijs of Op aanvraag.
+3. Kies bij een product of een betaalde dienst bij Valuta voor SRD, USD of EUR en vul het bedrag in die valuta in. Vink Prijs is bespreekbaar aan als je wilt onderhandelen. Kies bij een dienst je district, beschrijf wat je doet en kies Vaste prijs, Vanafprijs of Op aanvraag.
 4. Kies Voorbeeld bekijken om je dienst te controleren voordat je die plaatst.
 
 ## Verkopen · Publiceer je advertentie <!-- publish -->
@@ -170,8 +171,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Modules · Voor je bedrijf <!-- seller-modules -->
 1. Open Modules op je eigen bedrijfsprofiel en kies Klanten, Voorraad & kassa of Online bestellingen.
-2. Tik op Vraag module aan om je interesse door te geven. Aanvraag in behandeling betekent dat de aanvraag is ontvangen.
-3. Kies Terug naar modules om een andere module te bekijken. Aanvraag bekeken betekent dat de beheerder je aanvraag heeft gezien. De module zelf is nog in voorbereiding.
+2. Tik op Vraag module aan. Aanvraag in behandeling betekent dat de aanvraag is ontvangen. Kies Terug naar modules om een andere module te bekijken.
+3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Bij Toegang toegekend kun je de module gebruiken zodra die beschikbaar is.
+
+## Berichten · Modulemeldingen <!-- module-notices -->
+1. Log in en kies Berichten → Modulemeldingen om nieuwe aanvragen en updates over je eigen aanvragen te zien.
+2. Kies Markeer getoonde meldingen als gelezen om de teller voor deze meldingen bij te werken.
+3. Ben je beheerder, kies Open moduleaanvragen bij een nieuwe aanvraag om die te behandelen.
 
 ## Profiel beheren <!-- profile-management -->
 1. Tik op Mijn advertenties om ook gepauzeerde en verkochte advertenties te beheren.
@@ -190,7 +196,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
 8. Bij Nieuwe registraties zie je wie zich heeft aangemeld en het totaal aantal accounts op dat moment. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
 9. Feni meldt nieuwe registraties op de website. Met ingeschakelde webpush kun je ook een melding ontvangen als de site dicht is.
-10. Open Moduleaanvragen om te zien wat verkopers hebben aangevraagd. Met Markeer als bekeken ziet de verkoper dat je de aanvraag hebt gezien.
+10. Open Moduleaanvragen. Kies Markeer als bekeken als je de aanvraag al hebt gezien maar nog wilt beslissen. Kies Goedkeuren om toegang voor die module toe te kennen of Afwijzen om de aanvraag af te sluiten. Feni meldt nieuwe aanvragen en de verkoper krijgt een modulemelding bij je besluit.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status, advertenties en weergaven van deze gebruiker.

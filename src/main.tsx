@@ -1,7 +1,9 @@
+import { ModuleNotices } from './ModuleNotices';
+import { LanguageSelector, LocaleProvider, useT } from './Locale';
 import { useSiteTraffic } from './siteTraffic';
 import { AccountWelcome, rememberAccountWelcome, shouldOfferAccountWelcome } from './AccountWelcome';
 import { HomeExplainer } from './HomeExplainer';
-import { CurrencySelector, DisplayPrice, PricingProvider, useDealsLabel } from './Pricing';
+import { CurrencySelector, DisplayPrice, ExchangeRateStrip, PricingProvider, useDealsLabel } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { AccountType, BusinessDirectory, BusinessFields, ListingRow, MarketplaceTabs, PublicMarketplaceProfile } from './MarketplaceProfiles';
 import { blankBusiness, profileHandle, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
@@ -23,7 +25,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Eye, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -54,11 +56,12 @@ const tabs = [
 type Crumb = { label: string; onClick?: () => void };
 
 function Breadcrumb({ trail }: { trail: Crumb[] }) {
+  const t = useT();
   return <nav className="breadcrumb" aria-label="Kruimelpad">
     <ol>{trail.map(({ label, onClick }, index) => <li key={index}>
       {index > 0 && <ChevronRight aria-hidden />}
-      {onClick ? <button type="button" onClick={onClick}>{label}</button> :
-        <span aria-current="page">{label}</span>}
+      {onClick ? <button type="button" onClick={onClick}>{t(label)}</button> :
+        <span aria-current="page">{t(label)}</span>}
     </li>)}</ol>
   </nav>;
 }
@@ -74,6 +77,7 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
   onLogout: () => void; openItem: (id: string) => void; counts: Record<string,number>;
   openAlerts: (tab: typeof alertTabs[number]['id']) => void; accountEntry: boolean;
 }) {
+  const t = useT();
   const [moderator, setModerator] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -83,19 +87,19 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
   }, []);
   return <section className="owner-profile-management" aria-label="Profiel beheren" data-guide="profile-management">
     <button type="button" className="owner-menu-row" onClick={() => navigate('mine')}>
-      <Tag aria-hidden /><span>Mijn advertenties</span><ChevronRight aria-hidden />
+      <Tag aria-hidden /><span>{t("Mijn advertenties")}</span><ChevronRight aria-hidden />
     </button>
     <details className="owner-menu-group">
       <summary className="owner-menu-row"><Bell aria-hidden /><span>Activiteit</span><ChevronDown aria-hidden /></summary>
       <div className="owner-menu-panel">
         {alertTabs.map(({ id, label, Icon }) => <button className="owner-menu-row" key={id} type="button" onClick={() => openAlerts(id)}>
-          <Icon aria-hidden /><span>{label}</span>
+          <Icon aria-hidden /><span>{t(label)}</span>
           {counts[id] > 0 ? <b className="profile-count" aria-label={counts[id] + ' nieuw'}>{counts[id] > 99 ? '99+' : counts[id]}</b> : <ChevronRight aria-hidden />}
         </button>)}
       </div>
     </details>
     {profileLinks.map(({ page, label, Icon }) => <button key={page} type="button" className="owner-menu-row" onClick={() => navigate(page)}>
-      <Icon aria-hidden /><span>{label}</span><ChevronRight aria-hidden />
+      <Icon aria-hidden /><span>{t(label)}</span><ChevronRight aria-hidden />
     </button>)}
     <details className="owner-menu-group">
       <summary className="owner-menu-row"><ChartNoAxesColumn aria-hidden /><span>Statistieken en beheer</span><ChevronDown aria-hidden /></summary>
@@ -114,24 +118,26 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
         <button className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Feni</button>
         <Policies />
         <CloseAccount id={id} />
-        <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> Uitloggen</button>
+        <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> {t("Uitloggen")}</button>
       </div>
     </details>
   </section>;
 }
 
 function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; children: ReactNode }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(initiallyOpen);
   return <div className="owner-profile-more">
-    <div className="owner-profile-more-heading"><h2>Mijn advertenties</h2><button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
+    <div className="owner-profile-more-heading"><h2>{t("Mijn advertenties")}</h2><button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
       aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
-      Meer <ChevronDown aria-hidden />
+      {t("Meer")} <ChevronDown aria-hidden />
     </button></div>
     <div id="owner-profile-management" hidden={!expanded}>{expanded && children}</div>
   </div>;
 }
 
 function Account({ onUser, startRegister = false }: { onUser: (user: User) => void; startRegister?: boolean }) {
+  const t = useT();
   const [recovery,setRecovery]=useState(false);
   const [register, setRegister] = useState(startRegister);
   const [busy, setBusy] = useState(false);
@@ -176,22 +182,22 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
   }
   if (recovery) return <Recovery back={()=>{setRecovery(false);setError('');setMessage('');}}/>;
   return <section className="market-account">
-    {register && registerStep === 2 && businessAccount && <p className="market-crumb">Ondernemer / professional</p>}
-    <h1 data-guide={register ? 'register' : 'login'}>{!register ? 'Inloggen' : registerStep === 1 ? 'Maak een account' :
-      businessAccount ? 'Openbare bedrijfsgegevens' : 'Account aanmaken'}</h1>
+    {register && registerStep === 2 && businessAccount && <p className="market-crumb">{t("Ondernemer / professional")}</p>}
+    <h1 data-guide={register ? 'register' : 'login'}>{t(!register ? 'Inloggen' : registerStep === 1 ? 'Maak een account' :
+      businessAccount ? 'Openbare bedrijfsgegevens' : 'Account aanmaken')}</h1>
     <form onSubmit={submit} key={register ? registerStep : 'login'}>
       {register && registerStep === 1 && <>
-        <label>Officiële naam<input name="name" autoComplete="name" required minLength={2} maxLength={60} defaultValue={account.name} />
+        <label>{t("Officiële naam")}<input name="name" autoComplete="name" required minLength={2} maxLength={60} defaultValue={account.name} />
           <small className="field-hint">Privé. Alleen voor je account.</small>
         </label>
-        <label>Openbare gebruikersnaam<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+        <label>{t("Openbare gebruikersnaam")}<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
           required minLength={3} maxLength={24} pattern={'[A-Za-z][A-Za-z0-9_\\-]{1,22}[A-Za-z0-9]'} defaultValue={account.username} />
           <small className="field-hint">Deze naam komt op je deelbare profiel. Kies een naam zonder spaties.</small>
         </label>
       </>}
       {(!register || registerStep === 1) && <>
-        <label>E-mailadres<input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={account.email} /></label>
-        <label>Wachtwoord<input name="password" type="password" required minLength={8} maxLength={128}
+        <label>{t("E-mailadres")}<input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={account.email} /></label>
+        <label>{t("Wachtwoord")}<input name="password" type="password" required minLength={8} maxLength={128}
           autoComplete={register ? 'new-password' : 'current-password'} defaultValue={account.password} /></label>
       </>}
       {register && registerStep === 1 && <AccountType business={businessAccount} onChange={setBusinessAccount} />}
@@ -201,14 +207,14 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
       </>}
       {message && <p role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{busy ? 'Even wachten…' : !register ? 'Log in' : registerStep === 1 ? 'Verder' : 'Account aanmaken'}</button>
+      <button className="primary" disabled={busy}>{t(busy ? 'Even wachten…' : !register ? 'Log in' : registerStep === 1 ? 'Verder' : 'Account aanmaken')}</button>
       {register && registerStep === 2 ? <button className="text-button centered" type="button" disabled={busy}
-        onClick={() => { setRegisterStep(1); setError(''); }}>Terug</button> :
+        onClick={() => { setRegisterStep(1); setError(''); }}>{t("Terug")}</button> :
         <button className="text-button centered" type="button" disabled={busy} onClick={toggleRegister}>
-          {register ? 'Ik heb al een account' : 'Maak een account'}
+          {t(register ? 'Ik heb al een account' : 'Maak een account')}
         </button>}
     </form>
-    {!register && <button className="text-button centered recovery-link" disabled={busy} onClick={()=>setRecovery(true)}>Wachtwoord vergeten?</button>}
+    {!register && <button className="text-button centered recovery-link" disabled={busy} onClick={()=>setRecovery(true)}>{t("Wachtwoord vergeten?")}</button>}
     <Policies/>
   </section>;
 }
@@ -216,6 +222,7 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
 function ListingActions({ listing, onEdit, onChange }: {
   listing: Listing; onEdit: () => void; onChange: (status: ListingStatus) => void;
 }) {
+  const t = useT();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -274,7 +281,7 @@ function ListingActions({ listing, onEdit, onChange }: {
       <p id="listing-delete-description"><strong>{listing.title}</strong> verdwijnt uit Mijn advertenties en uit de zoekresultaten.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="delete-dialog-actions">
-        <button type="button" className="secondary" autoFocus disabled={busy} onClick={cancelDelete}>Annuleren</button>
+        <button type="button" className="secondary" autoFocus disabled={busy} onClick={cancelDelete}>{t("Annuleren")}</button>
         <button type="button" className="delete-confirm" disabled={busy}
           onClick={() => void change('removed')}>{busy ? 'Verwijderen…' : 'Verwijderen'}</button>
       </div>
@@ -325,6 +332,7 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
   mine: boolean;
   children: (canContact: boolean) => ReactNode;
 }) {
+  const t = useT();
   const { id, title, status } = listing;
   const [state, setState] = useState<SavedState>();
   const [seller, setSeller] = useState<SellerSummary>();
@@ -421,11 +429,12 @@ function ListingMedia({ listing, userId, onSignIn, carousel, headingRef, mine, c
         onClick={() => void toggle('seller')}>{state.seller ? 'Verkoper opgeslagen' : 'Verkoper opslaan'}</button>} />}
 
     {error && <p className="error" role="alert">{error}</p>}
-    {!state && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
+    {!state && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>{t("Probeer opnieuw")}</button>}
   </>;
 }
 
 function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
+  const t = useT();
   const [kind, setKind] = useState<SavedKind>('listing');
   const [collection, setCollection] = useState<SavedCollection>();
   const [selected, setSelected] = useState<{ id: string; kind: SavedKind }>();
@@ -469,13 +478,13 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   function openSaved(id: string) { setError(''); setSelected({ id, kind }); window.scrollTo(0, 0); }
   return <section>
     <Breadcrumb trail={trail} />
-    <h1>Favorieten</h1>
+    <h1>{t("Favorieten")}</h1>
     <div className="segments" aria-label="Opgeslagen bekijken">
       <button disabled={removing} aria-pressed={kind === 'listing'} onClick={() => setKind('listing')}>Advertenties</button>
       <button disabled={removing} aria-pressed={kind === 'seller'} onClick={() => setKind('seller')}>Verkopers</button>
     </div>
     {error && <p className="error" role="alert">{error}</p>}
-    {!collection && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>Probeer opnieuw</button>}
+    {!collection && error && <button className="secondary" onClick={() => { setError(''); setAttempt(attempt + 1); }}>{t("Probeer opnieuw")}</button>}
     {!collection && !error && <p role="status">Opgeslagen items laden…</p>}
     {entries?.length === 0 && <p>Je hebt nog geen {kind === 'listing' ? 'advertenties' : 'verkopers'} opgeslagen.</p>}
     {kind === 'seller' && !!collection?.sellers.length && <ul className="listing-list">{collection.sellers.map(seller => <li key={seller.id}>
@@ -497,6 +506,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   mine?: boolean; userId?: string; onSignIn?: () => void; savedSelection?: { id: string; kind: SavedKind }; openRequests?: () => void; trail: Crumb[];
   filters?: DiscoveryFilters; preview?: Listing; previewCollection?: Listing[]; mineSelection?: string; openPhotoScan?: (filters: DiscoveryFilters) => void;
 }) {
+  const t = useT();
   const browse = !mine && !savedSelection && !preview;
   const [query, setQuery] = useState(filters.q);
   const [params, setParams] = useState(filters);
@@ -792,7 +802,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         { label: 'Categorie', value: [open.category, open.subcategory].filter(Boolean).join(' · '), Icon: Tags },
         { label: 'Betaalmethode', value: open.payment, Icon: Wallet },
       ].filter(detail => detail.value && (open.category !== 'Diensten' || detail.label !== 'Conditie')).map(({ label, value, Icon }) => <div key={label}>
-        <dt><Icon aria-hidden /> <span>{label}</span></dt>
+        <dt><Icon aria-hidden /> <span>{t(label)}</span></dt>
         <dd>{value}</dd>
       </div>)}</dl>
     </section>
@@ -819,8 +829,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         if (!event.currentTarget.contains(event.relatedTarget)) setSuggestOpen(false);
       }}>
         <div className="market-query">
-          <button type="submit" aria-label="Zoeken"><Search aria-hidden /></button>
-          <input type="search" aria-label="Wat zoek je vandaag?" value={query} maxLength={100} placeholder="Wat zoek je vandaag?"
+          <button type="submit" aria-label={t("Zoeken")}><Search aria-hidden /></button>
+          <input type="search" aria-label={t("Wat zoek je vandaag?")} value={query} maxLength={100} placeholder={t("Wat zoek je vandaag?")}
             onFocus={() => setSuggestOpen(true)} onKeyDown={event => { if (event.key === 'Escape') setSuggestOpen(false); }}
             onChange={event => { setQuery(event.target.value); setSuggestOpen(true); if (!event.target.value && params.q) search({ ...params, q: '' }); }} />
         </div>
@@ -832,7 +842,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>
       <MarketplaceTabs value={searchType} onChange={switchSearchType} directory />
       <div className="market-search-tools">
-        <label><MapPin aria-hidden /><select aria-label="District" value={params.district}
+        <label><MapPin aria-hidden /><select aria-label={t("District")} value={params.district}
           onChange={event => search({ ...params, q: query.trim(), district: event.target.value })}>
           <Options choices={districts} empty="Alle districten" />
         </select></label>
@@ -842,15 +852,15 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       {searchType !== 'businesses' && <details className="market-more-filters" open={params.sort !== 'recent' || undefined}>
         <summary><SlidersHorizontal aria-hidden /> Meer filters</summary>
         <div className="feed-filter-fields">
-          {searchType === 'products' && <label>Categorie<select value={params.category}
+          {searchType === 'products' && <label>{t("Categorie")}<select value={params.category}
             onChange={event => search({ ...params, q: query.trim(), category: event.target.value })}>
             <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Alle categorieën" />
           </select></label>}
           <label>Collectie<select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
-            <option value="recent">Nieuw binnen</option>
-            <option value="popular">Populair op SukuFeni</option>
+            <option value="recent">{t("Nieuw binnen")}</option>
+            <option value="popular">{t("Populair op SukuFeni")}</option>
             <option value="deals">{dealsLabel}</option>
-            {userId && <option value="personal">Voor jou</option>}
+            {userId && <option value="personal">{t("Voor jou")}</option>}
           </select></label>
           <label>Weergave<select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
             <option value="compact">Compacte lijst</option><option value="grid">Raster</option><option value="feed">Uitgebreide lijst</option>
@@ -859,9 +869,9 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </details>}
     </form>}
     {browse && searchType === 'businesses' ? <BusinessDirectory key={revision} q={params.q} district={params.district} /> : <>
-    {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => { search(params); setRevision(value => value + 1); }}>Probeer opnieuw</button></> :
+    {error ? <><p className="error" role="alert">{error}</p><button className="secondary" onClick={() => { search(params); setRevision(value => value + 1); }}>{t("Probeer opnieuw")}</button></> :
       items === null ? <div>
-        <p role="status">Advertenties laden…</p>
+        <p role="status">{t("Advertenties laden…")}</p>
         <div className="listing-list" aria-hidden="true">
           {[0, 1, 2].map(row => <div className="listing listing-skeleton" key={row}>
             <span className="skeleton-photo" /><span className="skeleton-lines"><i /><i /><i /></span>
@@ -872,7 +882,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         <p role="status">{mine ? 'Je hebt nog geen advertenties geplaatst.' : 'Geen advertenties gevonden.'}</p>
         {openRequests && params.q && (!savedRequest || savedRequest.district !== params.district) &&
           <RequestOffer key={JSON.stringify(params)} scope={searchType === 'services' ? { ...params, category: 'Diensten' } : params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
-        {params.district && <button className="text-button" onClick={broadenSearch}>Zoek in alle districten</button>}
+        {params.district && <button className="text-button" onClick={broadenSearch}>{t("Zoek in alle districten")}</button>}
       </div> : !mine && !savedSelection
       ? layout === 'compact' ? <div className="market-results">{items.map(item => <ListingRow key={item.id} item={item}
           open={() => openListing(item)} buttonRef={returnCard.current === item.id ? selectedCard : undefined} />)}</div>
@@ -886,7 +896,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <div className="discovery-more" ref={loadMore}>
       {pageError && <p className="error" role="alert">{pageError}</p>}
       {cursor && <button type="button" className="secondary" disabled={!!loadCursor} onClick={() => { setPageError(''); setLoadCursor(cursor); }}>
-        {loadCursor ? 'Advertenties laden…' : 'Meer advertenties'}
+        {t(loadCursor ? 'Advertenties laden…' : 'Meer advertenties')}
       </button>}
     </div></>}
   </section>;
@@ -896,6 +906,7 @@ const alertTabs = [
   { id: 'chats', label: 'Gesprekken', Icon: MessageCircle },
   { id: 'matches', label: 'Passende advertenties', Icon: Search },
   { id: 'opportunities', label: 'Verkoopkansen', Icon: Tags },
+  { id: 'module-notices', label: 'Modulemeldingen', Icon: Boxes },
 ] as const;
 
 function activePublicProfile() {
@@ -904,6 +915,7 @@ function activePublicProfile() {
 }
 
 function App() {
+  const t = useT();
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
   const [publicUsername, setPublicUsername] = useState(activePublicProfile);
@@ -933,7 +945,7 @@ function App() {
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -943,6 +955,7 @@ function App() {
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
+  const [adminModuleEntry, setAdminModuleEntry] = useState(false);
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [mineSelection,setMineSelection]=useState<string>();
   const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0), counts.registrations ?? 0);
@@ -969,7 +982,7 @@ function App() {
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
   const [alertTab, setAlertTab] = useState<typeof alertTabs[number]['id']>(
-    () => pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
+    () => pushView === 'module-notices' ? 'module-notices' : pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
   );
   const [sessionError, setSessionError] = useState('');
   const main = useRef<HTMLElement>(null);
@@ -1000,7 +1013,7 @@ function App() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || pushView === 'registrations') {
+    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || pushView === 'registrations' || pushView === 'module-notices') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
       url.searchParams.delete('thread');
@@ -1009,6 +1022,7 @@ function App() {
   }, [pushView]);
 
   function go(next: Page) {
+    setAdminModuleEntry(false);
     setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
     setProfileSellKind(undefined);
@@ -1135,20 +1149,22 @@ function App() {
       openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
   </ProfileMore>;
   return <>
-    <a className="skip" href="#inhoud">Direct naar inhoud</a>
+    <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
     <header className={compactMarketplace ? "top market-compact" : "top"}><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
       <div className="top-actions">
       <CurrencySelector />
+      <LanguageSelector />
       <ReleaseNotes allowAutoOpen={loaded && onHome && (!welcomeVisit || !!user)} />
       <button className="top-profile" type="button" onClick={() => go('profile')}
         aria-current={active === 'profile' ? 'page' : undefined}
-        aria-label={user ? `Profiel${activityCount ? `, ${activityCount} nieuw` : ''}` : 'Inloggen'}>
-        <UserRound aria-hidden /><span>{user ? 'Profiel' : 'Inloggen'}</span>
+        aria-label={user ? t('Profiel') + (activityCount ? ', ' + activityCount : '') : t('Inloggen')}>
+        <UserRound aria-hidden /><span>{t(user ? 'Profiel' : 'Inloggen')}</span>
         {user && activityCount > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{activityCount > 99 ? '99+' : activityCount}</b>}
       </button>
       </div>
     </div></header>
+    <ExchangeRateStrip />
     {!compactMarketplace && <MarketplaceStats />}
     <main onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
       {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onder Profiel → Meer → Accountinstellingen voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
@@ -1161,7 +1177,7 @@ function App() {
         {profileSignIn && <>
           <button type="button" className="text-button back" onClick={() => {
             setProfileSignIn(false); requestAnimationFrame(() => window.scrollTo(0, profileScroll));
-          }}>Terug naar profiel</button>
+          }}>{t("Terug naar profiel")}</button>
           <Account key={profileSignIn} startRegister={profileSignIn === 'register'}
             onUser={next => {
               setUser(next);
@@ -1179,12 +1195,12 @@ function App() {
       <div hidden={!!publicUsername} className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
-          <h1>Zoek je iets?</h1>
-          <p className="discovery-intro">Vraag het op SukuFeni. Verkopers kunnen reageren.</p>
+          <h1>{t("Zoek je iets?")}</h1>
+          <p className="discovery-intro">{t("Vraag het op SukuFeni. Verkopers kunnen reageren.")}</p>
           {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
-          <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>Ik zoek iets</strong><small>Vind wat je nodig hebt</small></span></button>
-          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>Ik wil verkopen</strong><small>Maak van je spullen geld</small></span></button>
-          <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>Verdien met Verkoopkansen</strong></button>
+          <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>{t("Ik zoek iets")}</strong><small>{t("Vind wat je nodig hebt")}</small></span></button>
+          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>{t("Ik wil verkopen")}</strong><small>{t("Maak van je spullen geld")}</small></span></button>
+          <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>{t("Verdien met Verkoopkansen")}</strong></button>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
@@ -1199,7 +1215,7 @@ function App() {
               onSignIn={() => { setSharedRegister(false); setAuthDialog(true); window.scrollTo(0, 0); }} />
             {loaded && !user && <section className="slot-panel">
               <p>Wil je reageren of zelf iets aanbieden?</p>
-              <button className="primary" type="button" onClick={() => { setSharedRegister(true); setAuthDialog(true); window.scrollTo(0, 0); }}>Maak een gratis account</button>
+              <button className="primary" type="button" onClick={() => { setSharedRegister(true); setAuthDialog(true); window.scrollTo(0, 0); }}>{t("Maak een gratis account")}</button>
             </section>}
           </div>
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Advertentie', onClick: () => setAuthDialog(false) }])} />
@@ -1239,10 +1255,10 @@ function App() {
           <Chat key={conversation + user.id} conversationId={conversation} onClose={() => setConversation(undefined)} />}
         {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
-          <h1>Berichten</h1>
-          <div className="alert-tabs" aria-label="Rubrieken bij Berichten">
-            {alertTabs.map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={alertTab === id}
-              onClick={() => setAlertTab(id)}><span className="inbox-tab-icon"><Icon aria-hidden />{badge(counts[id])}</span><span>{label}</span></button>)}
+          <h1>{t("Berichten")}</h1>
+          <div className={user ? "alert-tabs alert-tabs-with-modules" : "alert-tabs"} aria-label={t("Berichten")}>
+            {alertTabs.filter(tab => user || tab.id !== 'module-notices').map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={alertTab === id}
+              onClick={() => setAlertTab(id)}><span className="inbox-tab-icon"><Icon aria-hidden />{badge(counts[id])}</span><span>{t(label)}</span></button>)}
           </div>
           {alertTab === 'opportunities' && <>
             {user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
@@ -1251,6 +1267,11 @@ function App() {
           </>}
           {alertTab === 'chats' && (user ? <ChatInbox key={user.id} open={setConversation} /> :
             <button className="secondary" onClick={() => go('profile')}>Log in om je gesprekken te bekijken</button>)}
+          {alertTab === 'module-notices' && (user
+            ? <ModuleNotices key={user.id} count={counts['module-notices'] ?? 0} openAdmin={() => {
+              go('admin-users'); setAdminModuleEntry(true);
+            }} />
+            : <button className="secondary" onClick={() => go('profile')}>Log in om modulemeldingen te bekijken</button>)}
           {alertTab === 'matches' && <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
             setMatchListing({ id, kind: 'listing' });
             window.scrollTo(0, 0);
@@ -1273,7 +1294,7 @@ function App() {
         {page === 'admin-users' && loaded && !user && <Account onUser={next => setUser(next)} />}
         {page === 'admin-users' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
-          <AdminDashboard unreadRegistrations={counts.registrations ?? 0} />
+          <AdminDashboard unreadRegistrations={counts.registrations ?? 0} openModules={adminModuleEntry} />
         </>}
         {page === 'moderation' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
@@ -1281,16 +1302,16 @@ function App() {
         </>}
         {page === 'profile' && <>
           {sessionError && <p role="alert" className="error">{sessionError}</p>}
-          {!loaded ? <p role="status">Profiel laden…</p> : user ? (
+          {!loaded ? <p role="status">{t("Profiel laden…")}</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
                 userId={user.id} ownerActions={profileManagement}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
                   add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); } }}
                 editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />
-              : <><h1>Profiel</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
+              : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
-                  <button className="secondary" type="button" onClick={() => go('profile-edit')}>Profiel bewerken</button>{profileManagement}</>
+                  <button className="secondary" type="button" onClick={() => go('profile-edit')}>{t("Profiel bewerken")}</button>{profileManagement}</>
           ) : <Account startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
@@ -1298,12 +1319,12 @@ function App() {
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {user && <FeniIntro key={user.id} owner={user.id}/>}
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
-      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge(counts.chats)}</span><span>{label}</span>
+      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0))}</span><span>{t(label)}</span>
     </button>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={openAlerts} openRegistrations={() => go('admin-users')} moderator={page === 'moderation'} /></div></nav>
   </>;
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><PricingProvider><App /></PricingProvider></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><PricingProvider><App /></PricingProvider></LocaleProvider></StrictMode>);
 
 if (import.meta.env.PROD) registerWebWorker()?.catch(() => {});
