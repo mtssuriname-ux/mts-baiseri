@@ -2,6 +2,7 @@ import { installPreviewResponder } from './client';
 import { appRelease } from './appRelease';
 import type { Listing, ListingStatus } from './catalog';
 import type { ProfileDetails } from './ProfileSettings';
+import type { ProfileAppearanceData, ProfileImageKind } from './marketplace';
 import { isCurrency } from './currency';
 import type { RafflePosition } from './raffle';
 import terms from './kerstvoorwaarden-concept.txt?raw';
@@ -10,7 +11,8 @@ export function startRaffleAppPreview(mediaReady: boolean) {
   let account: { id: string; name: string; email: string } | null = null;
   let signedIn = false;
   let profile: ProfileDetails | null = null;
-  let images = { avatar:false, cover:false };
+  let appearance: ProfileAppearanceData = { avatar:false,cover:false,bio:'',revision:1 };
+  const profileImages = new Map<ProfileImageKind,string>();
   let ticketCodes: string[] = [];
   const listings = new Map<string,Listing>();
   const slotCount = () => [...listings.values()].filter(item => item.status === 'active').length;
@@ -18,9 +20,9 @@ export function startRaffleAppPreview(mediaReady: boolean) {
   function syncRaffleTickets(): RafflePosition {
     const product = [...listings.values()].some(item => item.category !== 'Diensten' && ['active','sold'].includes(item.status));
     const business = !!profile?.business;
-    const count = product ? business ? images.avatar && images.cover ? 3 : 2 : 1 : 0;
+    const count = product ? business ? appearance.avatar && appearance.cover ? 3 : 2 : 1 : 0;
     while (ticketCodes.length < count) ticketCodes.push(crypto.randomUUID());
-    return { count,business,...images,reason: !product ? 'product' : business && count === 2 ? 'images' : 'qualified',
+    return { count,business,avatar:appearance.avatar,cover:appearance.cover,reason: !product ? 'product' : business && count === 2 ? 'images' : 'qualified',
       ticketCodes:ticketCodes.slice(0,count) };
   }
   installPreviewResponder((action, options, params) => {
@@ -51,8 +53,27 @@ export function startRaffleAppPreview(mediaReady: boolean) {
       case 'public-profile':
         if (!profile || params?.username !== profile.username) throw new Error('Dit profiel is niet beschikbaar in de preview.');
         return { username:profile.username,district:profile.district,business:profile.business,
-          counts:{ products:rowList(false).length,services:rowList(true).length },
+          counts:{ products:rowList(false).length,services:rowList(true).length },appearance,
           items:rowList(params?.kind==='services'),next:null };
+      case 'profile-appearance': {
+        if (!signedIn) throw new Error('Log in met je testaccount.');
+        if (writing && options?.body instanceof FormData) {
+          const form=options.body;
+          for (const kind of ['avatar','cover'] as const) {
+            const image=form.get(kind);
+            if (image instanceof File || form.has('remove_'+kind)) {
+              const previous=profileImages.get(kind);
+              if (previous) URL.revokeObjectURL(previous);
+              if (image instanceof File) profileImages.set(kind,URL.createObjectURL(image));
+              else profileImages.delete(kind);
+            }
+          }
+          appearance={ avatar:profileImages.has('avatar'),cover:profileImages.has('cover'),
+            bio:String(form.get('bio')??''),revision:appearance.revision+1 };
+          syncRaffleTickets();
+        }
+        return appearance;
+      }
       case 'publish':
       case 'edit': {
         const form=options?.body;
@@ -73,8 +94,9 @@ export function startRaffleAppPreview(mediaReady: boolean) {
         syncRaffleTickets();
         return { id:json.id,status:json.status };
       }
+      case 'mine-listing':
       case 'listing': return listings.get(params?.id??'')??null;
-      case 'mine': return [...listings.values()].filter(row=>row.status!=='removed');
+      case 'mine-page': return { items:[...listings.values()].filter(row=>row.status!=='removed'),next:null };
       case 'app-release': return appRelease;
       case 'site-copy': return params?.access ? { allowed:false } : { copy:[],layout:[] };
       case 'alerts': return { owner:account?.id,items:[] };
@@ -90,5 +112,9 @@ export function startRaffleAppPreview(mediaReady: boolean) {
         if (writing) throw new Error('Deze handeling is niet beschikbaar in de oefenomgeving.');
         return {};
     }
+  },(action,params) => {
+    if (action==='profile-photo' && (params.kind==='avatar' || params.kind==='cover')) return profileImages.get(params.kind);
+    if (action==='photo' && listings.has(params.id)) return '/test-photos/toolbox.webp';
+    return undefined;
   });
 }

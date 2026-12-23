@@ -1,11 +1,15 @@
+type PreviewAsset = (action: string, params: Record<string,string>) => string | undefined;
+let previewAsset: PreviewAsset | undefined;
+
 export const endpoint = (action: string, params: Record<string, string> = {}) =>
-  '/api/market?' + new URLSearchParams({ action, ...params });
+  previewAsset?.(action,params) ?? ('/api/market?' + new URLSearchParams({ action, ...params }));
 
 type PreviewResponder = (action: string, options?: RequestInit, params?: Record<string, string>) => unknown | Promise<unknown>;
 let previewResponder: PreviewResponder | undefined;
 
-export function installPreviewResponder(respond: PreviewResponder) {
+export function installPreviewResponder(respond: PreviewResponder, asset: PreviewAsset) {
   previewResponder = respond;
+  previewAsset = asset;
 }
 
 export async function call<T>(action: string, options?: RequestInit, params?: Record<string, string>): Promise<T> {
