@@ -66,17 +66,24 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     if (typeof input?.id !== 'string' || !uuid.test(input.id) ||
       !['block','unblock','set-extra','delete'].includes(input.action) ||
       (input.action === 'delete' && input.confirm !== 'VERWIJDEREN') ||
+      (input.pauseListings !== undefined && (input.action !== 'block' || typeof input.pauseListings !== 'boolean')) ||
       (input.action === 'set-extra' && (!Number.isInteger(input.extra) || input.extra < 0 || input.extra > 1000000)))
       return fail('Controleer de gekozen actie en de ingevulde gegevens.', 400);
     const [result] = await sql`WITH account_change AS MATERIALIZED (
       SELECT public.market_admin_change(${user.id}::uuid,${input.id}::uuid,
         ${input.action},${input.action === 'set-extra' ? input.extra : null}::integer) AS status
-    ) SELECT status, CASE WHEN status='ok' AND ${input.action} IN ('block','unblock','delete')
+    ), paused AS (
+      UPDATE public.listings SET status='paused'
+      WHERE owner_id=${input.id} AND status='active' AND NOT is_example
+        AND ${input.pauseListings === true} AND (SELECT status FROM account_change)='ok'
+      RETURNING id
+    ) SELECT status, (SELECT count(*)::int FROM paused) AS "pausedCount",
+      CASE WHEN status='ok' AND ${input.action} IN ('block','unblock','delete')
       THEN public.market_raffle_capture(${raffleCode},${input.id}::uuid) END AS raffle_refresh FROM account_change`;
     if (result.status === 'missing') return fail('Dit account bestaat niet meer.', 404);
     if (result.status !== 'ok') return fail('Deze actie is niet toegestaan voor dit account.', 403);
     if (input.action === 'delete') waitUntil(cleanPhotos(sql).catch(() => console.error('Photo cleanup queued for retry')));
-    return respond({ ok: true });
+    return respond({ ok: true, pausedCount: result.pausedCount });
   }
 
   if (request.method !== 'GET') return fail('Ongeldige aanvraag.', 405);

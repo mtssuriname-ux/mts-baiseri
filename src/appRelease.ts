@@ -7,8 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Plaats meteen producten en diensten met 50 gedeelde basisplaatsen.',
-    'Verdien 25 extra plaatsen met e-mailbevestiging, 5 met je profielfoto of logo en 10 met je coverfoto.',
+    'Beheerders kunnen bij uitbetalingen een betalingskenmerk vastleggen en bij een blokkade actieve advertenties pauzeren.',
   ],
 };
 

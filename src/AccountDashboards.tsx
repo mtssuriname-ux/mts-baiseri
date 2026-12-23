@@ -215,6 +215,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
   const [busy,setBusy] = useState(false);
   const [confirming,setConfirming] = useState(false);
   const [confirmation,setConfirmation] = useState('');
+  const [confirmBlock,setConfirmBlock] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -236,24 +237,26 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
     setListingPage(0);
     setDetail(undefined);
     setConfirming(false);
+    setConfirmBlock(false);
     setConfirmation('');
     setStatus('');
     window.scrollTo(0,0);
   }
 
-  async function change(action: 'set-extra'|'block'|'unblock'|'delete', extra?: number) {
+  async function change(action: 'set-extra'|'block'|'unblock'|'delete', extra?: number, pauseListings?: boolean) {
     if (!selected || busy) return;
     setBusy(true);
     setError('');
     setStatus('');
     try {
-      await call('admin-dashboard',post({ id:selected,action,extra,confirm:confirmation }));
+      const result=await call<{pausedCount?:number}>('admin-dashboard',post({ id:selected,action,extra,confirm:confirmation,pauseListings }));
+      setConfirmBlock(false);
       if (action === 'delete') {
         select();
         setPage(0);
       }
       setVersion(value => value+1);
-      setStatus(({ 'set-extra':'Aantal extra plaatsen opgeslagen.', block:'Account geblokkeerd.', unblock:'Account gedeblokkeerd.', delete:'Account en bijbehorende gegevens verwijderd.' })[action]);
+      setStatus(({ 'set-extra':'Aantal extra plaatsen opgeslagen.', block:result.pausedCount ? `Account geblokkeerd. Gepauzeerde advertenties: ${result.pausedCount}.` : 'Account geblokkeerd.', unblock:'Account gedeblokkeerd.', delete:'Account en bijbehorende gegevens verwijderd.' })[action]);
     } catch (error) { setError(errorText(error)); }
     finally { setBusy(false); }
   }
@@ -280,11 +283,20 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
           <button type="submit" className="secondary save-extra" disabled={busy}>Plaatsen opslaan</button>
         </form>
         {!account.admin && <div className="admin-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={() => void change(account.blocked ? 'unblock' : 'block')}>
+          <button type="button" className="secondary" disabled={busy} onClick={() => account.blocked ? void change('unblock') : setConfirmBlock(value=>!value)}>
             {account.blocked ? 'Deblokkeren' : 'Blokkeren'}
           </button>
           <button type="button" className="text-button admin-delete" disabled={busy} onClick={() => setConfirming(value => !value)}>Account verwijderen</button>
         </div>}
+        {confirmBlock && <form className="admin-confirm" data-guide="admin-block" onSubmit={event=>{
+          event.preventDefault();
+          void change('block',undefined,new FormData(event.currentTarget).has('pause'));
+        }}>
+          <p>Actieve advertenties: {number.format(metrics.active)}. Bij deblokkeren zet de verkoper gepauzeerde advertenties zelf weer online.</p>
+          <label className="checkbox"><input type="checkbox" name="pause" /> Pauzeer ook alle actieve advertenties</label>
+          <button type="submit" className="secondary" disabled={busy}>Account blokkeren</button>
+          <button type="button" className="text-button" onClick={()=>setConfirmBlock(false)} disabled={busy}>Annuleren</button>
+        </form>}
         {confirming && <form className="admin-confirm" onSubmit={event => { event.preventDefault(); void change('delete'); }}>
           <p>Dit wist het account, de advertenties en bijbehorende gegevens. Typ VERWIJDEREN om te bevestigen.</p>
           <label>Bevestiging<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" /></label>

@@ -321,7 +321,16 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Kies Deel mijn uitnodigingslink of deel een advertentie of winkel met de gewone deelknop. De aanmelding telt voor de eigenaar van de gedeelde advertentie of winkel.
 3. Bekijk Mijn geldige aanmeldingen en de Ranglijst. Een nieuwe gebruiker moet via de uitnodiging registreren en het e-mailadres vóór sluiting bevestigen.
 
+## Account blokkeren <!-- admin-block -->
+1. Kies Blokkeren bij Account beheren. Bekijk hoeveel actieve advertenties de verkoper heeft.
+2. Vink Pauzeer ook alle actieve advertenties aan als je de advertenties wilt verbergen. Kies Account blokkeren om te bevestigen of Annuleren om terug te gaan.
+3. Kies Deblokkeren om toegang te herstellen. De verkoper kan gepauzeerde advertenties daarna zelf weer online zetten.
+
 ## Uitnodigingsactie beheren <!-- referral-admin -->
 1. Open Beheerdashboard en kies Uitnodigingsactie beheren. Controleer de Voorlopige ranglijst en de bevestigde aanmeldingen.
 2. Kies Uitsluiten, vul een Reden in en kies Uitsluiting opslaan als een aanmelding ongeldig is. Kies Herstellen om een uitsluiting vóór de definitieve uitslag terug te draaien.
-3. Controleer na sluiting de eindstand en kies Uitslag vastleggen. Na de betaling kun je de prijs met Markeer als uitbetaald afhandelen.
+3. Controleer na sluiting de eindstand en kies Uitslag vastleggen. Na de betaling leg je per winnaar het betalingskenmerk vast.
+
+## Prijs als uitbetaald markeren <!-- referral-payment -->
+1. Open Uitnodigingsactie beheren en zoek de winnaar bij de definitieve uitslag. Betaal het getoonde bedrag buiten SukuFeni.
+2. Vul bij Betalingskenmerk een bankreferentie of bonnummer in en kies Markeer als uitbetaald. Het kenmerk is zichtbaar in beheer.

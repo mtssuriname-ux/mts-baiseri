@@ -5,7 +5,7 @@ import { profileShareLink, referralPrizes } from './referrals';
 import { EmailConfirmation } from './Verification';
 import './referral-campaign.css';
 
-type Leader = { place: number; username: string; total: number; amount?: number; paid?: boolean };
+type Leader = { place: number; username: string; total: number; amount?: number; paid?: boolean; paymentReference?: string };
 type Entry = { member: string; sourceKind: 'listing'|'profile'; username: string; inviter: string; exclusion?: string; verifiedAt?: string };
 type Status = 'draft'|'scheduled'|'open'|'closed'|'finalized';
 type Campaign = {
@@ -131,11 +131,17 @@ export function ReferralAdmin() {
       {error && <p className="error" role="alert">{error}</p>}
       {data.status==='draft' ? <p>De actie is nog gesloten voor deelnemers.</p> : <>
         <h3>{data.status==='finalized'?'Winnaars':'Voorlopige ranglijst'}</h3><Standings data={data} />
-        {data.status==='finalized' ? data.leaders?.filter(winner=>winner.amount).map(winner=><p key={winner.place} className="referral-payment">
-          <span>{winner.username} · {money(winner.amount??0)}</span>
-          {winner.paid ? <strong>Uitbetaald</strong> : <button disabled={busy} className="secondary" type="button"
-            onClick={()=>void submit({op:'paid',place:winner.place})}>Markeer als uitbetaald</button>}
-        </p>) : <>
+        {data.status==='finalized' ? data.leaders?.filter(winner=>winner.amount).map(winner=><section key={winner.place} data-guide="referral-payment">
+          <p><strong>{winner.username} · {money(winner.amount??0)}</strong></p>
+          {winner.paid ? <p>Uitbetaald{winner.paymentReference && <> · Betalingskenmerk: {winner.paymentReference}</>}</p> :
+            <form className="referral-finalize" onSubmit={event=>{
+              event.preventDefault();
+              void submit({op:'paid',place:winner.place,reference:new FormData(event.currentTarget).get('reference')});
+            }}>
+              <label>Betalingskenmerk<input name="reference" required maxLength={120} placeholder="Bijv. bankreferentie of bonnummer" /></label>
+              <button disabled={busy} className="secondary" type="submit">Markeer als uitbetaald</button>
+            </form>}
+        </section>) : <>
           <h3>Aanmeldingen controleren</h3>
           {data.items?.length===0 && <p>Er zijn nog geen aanmeldingen om te controleren.</p>}
           <ul className="referral-review">{data.items?.map(entry=><li key={entry.member}>
