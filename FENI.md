@@ -188,9 +188,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Vaste websiteteksten bewerken <!-- site-copy -->
 1. Log in met het account met tekstbeheer en kies Profiel → Meer → Teksten bewerken. Kies bovenaan NED, ENG of SRT voor de taal die je wilt aanpassen.
-2. Tik op een gestippeld kader, bijvoorbeeld Nieuw binnen of Onder. Bij Onder wijzigt alleen het woord voor het bedrag. Advertentienamen, bedragen en andere gegevens uit formulieren blijven vanuit hun eigen scherm beheerd.
+2. Tik op een gestippeld kader, bijvoorbeeld de profielknop, Nieuw binnen of Onder. Kies eventueel Kies tekst in de bewerkbalk voor een veld dat je niet ziet, zoals een zoekplaceholder. Bij Onder wijzigt alleen het woord voor het bedrag. Advertentienamen, bedragen en andere gegevens uit formulieren blijven vanuit hun eigen scherm beheerd.
 3. Pas Tekst, Tekstgrootte (px) of Stijl aan. Laat de grootte leeg als je de normale grootte wilt gebruiken. Bekijk het voorbeeld en kies Opslaan en publiceren.
-4. Kies Standaardtekst herstellen om de ingebouwde tekst en stijl voor die taal terug te zetten. Tik op Stoppen om de bewerkmodus af te sluiten. Deze tekstwijzigingen sturen geen versiemelding.
+4. Kies Standaardtekst herstellen om de ingebouwde tekst en stijl voor die taal terug te zetten. Tik op Stoppen om de bewerkmodus af te sluiten en de knoppen weer zoals gebruikelijk te gebruiken. Deze tekstwijzigingen sturen geen versiemelding.
 
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.

@@ -1,3 +1,4 @@
+import { EditableCopy, useCopyMode } from './SiteCopyEditor';
 import { VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
@@ -9,6 +10,7 @@ const formatCount = new Intl.NumberFormat('nl-SR');
 
 export function MarketplaceStats() {
   const [counts, setCounts] = useState<Counts>();
+  const editing = useCopyMode();
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
@@ -42,17 +44,17 @@ export function MarketplaceStats() {
   if (!counts) return null;
 
   const metrics = <>
-    <span><strong>Geregistreerde gebruikers</strong> {formatCount.format(counts.registeredUsers)}</span>
-    <span><strong>Beschikbare advertenties</strong> {formatCount.format(counts.availableListings)}</span>
+    <span><strong><EditableCopy id="stats-users" /></strong> {formatCount.format(counts.registeredUsers)}</span>
+    <span><strong><EditableCopy id="stats-listings" /></strong> {formatCount.format(counts.availableListings)}</span>
   </>;
 
   return <section className="market-stats" aria-label="SukuFeni in cijfers">
     {counts.traffic && <VisitorCounts scope="Website" traffic={counts.traffic} />}
-    <div className="market-stats-inner" data-paused={paused}>
+    <div className="market-stats-inner" data-paused={paused || editing}>
       <div className="market-stats-window" tabIndex={0} role="group" aria-label="Marktplaatsstatistieken">
         <div className="market-stats-track">
           <div className="market-stats-group">{metrics}</div>
-          <div className="market-stats-group" aria-hidden="true">{metrics}</div>
+          {!editing && <div className="market-stats-group" aria-hidden="true">{metrics}</div>}
         </div>
       </div>
       <button type="button" aria-label={paused ? 'Statistiekbalk laten bewegen' : 'Statistiekbalk pauzeren'} onClick={() => setPaused(value => !value)}>

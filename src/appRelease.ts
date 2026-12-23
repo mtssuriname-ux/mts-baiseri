@@ -7,8 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De Sranantongo-teksten zijn aangescherpt en meer categorieën, filters en knoppen zijn vertaald.',
-    'Het MTS-beheerdersaccount kan vaste websiteteksten, lettergrootte en stijl rechtstreeks op de site aanpassen.',
+    'Het MTS-beheerdersaccount kan meer vaste teksten aanpassen, waaronder de profielknop, navigatie, introductie en zoekvelden.',
+    'De profielknop in Sranantongo toont standaard Mi profiel.',
   ],
 };
 

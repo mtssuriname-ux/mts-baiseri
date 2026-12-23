@@ -1,3 +1,4 @@
+import { EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
 import type { Listing } from './catalog';
 
@@ -14,11 +15,13 @@ export function ListingViewedCount({ item }: { item: Pick<Listing, 'test' | 'dem
   return <ViewedCount count={item.view_count} />;
 }
 
-export function VisitorCounts({ scope, traffic }: { scope: 'Website' | 'Winkel' | 'Openbaar profiel'; traffic: TrafficTotals }) {
+const scopeText = { Website: 'traffic-website', Winkel: 'traffic-shop', 'Openbaar profiel': 'traffic-public-profile' } as const;
+
+export function VisitorCounts({ scope, traffic }: { scope: keyof typeof scopeText; traffic: TrafficTotals }) {
   const t = useT();
   return <span className="visitor-counts" title={t('Unieke browsers zijn een schatting van het aantal bezoekers.')}>
-    <strong>{t(scope)} {formatCount.format(traffic.views)} {t('keer bekeken')}</strong>
-    <span>{formatCount.format(traffic.visitors)} {t(traffic.visitors === 1 ? 'bezoeker' : 'bezoekers')} ({t('geschat')})</span>
+    <strong><EditableCopy id={scopeText[scope]} /> {formatCount.format(traffic.views)} <EditableCopy id="traffic-views" /></strong>
+    <span>{formatCount.format(traffic.visitors)} <EditableCopy id={traffic.visitors === 1 ? 'traffic-visitor' : 'traffic-visitors'} /> (<EditableCopy id="traffic-estimated" />)</span>
     <small>{t('Afgelopen 30 dagen')}</small>
   </span>;
 }

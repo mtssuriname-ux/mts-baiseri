@@ -1,14 +1,19 @@
 import { Pencil, X } from 'lucide-react';
-import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentPropsWithRef, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Guide } from './Guide';
 import { useLanguage, useT } from './Locale';
 import { call, errorText, post } from './client';
-import { siteCopy, type CopyKey, type CopyLocale, type CopyOverride, type CopyStyle } from './siteCopy';
+import { isCopyKey, siteCopy, type CopyKey, type CopyLocale, type CopyOverride, type CopyStyle } from './siteCopy';
 
 type Selection = { key: CopyKey; locale: CopyLocale; fallback: string };
 const languages: Record<CopyLocale, string> = { nl: 'Nederlands', en: 'English', srn: 'Sranantongo' };
 const styles: Record<CopyStyle, string> = { default: 'Standaard', bold: 'Vet', italic: 'Cursief', 'bold-italic': 'Vet cursief', serif: 'Met schreef', monospace: 'Monospace' };
+const choiceLocation: Partial<Record<CopyKey, string>> = {
+  'nav-search': 'navigatie', 'search-title': 'kop', 'nav-messages': 'navigatie', 'messages-title': 'kop',
+  'catalog-businesses': 'tabblad', 'business-directory-title': 'kop', 'store-message': 'winkel', 'listing-contact': 'advertentie',
+};
+
 const context = createContext<{
   active: boolean; allowed: boolean; rows: CopyOverride[];
   toggle: () => void; edit: (selection: Selection) => void;
@@ -24,6 +29,8 @@ function textStyle(fontSize: number | null, style: CopyStyle): CSSProperties {
 }
 
 export function SiteCopyProvider({ userId, children }: { userId?: string; children: ReactNode }) {
+  const locale = useLanguage();
+  const t = useT();
   const [editor, setEditor] = useState<string>();
   const [enabled, setEnabled] = useState(false);
   const [selection, setSelection] = useState<Selection>();
@@ -87,6 +94,15 @@ export function SiteCopyProvider({ userId, children }: { userId?: string; childr
     {children}
     {active && <aside className="site-copy-tools" aria-label="Teksteditor">
       <span><strong>Bewerkmodus</strong>{notice && <small role="status">{notice}</small>}</span>
+      <select aria-label="Kies een vaste tekst" value="" onChange={event => {
+        const key = event.target.value;
+        if (isCopyKey(key)) setSelection({ key, locale, fallback: t(siteCopy[key].text) });
+      }}>
+        <option value="">Kies tekst</option>
+        {Object.entries(siteCopy).map(([key, entry]) => <option value={key} key={key}>
+          {t(entry.text)}{isCopyKey(key) && choiceLocation[key] ? ' · ' + choiceLocation[key] : ''}
+        </option>)}
+      </select>
       <button type="button" className="secondary" onClick={toggle}>Stoppen</button>
     </aside>}
     {active && selection && <CopyDialog key={selection.key + ':' + selection.locale} field={selection}
@@ -103,18 +119,54 @@ export function SiteCopyToggle() {
   </button>;
 }
 
-export function EditableCopy({ id }: { id: CopyKey }) {
+export function useCopyMode() {
+  return !!useContext(context)?.active;
+}
+
+function useCopy(id: CopyKey) {
   const editor = useContext(context);
   const locale = useLanguage();
   const translate = useT();
   const fallback = translate(siteCopy[id].text);
   const override = editor?.rows.find(row => row.key === id && row.locale === locale);
-  const text = override?.text ?? fallback;
+  return { editor, locale, fallback, override, text: override?.text ?? fallback };
+}
+
+export function useCopyText(id: CopyKey) {
+  return useCopy(id).text;
+}
+
+export function EditableCopy({ id, insideAction = false }: { id: CopyKey; insideAction?: boolean }) {
+  const { editor, locale, fallback, override, text } = useCopy(id);
   const style = override ? textStyle(override.fontSize, override.style) : undefined;
-  return editor?.active
-    ? <button type="button" className="editable-copy" style={style}
-        aria-label={'Bewerk tekst: ' + text} onClick={() => editor.edit({ key: id, locale, fallback })}>{text}</button>
-    : <span className={override ? 'edited-copy' : undefined} style={style}>{text}</span>;
+  if (editor?.active && !insideAction) {
+    return <button type="button" className="editable-copy" style={style}
+      aria-label={'Bewerk tekst: ' + text} onClick={() => editor.edit({ key: id, locale, fallback })}>{text}</button>;
+  }
+  return <span className={editor?.active ? 'editable-action-text' : override ? 'edited-copy' : undefined}
+    data-copy-key={editor?.active && insideAction ? id : undefined} style={style}>{text}</span>;
+}
+
+export function CopyAction({ copyId, editWhole = false, labelSuffix, className, onClick, ...props }:
+  ComponentPropsWithRef<'button'> & { copyId: CopyKey; editWhole?: boolean; labelSuffix?: string }) {
+  const { editor, locale, text } = useCopy(copyId);
+  const t = useT();
+  return <button {...props}
+    className={editor?.active && editWhole ? [className, 'editable-action'].filter(Boolean).join(' ') : className}
+    aria-label={editor?.active && editWhole ? 'Bewerk tekst: ' + text
+      : labelSuffix !== undefined ? text + labelSuffix : props['aria-label']}
+    onClick={event => {
+      if (editor?.active) {
+        const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-copy-key]') : null;
+        const key = target?.dataset.copyKey ?? (editWhole || event.detail === 0 ? copyId : null);
+        if (isCopyKey(key)) {
+          event.preventDefault();
+          editor.edit({ key, locale, fallback: t(siteCopy[key].text) });
+          return;
+        }
+      }
+      onClick?.(event);
+    }} />;
 }
 
 function CopyDialog({ field, saved, close, onSave }: {
@@ -130,7 +182,9 @@ function CopyDialog({ field, saved, close, onSave }: {
   const [style, setStyle] = useState<CopyStyle>(saved?.style ?? 'default');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const limit = siteCopy[field.key].limit;
+  const fieldCopy = siteCopy[field.key];
+  const { limit } = fieldCopy;
+  const allowStyle = !('textOnly' in fieldCopy);
 
   useEffect(() => { dialog.current?.showModal(); }, []);
 
@@ -171,13 +225,13 @@ function CopyDialog({ field, saved, close, onSave }: {
         <textarea id={textId} autoFocus required rows={limit > 90 ? 3 : 2} maxLength={limit} value={text}
           onChange={event => setText(event.target.value)} disabled={busy} />
       </div>
-      <div className="site-copy-controls">
+      {allowStyle && <div className="site-copy-controls">
         <label>Tekstgrootte (px)<input type="number" min={12} max={40} step={1}
           placeholder="Standaard" value={font} onChange={event => setFont(event.target.value)} disabled={busy} /></label>
         <label>Stijl<select value={style} onChange={event => setStyle(event.target.value as CopyStyle)} disabled={busy}>
           {Object.entries(styles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-      </div>
+      </div>}
       <div className="site-copy-preview">
         <small>Voorbeeld</small><p style={textStyle(font === '' ? null : Math.min(40, Math.max(12, Number(font))), style)}>{text}</p>
       </div>
