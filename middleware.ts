@@ -1,12 +1,16 @@
 import { next, rewrite } from '@vercel/functions';
 
-export const config = { matcher: ['/', '/promo/kerst/:path*'] };
+export const config = { matcher: ['/', '/kerstloting', '/promo/kerst/:path*'] };
 
 export default function middleware(request: Request) {
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/promo/kerst/') && process.env.VERCEL_ENV === 'production' &&
-    process.env.SUKUFENI_RAFFLE_ENABLED !== '1') {
-    return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  if (process.env.VERCEL_ENV === 'production') {
+    if (url.pathname.replace(/\/$/, '') === '/kerstloting') {
+      return Response.redirect(new URL('/', url), 308);
+    }
+    if (url.pathname.startsWith('/promo/kerst/')) {
+      return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
   }
 
   const id = url.searchParams.get('listing') ?? '';
