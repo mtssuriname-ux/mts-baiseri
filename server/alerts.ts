@@ -1,3 +1,5 @@
+import { raffleEnabled } from './raffle.js';
+import { raffleCode } from '../src/raffle.js';
 import { latestModuleNotification } from './seller-modules.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isRegistrationAdmin, latestRegistration } from './admin-registrations.js';
@@ -64,13 +66,21 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>)
   const wantsRegistrations = options.get('adminRegistrations') === '1';
   const wantsModuleNotices = options.get('moduleNotices') === '1';
   const admin = (wantsRegistrations || wantsModuleNotices) && !!(await isRegistrationAdmin(sql, user.id));
-  const [registration, moduleNotice] = await Promise.all([
+  const [registration, moduleNotice, raffleNotices] = await Promise.all([
     wantsRegistrations && admin ? latestRegistration(sql, user.id) : null,
     wantsModuleNotices ? latestModuleNotification(sql, user.id, admin) : null,
+    options.get('raffleNotices') === '1' && raffleEnabled() ? sql`
+      SELECT n.id,n.created_at, 'raffle' AS tab, 'raffle-prize' AS kind,1 AS total,
+        'Je hebt een prijs gewonnen. Bekijk je persoonlijke uitslag bij Kerstloting.' AS text
+      FROM public.market_raffle_notices n JOIN public.market_raffles c ON c.code=n.code
+      JOIN public.market_raffle_awards a ON a.code=n.code AND a.user_id=n.user_id AND a.stage NOT IN ('expired','unclaimed')
+      WHERE n.code=${raffleCode} AND n.user_id=${user.id}::uuid AND n.read_at IS NULL
+      AND c.status='published' AND public.market_raffle_is_approved(c)` : [],
+
   ]);
   const items = rows.map(({sender_name,subject,excerpt,...row})=>({
     ...row,text:labels[row.kind],
     ...(preview ? {sender:sender_name,subject,excerpt} : {})
   }));
-  return json({owner:user.id,items:[...items, ...[registration, moduleNotice].filter(Boolean)]});
+  return json({owner:user.id,items:[...items, ...[registration, moduleNotice].filter(Boolean), ...raffleNotices]});
 }

@@ -8,7 +8,7 @@ import { android } from './PhoneAlerts';
 import './seri.css';
 
 type Inbox = 'chats' | 'matches' | 'opportunities' | 'module-notices';
-type AlertDestination = Inbox | 'registrations';
+type AlertDestination = Inbox | 'registrations' | 'raffle';
 type Note = { text: string; mood: FeniMood; tab?: AlertDestination };
 const alertMoods: Partial<Record<string, FeniMood>> = {
   offer: 'happy',
@@ -16,6 +16,7 @@ const alertMoods: Partial<Record<string, FeniMood>> = {
   accept: 'happy',
   'deal-request': 'happy',
   'deal-confirm': 'win',
+  'raffle-prize': 'win',
   match: 'happy',
   opportunity: 'happy',
   decline: 'oops',
@@ -33,8 +34,8 @@ export function say(text: string, mood: FeniMood = 'happy', tab?: AlertDestinati
   events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text, mood, tab } }));
 }
 
-export function Feni({ userId, onCounts, open, openRegistrations, moderator }: {
-  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox) => void; openRegistrations: () => void; moderator: boolean;
+export function Feni({ userId, onCounts, open, openRegistrations, openRaffle, moderator }: {
+  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox) => void; openRegistrations: () => void; openRaffle: () => void; moderator: boolean;
 }) {
   const [queue, setQueue] = useState<Note[]>([]);
   const note = queue[0];
@@ -81,7 +82,7 @@ export function Feni({ userId, onCounts, open, openRegistrations, moderator }: {
       if (busy) {pending=true;return}
       busy=true;
       try {
-        const data=await call<{owner:string;items:{tab:AlertDestination;kind:string;text:string;created_at:string;total:number}[]}>('alerts',options, { moduleNotices: '1', ...(!android && { adminRegistrations: '1' }) });
+        const data=await call<{owner:string;items:{tab:AlertDestination;kind:string;text:string;created_at:string;total:number}[]}>('alerts',options, { moduleNotices: '1', raffleNotices:'1', ...(!android && { adminRegistrations: '1' }) });
         if(controller.signal.aborted||data.owner!==userId)return;
         onCounts(Object.fromEntries(data.items.map(item=>[item.tab,item.total])));
         for(const item of data.items){
@@ -122,8 +123,9 @@ export function Feni({ userId, onCounts, open, openRegistrations, moderator }: {
       {note.tab && <button type="button" className="seri-link" onClick={() => {
         dismiss();
         if (note.tab === 'registrations') openRegistrations();
+        else if (note.tab === 'raffle') openRaffle();
         else if (note.tab) open(note.tab);
-      }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab === 'opportunities' ? 'verkoopkansen' : note.tab === 'registrations' ? 'registraties' : note.tab === 'module-notices' ? 'modulemeldingen' : 'matches'}</button>}
+      }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab === 'opportunities' ? 'verkoopkansen' : note.tab === 'registrations' ? 'registraties' : note.tab === 'module-notices' ? 'modulemeldingen' : note.tab === 'raffle' ? 'je lotingsuitslag' : 'matches'}</button>}
       <button type="button" className="seri-close" aria-label="Sluit melding" onClick={dismiss}><X size={18} aria-hidden /></button>
     </div>
     {host && <Mascot mood={note.mood} speaking />}

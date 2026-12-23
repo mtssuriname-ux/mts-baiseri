@@ -1,5 +1,5 @@
 {
-  "rewrites": [{ "source": "/profiel/:username", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/profiel/:username", "destination": "/index.html" }, { "source": "/kerstloting", "destination": "/index.html" }],
   "crons": [{ "path": "/api/push-cron", "schedule": "15 8 * * *" }],
   "functions": {
     "api/share.ts": {

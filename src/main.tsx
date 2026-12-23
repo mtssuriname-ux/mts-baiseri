@@ -1,3 +1,6 @@
+import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleLive, useRaffleSummary } from './Kerstloting';
+import { rafflePath } from './raffle';
+import { lazy, Suspense } from 'react';
 import { CopyAction, CopySummary, EditableCopy, LayoutHandle, SiteCopyProvider, SiteCopyToggle, useCopyText } from './SiteCopyEditor';
 import { ListingViewedCount, ViewedCount } from './VisitorCounts';
 import { ModuleNotices } from './ModuleNotices';
@@ -48,7 +51,7 @@ import './style.css';
 import './marketplace.css';
 
 type User = { id: string; name: string; email: string };
-type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan';
+type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
 const tabs = [
   { page: 'home', copyId: 'nav-home', Icon: Home },
   { page: 'search', copyId: 'nav-search', Icon: Search },
@@ -922,8 +925,15 @@ function activePublicProfile() {
   return profileHandle.test(name) ? name : undefined;
 }
 
+const onRafflePath = () => location.pathname.replace(/\/$/,'') === rafflePath;
+const RafflePreview = lazy(() => import('./KerstlotingPreview').then(module => ({default:module.RafflePreview})));
+
 function App() {
   const t = useT();
+  const raffleStatus = useRaffleSummary();
+  const [raffleAuth,setRaffleAuth] = useState<false|'login'|'register'>(false);
+  const raffleReturn = useRef<'sell'|'profile-edit'|undefined>(undefined);
+
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
   const [publicUsername, setPublicUsername] = useState(activePublicProfile);
@@ -934,6 +944,8 @@ function App() {
   useEffect(() => {
     function readLocation() {
       const name = activePublicProfile();
+      setRaffleAuth(false);
+      setPage(previous => onRafflePath() ? 'kerstloting' : previous==='kerstloting'?'home':previous);
       setPublicUsername(name); setProfileListing(undefined); setProfileSignIn(false);
       if (!name) requestAnimationFrame(() => window.scrollTo(0, originScroll.current));
     }
@@ -953,7 +965,7 @@ function App() {
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1030,12 +1042,18 @@ function App() {
   }, [pushView]);
 
   function go(next: Page) {
+    if (next !== raffleReturn.current) raffleReturn.current=undefined;
+    setRaffleAuth(false);
+    if (!publicUsername) {
+      if (next==='kerstloting' && !onRafflePath()) history.pushState(null,'',rafflePath);
+      if (next!=='kerstloting' && onRafflePath()) history.pushState(null,'','/');
+    }
     setAdminModuleEntry(false);
     setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
     setProfileSellKind(undefined);
     if (publicUsername) {
-      history.replaceState(null, '', '/');
+      history.replaceState(null, '', next==='kerstloting'?rafflePath:'/');
       setPublicUsername(undefined); setProfileListing(undefined); setProfileSignIn(false);
     }
     setMineSelection(undefined);
@@ -1128,10 +1146,10 @@ function App() {
 
   const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
   const showAccountWelcome = welcomeVisit && !welcomeDismissed && loaded && guestConfirmed && !offline && !user && onHome;
-  useSiteTraffic(android || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
+  useSiteTraffic(android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
-  const compactMarketplace = !!publicUsername || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
-  const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
+  const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
+  const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' || page === 'kerstloting-beheer' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
   const searchTrail = [homeCrumb, { label: 'Zoeken' }];
@@ -1201,6 +1219,9 @@ function App() {
       <div hidden={!!publicUsername} className="screen-enter" data-guide={page === 'notifications' ? alertTab : page} key={page}>
         {page === 'home' && <>
           <section hidden={!!homeListing || authDialog} key={homeVisit} data-screen-refresh {...homeGesture}>
+          {!['draft','scheduled'].includes(raffleStatus) && <RaffleBanner status={raffleStatus} open={event => {
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault();go('kerstloting'); }
+          }} />}
           <h1><EditableCopy id="home-title" /></h1>
           <p className="discovery-intro"><EditableCopy id="home-intro" /></p>
           {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
@@ -1226,6 +1247,16 @@ function App() {
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: homeListing ? 'Advertentie' : 'Home' }])} />
             <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
+        {page === 'kerstloting' && <>
+          {raffleAuth ? <><button className="text-button back" onClick={()=>setRaffleAuth(false)}>Terug naar Kerstloting</button>
+            <Account key={raffleAuth} startRegister={raffleAuth==='register'} onUser={next=>{setUser(next);setRaffleAuth(false);}} /></> :
+            <RaffleLive key={user?.id??'guest'} owner={user?.id} back={()=>go('home')} signIn={register=>setRaffleAuth(register?'register':'login')}
+              sell={()=>{go('sell');raffleReturn.current='sell';setProfileSellKind('products');}}
+              edit={()=>{go('profile-edit');raffleReturn.current='profile-edit';}}
+              seen={()=>window.dispatchEvent(new Event('baiseri-refresh'))} />}
+        </>}
+        {page === 'kerstloting-beheer' && user && <><Breadcrumb trail={[homeCrumb,profileCrumb,
+          {label:'Beheerdashboard',onClick:()=>go('admin-users')},{label:'Kerstloting beheren'}]} /><RaffleAdmin /></>}
         {page === 'search' && sharedId && <>
           <div hidden={authDialog}>
             <Listings savedSelection={sharedSelection} trail={[homeCrumb, { label: 'Advertentie' }]} userId={user?.id}
@@ -1261,7 +1292,7 @@ function App() {
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(raffleReturn.current === 'sell' ? 'kerstloting' : profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
@@ -1302,7 +1333,9 @@ function App() {
         {page === 'profile-edit' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
           {profileError && <p className="error" role="alert">{profileError}</p>}
-          <ProfileSettings profile={profile ?? { name: user.name, username: '', district: '' }} email={user.email}
+          {raffleReturn.current==='profile-edit' && <button className="text-button back" onClick={()=>go('kerstloting')}>Terug naar Kerstloting</button>}
+          <ProfileSettings startAppearance={raffleReturn.current==='profile-edit'}
+            onAppearanceBack={raffleReturn.current==='profile-edit' ? ()=>go('kerstloting') : undefined} profile={profile ?? { name: user.name, username: '', district: '' }} email={user.email}
             onSave={details => { setProfile(details); setProfileError(''); }} />
         </>}
         {page === 'push' && user && <>
@@ -1312,6 +1345,7 @@ function App() {
         {page === 'admin-users' && loaded && !user && <Account onUser={next => setUser(next)} />}
         {page === 'admin-users' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
+          <RaffleAdminLink open={()=>go('kerstloting-beheer')} />
           <AdminDashboard unreadRegistrations={counts.registrations ?? 0} openModules={adminModuleEntry} />
         </>}
         {page === 'moderation' && user && <>
@@ -1337,12 +1371,15 @@ function App() {
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {user && <FeniIntro key={user.id} owner={user.id}/>}
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
-      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0))}</span><EditableCopy id={copyId} insideAction />
+      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />
     </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
-      open={openAlerts} openRegistrations={() => go('admin-users')} moderator={page === 'moderation'} /></div></nav>
+      open={openAlerts} openRegistrations={() => go('admin-users')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>
   </SiteCopyProvider>;
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><PricingProvider><App /></PricingProvider></LocaleProvider></StrictMode>);
+const raffleDemo = onRafflePath() && new URLSearchParams(location.search).get('preview') === '1';
+createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider>
+  {raffleDemo ? <Suspense fallback={<main>Preview laden…</main>}><RafflePreview /></Suspense> : <PricingProvider><App /></PricingProvider>}
+</LocaleProvider></StrictMode>);
 
-if (import.meta.env.PROD) registerWebWorker()?.catch(() => {});
+if (!raffleDemo && import.meta.env.PROD) registerWebWorker()?.catch(() => {});

@@ -309,3 +309,18 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Sleep de afbeelding om het belangrijkste deel in het kader te zetten. Kies bij een eerder bijgesneden omslag opnieuw je originele foto als je meer van de boven- en onderkant wilt tonen.
 2. Gebruik Zoom, Horizontaal en Verticaal om de uitsnede precies te kiezen.
 3. Tik op Gebruik deze foto en daarna op Profiel opslaan om het resultaat te publiceren.
+
+
+## Kerstloting · Deelname en uitslag <!-- kerstloting -->
+1. Open de Kerstloting. Kies Bekijk de actie in 46 seconden om de video af te spelen. Lees de Actievoorwaarden voor de regels van deze editie.
+2. Kies Maak een account of Log in. Je komt terug bij Mijn loten. Vraagt de actie expliciet akkoord, lees dan de voorwaarden en tik op Ik doe mee.
+3. Kies Zet 1 product te koop. Een Particulier krijgt één lot bij een geldig product. Een Ondernemer / professional met bedrijfsnaam krijgt twee loten.
+4. Kies Voeg je afbeeldingen toe als je een bedrijfslogo als profielfoto of een omslagfoto mist. Na het opslaan wordt je stand bijgewerkt. Met beide afbeeldingen kun je in totaal drie loten krijgen.
+5. Deelname sluit na 31 december. Controleer je stand en kijk op 3 januari bij Winnaars. Win je een prijs, bekijk je persoonlijke melding van Feni.
+
+## Kerstloting beheren <!-- kerstloting-beheer -->
+1. Log in met een bevoegd beheeraccount en kies Beheerdashboard → Kerstloting beheren.
+2. Kies Controleer deelnemers. Controleer twijfelgevallen volgens de voorwaarden. Geef bij een besluit een Reden op en kies Besluit opslaan.
+3. Kies na sluiting Loten vastleggen. Gebruik Exporteer definitieve lotenlijst voor een tweede controle.
+4. Kies op de geplande datum Online trekking starten. Controleer vervolgens de vastgelegde uitslag. Gebruik Winnaars bekendmaken zodra publicatie is toegestaan.
+5. Open Prijs afhandelen om contact, acceptatie, uitgifte en ontvangst vast te leggen. Gebruik Volgende reserve uitsluitend volgens de claimtermijn in de voorwaarden.

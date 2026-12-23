@@ -11,11 +11,12 @@ import { blankBusiness, type BusinessInfo } from './marketplace';
 
 export type ProfileDetails = { name: string; username: string; district: string; business?: BusinessInfo | null };
 
-export function ProfileSettings({ profile, email, onSave }: {
+export function ProfileSettings({ profile, email, onSave, startAppearance = false, onAppearanceBack }: {
+  startAppearance?: boolean; onAppearanceBack?: () => void;
   profile: ProfileDetails; email: string; onSave: (profile: ProfileDetails) => void;
 }) {
   const t = useT();
-  const [editAppearance, setEditAppearance] = useState(false);
+  const [editAppearance, setEditAppearance] = useState(startAppearance);
   const [username, setUsername] = useState(profile.username);
   const [district, setDistrict] = useState(profile.district);
   const [isBusiness, setIsBusiness] = useState(!!profile.business);
@@ -49,7 +50,7 @@ export function ProfileSettings({ profile, email, onSave }: {
 
   if (editAppearance && profile.username) return <ProfileAppearanceEditor username={profile.username}
     name={profile.business?.business_name ?? profile.username} company={!!profile.business}
-    onBack={() => setEditAppearance(false)} />;
+    onBack={onAppearanceBack ?? (() => setEditAppearance(false))} />;
 
   return <section>
     <h1>{t("Profiel bewerken")}</h1>
