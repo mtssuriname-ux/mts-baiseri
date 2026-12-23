@@ -48,7 +48,7 @@ export const categories: Record<string, readonly string[]> = {
 };
 export const districts = ['Paramaribo', 'Wanica', 'Para', 'Commewijne', 'Saramacca', 'Coronie', 'Nickerie', 'Marowijne', 'Brokopondo', 'Sipaliwini'];
 export const conditions = ['Nieuw', 'Gebruikt'];
-export const payments = ['Contant', 'Bankoverschrijving', 'Mope'];
+export const payments = ['Contant', 'Bankoverschrijving', 'Mope', 'Alle betaalmethoden'];
 
 export type ListingStatus = 'active' | 'paused' | 'sold' | 'removed';
 

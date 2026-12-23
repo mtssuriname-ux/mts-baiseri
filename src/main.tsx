@@ -1,5 +1,6 @@
 import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleLive, RaffleProfileTickets, useRaffleSummary } from './Kerstloting';
 import { rafflePath } from './raffle';
+import { RaffleWelcome, shouldOfferRafflePoster } from './RaffleWelcome';
 import { lazy, Suspense } from 'react';
 import { CopyAction, CopySummary, EditableCopy, LayoutHandle, SiteCopyProvider, SiteCopyToggle, useCopyText } from './SiteCopyEditor';
 import { ListingViewedCount, ViewedCount } from './VisitorCounts';
@@ -971,6 +972,7 @@ function App({ preview = false }: { preview?: boolean }) {
   const [guestConfirmed, setGuestConfirmed] = useState(false);
   const [welcomeVisit] = useState(() => !preview && shouldOfferAccountWelcome());
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
+  const [offerRafflePoster, setOfferRafflePoster] = useState(shouldOfferRafflePoster);
   const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
   const [adminModuleEntry, setAdminModuleEntry] = useState(false);
@@ -1142,7 +1144,9 @@ function App({ preview = false }: { preview?: boolean }) {
   }
 
   const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
-  const showAccountWelcome = welcomeVisit && !welcomeDismissed && loaded && guestConfirmed && !offline && !user && onHome;
+  const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
+  const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
+  const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
   useSiteTraffic(preview || android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
   const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
@@ -1371,6 +1375,11 @@ function App({ preview = false }: { preview?: boolean }) {
         </>}
       </div>
     </main>
+    {showRafflePoster && <RaffleWelcome preview={preview} onDone={action => {
+      setOfferRafflePoster(false);
+      setWelcomeDismissed(true);
+      if (action === 'open') go('kerstloting');
+    }} />}
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {user && !preview && <FeniIntro key={user.id} owner={user.id}/>}
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
@@ -1401,6 +1410,7 @@ if (adminDemo) {
     const { startRaffleAppPreview } = await import('./raffle-app-preview');
     startRaffleAppPreview(result.mediaReady);
     try { sessionStorage.setItem('sukufeni:raffle-preview','1'); } catch { /* Storage is optional. */ }
+    if (new URLSearchParams(location.search).get('start') === 'home') history.replaceState(null,'','/');
     renderApp(true);
   }).catch(() => root.render(<main><h1>Preview niet beschikbaar</h1><a href="https://www.sukufeni.com/">Naar SukuFeni</a></main>));
 } else {

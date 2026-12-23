@@ -55,3 +55,28 @@
 .raffle-profile-open { margin-top: 4px; }
 .raffle-preview-banner small { display: block; }
 .raffle-preview-banner a { display: inline-block; margin-top: 4px; color: var(--green); }
+
+.raffle-welcome {
+  color: var(--green); background: var(--cream);
+  box-sizing: border-box; border: 1px solid #d4bc76; border-radius: 16px;
+  inline-size: min(calc(100% - 24px),440px); max-block-size: calc(100dvh - 24px);
+  padding: 0; overflow: auto; box-shadow: 0 18px 55px #07271970;
+}
+.raffle-welcome::backdrop { background: #082719b5; }
+.raffle-welcome-header { display: flex; align-items: center; gap: 8px; padding: 4px 9px 4px 13px; }
+.raffle-welcome-header h2 { flex: 1; margin: 0; font-size: 1rem; line-height: 1.2; }
+.raffle-welcome-close {
+  display: grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; padding: 0;
+  color: var(--green); background: transparent; border: 0; border-radius: 8px;
+}
+.raffle-welcome-close svg { width: 20px; }
+.raffle-welcome-open { display: block; text-decoration: none; color: inherit; }
+.raffle-welcome-open img {
+  display: block; width: 100%; height: auto; max-height: calc(100dvh - 130px); object-fit: contain; background: #f8ecd4;
+}
+.raffle-welcome-open span {
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  padding: 9px 12px; min-height: 44px; font-weight: 700; background: var(--yellow); color: var(--deep);
+}
+.raffle-welcome-open span svg { width: 18px; }
+.raffle-welcome-open:focus-visible { outline: 2px solid var(--green); outline-offset: -4px; }

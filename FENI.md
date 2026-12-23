@@ -85,7 +85,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Verkopen · Publiceer je advertentie <!-- publish -->
 1. Kies voor een product de conditie, het district en de betaalmethode. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
 2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
-3. Tik op Plaats advertentie. Je kunt de advertentie daarna beheren via Mijn advertenties.
+3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie. Je kunt de advertentie daarna beheren via Mijn advertenties.
 
 ## Mijn advertenties <!-- mine -->
 1. Open het artikel dat je wilt beheren.
@@ -317,6 +317,10 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Zet 1 product te koop. Een Particulier krijgt één lot bij een geldig product. Een Ondernemer / professional met bedrijfsnaam krijgt twee loten.
 4. Kies Voeg je afbeeldingen toe als je een bedrijfslogo als profielfoto of een omslagfoto mist. Na het opslaan wordt je stand bijgewerkt. Met beide afbeeldingen kun je in totaal drie loten krijgen.
 5. Deelname sluit na 31 december. Controleer je stand onder Mijn kerstloten op je Profiel en kijk op 3 januari bij Winnaars. Win je een prijs, bekijk je persoonlijke melding van Feni.
+
+## Kerstlotingposter bij binnenkomst <!-- kerstloting-welkom -->
+1. Open Home terwijl je uitgelogd bent. Tijdens de deelnameperiode verschijnt de poster één keer per browser.
+2. Tik op de poster of op Bekijk de actie om de kerstloting te openen. Kies Sluit kerstloting via het kruisje om op Home verder te gaan.
 
 ## Mijn kerstloten op je profiel <!-- kerstloting-profiel -->
 1. Log in en open je eigen Profiel. Onder Mijn kerstloten zie je hoeveel loten je hebt.
