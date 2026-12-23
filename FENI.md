@@ -309,3 +309,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Sleep de afbeelding om het belangrijkste deel in het kader te zetten. Kies bij een eerder bijgesneden omslag opnieuw je originele foto als je meer van de boven- en onderkant wilt tonen.
 2. Gebruik Zoom, Horizontaal en Verticaal om de uitsnede precies te kiezen.
 3. Tik op Gebruik deze foto en daarna op Profiel opslaan om het resultaat te publiceren.
+
+## SukuFeni Uitnodigingsactie <!-- referrals -->
+1. Open je eigen Profiel en kies SukuFeni Uitnodigingsactie zodra deze beschikbaar is. Lees Hoe telt een aanmelding? voor de voorwaarden.
+2. Kies Deel mijn uitnodigingslink of deel een advertentie of winkel met de gewone deelknop. De aanmelding telt voor de eigenaar van de gedeelde advertentie of winkel.
+3. Bekijk Mijn geldige aanmeldingen en de Ranglijst. Een nieuwe gebruiker moet via de uitnodiging registreren en het e-mailadres vóór sluiting bevestigen.
+
+## Uitnodigingsactie beheren <!-- referral-admin -->
+1. Open Beheerdashboard en kies Uitnodigingsactie beheren. Controleer de Voorlopige ranglijst en de bevestigde aanmeldingen.
+2. Kies Uitsluiten, vul een Reden in en kies Uitsluiting opslaan als een aanmelding ongeldig is. Kies Herstellen om een uitsluiting vóór de definitieve uitslag terug te draaien.
+3. Controleer na sluiting de eindstand en kies Uitslag vastleggen. Na de betaling kun je de prijs met Markeer als uitbetaald afhandelen.

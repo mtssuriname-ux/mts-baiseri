@@ -1,0 +1,30 @@
+.referral-panel{margin:.75rem 0;border:1px solid #d7e3da;border-radius:14px;background:#f8fbf7;color:#14372a;overflow:hidden}
+.referral-panel summary{cursor:pointer;list-style:none}
+.referral-panel summary::-webkit-details-marker{display:none}
+.referral-panel>summary{display:flex;align-items:center;gap:.65rem;padding:.85rem;min-height:54px}
+.referral-panel>summary>span:nth-child(2){flex:1;min-width:0}
+.referral-panel[open]>summary>svg{transform:rotate(180deg)}
+.referral-icon{width:36px;height:36px;display:grid;place-items:center;background:#f8e6ac;border-radius:10px;color:#1d5039;flex:none}
+.referral-panel small{display:block;color:#425c51;font-size:.82rem}
+.referral-body{padding:.1rem .85rem .85rem}
+.referral-body p{margin:.55rem 0;line-height:1.46}
+.referral-body h3{font-size:1.04rem;margin:.85rem 0 .3rem}
+.referral-prizes,.referral-leaders,.referral-review{list-style:none;margin:0;padding:0}
+.referral-prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.referral-prizes li{padding:.45rem .2rem;border-radius:8px;background:#e8f1e8;text-align:center}
+.referral-prizes li:first-child{background:#f8e6ac}
+.referral-share{width:100%;margin:.5rem 0;display:flex;align-items:center;justify-content:center;gap:.45rem}
+.referral-mine{display:grid;gap:.18rem;margin:.65rem 0;background:#edf4ec;border-radius:8px;padding:.65rem}
+.referral-mine strong{margin-inline-start:.25rem}
+.referral-leaders li{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto;align-items:center;gap:.55rem;border-bottom:1px solid #dce8dd;padding:.5rem 0}
+.referral-leaders li>span{min-width:0;overflow-wrap:anywhere}
+.referral-leaders li>span:last-child{text-align:right}
+.referral-place{display:grid;place-items:center;aspect-ratio:1;background:#e8f1e8;border-radius:50%;font-weight:700}
+.referral-leaders li:first-child .referral-place{background:#f8e6ac}
+.referral-rules{margin-top:.7rem}
+.referral-rules summary{font-weight:600;text-decoration:underline;text-underline-offset:.15em}
+.referral-review li,.referral-payment{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.55rem 0;border-bottom:1px solid #dce8dd}
+.referral-review li>span{min-width:0;overflow-wrap:anywhere}
+.referral-review form,.referral-finalize{width:100%;display:grid;gap:.4rem}
+.referral-body input{display:block;max-width:100%;width:100%;margin:.25rem 0;padding:.5rem;border:1px solid #9bb3a3;border-radius:8px}
+.referral-pagination{display:flex;gap:.4rem;margin-top:.6rem}
