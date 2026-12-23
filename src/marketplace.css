@@ -364,3 +364,15 @@ body:has(.site-copy-tools) main { padding-bottom: 80px; }
 .site-copy-preview { padding: 6px 9px; border: 1px solid #d3ded2; border-radius: 8px; }
 .site-copy-preview p { margin: 0; line-height: 1.25; }
 .site-copy-reset { justify-self: center; }
+
+.editable-action-text, .editable-action {
+  outline: 1px dashed currentColor;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.top-profile > span {
+  max-width: min(24vw, 9rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.site-copy-tools > select { width: auto; min-width: 0; flex: 1; font-size: .8rem; min-height: 44px; }

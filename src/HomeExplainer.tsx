@@ -1,3 +1,4 @@
+import { CopyAction, EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { Maximize, Minimize, Play, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -120,18 +121,18 @@ export function HomeExplainer() {
 
   return <>
     <section className={'home-explainer' + (compact ? ' intro-compact' : '')} aria-label="Introductie van SukuFeni">
-      <button type="button" className="intro-open" ref={openButton} onClick={open} aria-haspopup="dialog">
+      <CopyAction copyId="intro-open" type="button" className="intro-open" ref={openButton} onClick={open} aria-haspopup="dialog">
         {!compact && <img src={poster} width="112" height="63" alt="" />}
-        <span className="intro-open-text"><strong><Play aria-hidden /> Bekijk introductie</strong>
-          <small>{compact ? `0:${durationSeconds}` : `Zo werkt SukuFeni · 0:${durationSeconds}`}</small></span>
-      </button>
-      {!compact && <button type="button" className="intro-later" onClick={() => { compactPrompt(); openButton.current?.focus(); }}>Later</button>}
+        <span className="intro-open-text"><strong><Play aria-hidden /> <EditableCopy id="intro-open" insideAction /></strong>
+          <small>{!compact && <><EditableCopy id="intro-caption" insideAction /> · </>}0:{durationSeconds}</small></span>
+      </CopyAction>
+      {!compact && <CopyAction copyId="intro-later" type="button" className="intro-later" onClick={() => { compactPrompt(); openButton.current?.focus(); }}><EditableCopy id="intro-later" insideAction /></CopyAction>}
     </section>
     {createPortal(<dialog ref={dialog} className="intro-dialog" data-guide="intro-video" aria-labelledby={title}
       onClose={close} onClick={event => { if (event.target === dialog.current) void requestClose(); }}>
       <div className="intro-player" ref={panel}>
         <header className="intro-player-header">
-          <h2 id={title}>Zo werkt SukuFeni</h2>
+          <h2 id={title}><EditableCopy id="intro-caption" /></h2>
           <span className="intro-time">{remaining ? `0:${String(remaining).padStart(2, '0')} resterend` : 'Afgelopen'}</span>
           <Guide screen="intro-video" />
           <button type="button" className="intro-fullscreen" onClick={toggleFullscreen}

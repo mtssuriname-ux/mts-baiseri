@@ -1,4 +1,4 @@
-import { EditableCopy } from './SiteCopyEditor';
+import { CopyAction, EditableCopy } from './SiteCopyEditor';
 import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useSiteTraffic } from './siteTraffic';
 import { useT } from './Locale';
@@ -16,7 +16,7 @@ import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
 import { businessWhatsAppNumber, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
 
-const searchLabels = { products: 'Producten', services: 'Diensten', businesses: 'Bedrijven' };
+const tabCopy = { products: 'catalog-products', services: 'catalog-services', businesses: 'catalog-businesses' } as const;
 const canonical = 'https://www.sukufeni.com';
 
 type CatalogCounts = Record<CatalogKind, number>;
@@ -24,13 +24,12 @@ type CatalogCounts = Record<CatalogKind, number>;
 export function MarketplaceTabs({ value, onChange, directory = false, counts }: {
   value: SearchType; onChange: (value: SearchType) => void; directory?: boolean; counts?: CatalogCounts;
 }) {
-  const t = useT();
   const types: SearchType[] = directory ? ['products', 'services', 'businesses'] : ['products', 'services'];
   return <div className="market-tabs" role="group" aria-label="Soort resultaat">
-    {types.map(type => <button key={type} type="button" aria-pressed={value === type}
-      onClick={() => onChange(type)}>{t(searchLabels[type])}
+    {types.map(type => <CopyAction key={type} copyId={tabCopy[type]} type="button" aria-pressed={value === type}
+      onClick={() => onChange(type)}><EditableCopy id={tabCopy[type]} insideAction />
       {counts && type !== 'businesses' && <span className="catalog-count">{counts[type]}</span>}
-    </button>)}
+    </CopyAction>)}
   </div>;
 }
 
@@ -251,18 +250,18 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         action={<>
           {ownsProfile && editProfile && <button type="button" className="secondary profile-icon-button profile-pencil"
             aria-label={t("Profiel bewerken")} title={t("Profiel bewerken")} onClick={editProfile}><Pencil aria-hidden /></button>}
-          <button type="button" className="secondary profile-share" aria-label={t(business ? 'Winkel delen' : 'Profiel delen')}
-            onClick={() => void share()}><Share2 aria-hidden /> {t("Delen")}</button>
+          <CopyAction copyId="store-share" type="button" className="secondary profile-share" aria-label={t(business ? 'Winkel delen' : 'Profiel delen')}
+            onClick={() => void share()}><Share2 aria-hidden /> <EditableCopy id="store-share" insideAction /></CopyAction>
         </>} />
       <div className="profile-storefront-identity">
         {!managing && <span className="market-role">{t(business ? 'Bedrijf' : 'Particulier')}</span>}
         <h1>{name}</h1><small>@{header.username}{header.district && ' · ' + header.district}</small>
         {!managing && header.appearance?.bio && <p>{header.appearance.bio}</p>}
       </div>
-      {header.contact_listing && ownUsername !== username && <button type="button" className="primary profile-storefront-message"
+      {header.contact_listing && ownUsername !== username && <CopyAction copyId="store-message" type="button" className="primary profile-storefront-message"
         onClick={() => { setContact(header.contact_listing); if (!userId) signIn?.(); }}>
-        <MessageCircle aria-hidden /> {t("Stuur bericht")}
-      </button>}
+        <MessageCircle aria-hidden /> <EditableCopy id="store-message" insideAction />
+      </CopyAction>}
       {!managing && business && (business.phone || business.website || business.facebook) && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
         {business.phone && <a className="secondary profile-icon-button" href={'tel:' + business.phone.replace(/[^+\d]/g, '')}
           aria-label={'Bellen ' + business.phone} title="Bellen"><Phone aria-hidden /></a>}
@@ -306,7 +305,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
     {data && !data.next && !userId && registerSeller && <aside className="storefront-register">
       <h2><EditableCopy id="store-cta-title" /></h2>
       {data.sellerIntakeLimited && <p><EditableCopy id="store-cta-caption" /></p>}
-      <button type="button" className="primary" onClick={registerSeller}>{t("Registreer gratis")}</button>
+      <CopyAction copyId="store-register" type="button" className="primary" onClick={registerSeller}><EditableCopy id="store-register" insideAction /></CopyAction>
     </aside>}
     {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
       onChange={() => setCategoryRevision(value => value + 1)} />}

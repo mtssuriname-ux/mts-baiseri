@@ -1,4 +1,4 @@
-import { EditableCopy, SiteCopyProvider, SiteCopyToggle } from './SiteCopyEditor';
+import { CopyAction, EditableCopy, SiteCopyProvider, SiteCopyToggle, useCopyText } from './SiteCopyEditor';
 import { ListingViewedCount, ViewedCount } from './VisitorCounts';
 import { ModuleNotices } from './ModuleNotices';
 import { LanguageSelector, LocaleProvider, useT } from './Locale';
@@ -50,9 +50,9 @@ import './marketplace.css';
 type User = { id: string; name: string; email: string };
 type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan';
 const tabs = [
-  { page: 'home', label: 'Home', Icon: Home },
-  { page: 'search', label: 'Zoeken', Icon: Search },
-  { page: 'notifications', label: 'Berichten', Icon: MessageCircle },
+  { page: 'home', copyId: 'nav-home', Icon: Home },
+  { page: 'search', copyId: 'nav-search', Icon: Search },
+  { page: 'notifications', copyId: 'nav-messages', Icon: MessageCircle },
 ] as const;
 
 type Crumb = { label: string; onClick?: () => void };
@@ -128,13 +128,12 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
 }
 
 function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; children: ReactNode }) {
-  const t = useT();
   const [expanded, setExpanded] = useState(initiallyOpen);
   return <div className="owner-profile-more">
-    <div className="owner-profile-more-heading"><h2><EditableCopy id="profile-listings-title" /></h2><button type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
+    <div className="owner-profile-more-heading"><h2><EditableCopy id="profile-listings-title" /></h2><CopyAction copyId="profile-more" type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
       aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
-      {t("Meer")} <ChevronDown aria-hidden />
-    </button></div>
+      <EditableCopy id="profile-more" insideAction /> <ChevronDown aria-hidden />
+    </CopyAction></div>
     <div id="owner-profile-management" hidden={!expanded}>{expanded && children}</div>
   </div>;
 }
@@ -521,6 +520,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
   const [layout, setLayout] = useState<'compact' | 'grid' | 'feed'>('compact');
   const dealsLabel = useDealsLabel();
+  const searchPlaceholder = useCopyText("search-placeholder");
+  const moreFilters = useCopyText("search-filters");
   const [searchType, setSearchType] = useState<SearchType>(() => filters.category === 'Diensten' ? 'services' : 'products');
   const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -787,11 +788,12 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     {canContact && <div className="listing-contact">
       {[false, true].map(startOffer => {
         const Icon = startOffer ? Tag : MessageCircle;
-        return <button key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
+        const copyId = startOffer ? 'listing-offer' : 'listing-contact';
+        return <CopyAction copyId={copyId} key={String(startOffer)} className={startOffer ? 'secondary' : 'primary'} onClick={() => {
           if (!userId && !onSignIn) return;
           setChatListing({ id: open.id, startOffer });
           if (!userId) onSignIn?.();
-        }}><Icon aria-hidden /> {startOffer ? 'Doe een bod' : 'Stuur bericht'}</button>;
+        }}><Icon aria-hidden /> <EditableCopy id={copyId} insideAction /></CopyAction>;
       })}
     </div>}
     {canContact && chatListing?.id === open.id && userId &&
@@ -833,7 +835,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       }}>
         <div className="market-query">
           <button type="submit" aria-label={t("Zoeken")}><Search aria-hidden /></button>
-          <input type="search" aria-label={t("Wat zoek je vandaag?")} value={query} maxLength={100} placeholder={t("Wat zoek je vandaag?")}
+          <input type="search" aria-label={searchPlaceholder} value={query} maxLength={100} placeholder={searchPlaceholder}
             onFocus={() => setSuggestOpen(true)} onKeyDown={event => { if (event.key === 'Escape') setSuggestOpen(false); }}
             onChange={event => { setQuery(event.target.value); setSuggestOpen(true); if (!event.target.value && params.q) search({ ...params, q: '' }); }} />
         </div>
@@ -853,7 +855,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           onClick={() => openPhotoScan({ ...params, q: query.trim() })}><ScanLine aria-hidden />{t('Foto scannen')}</button>}
       </div>
       {searchType !== 'businesses' && <details className="market-more-filters" open={params.sort !== 'recent' || undefined}>
-        <summary><SlidersHorizontal aria-hidden />{t('Meer filters')}</summary>
+        <summary><SlidersHorizontal aria-hidden /> {moreFilters}</summary>
         <div className="feed-filter-fields">
           {searchType === 'products' && <label>{t("Categorie")}<select value={params.category}
             onChange={event => search({ ...params, q: query.trim(), category: event.target.value })}>
@@ -1157,12 +1159,11 @@ function App() {
       <CurrencySelector />
       <LanguageSelector />
       <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
-      <button className="top-profile" type="button" onClick={() => go('profile')}
-        aria-current={active === 'profile' ? 'page' : undefined}
-        aria-label={user ? t('Profiel') + (activityCount ? ', ' + activityCount : '') : t('Inloggen')}>
-        <UserRound aria-hidden /><span>{t(user ? 'Profiel' : 'Inloggen')}</span>
+      <CopyAction copyId={user ? 'header-profile' : 'header-sign-in'} editWhole className="top-profile" type="button" onClick={() => go('profile')}
+        aria-current={active === 'profile' ? 'page' : undefined} labelSuffix={user && activityCount ? ', ' + activityCount : ''}>
+        <UserRound aria-hidden /><EditableCopy id={user ? 'header-profile' : 'header-sign-in'} insideAction />
         {user && activityCount > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{activityCount > 99 ? '99+' : activityCount}</b>}
-      </button>
+      </CopyAction>
       </div>
     </div></header>
     <ExchangeRateStrip />
@@ -1200,9 +1201,17 @@ function App() {
           <h1><EditableCopy id="home-title" /></h1>
           <p className="discovery-intro"><EditableCopy id="home-intro" /></p>
           {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
-          <button className="home-action buy" onClick={() => go('search')}><Search aria-hidden /><span><strong>{t("Ik zoek iets")}</strong><small>{t("Vind wat je nodig hebt")}</small></span></button>
-          <button className="home-action sell" onClick={() => go('sell')}><Tag aria-hidden /><span><strong>{t("Ik wil verkopen")}</strong><small>{t("Maak van je spullen geld")}</small></span></button>
-          <button className="opportunities" onClick={() => openAlerts('opportunities')}><Tags aria-hidden /><strong>{t("Verdien met Verkoopkansen")}</strong></button>
+          <CopyAction copyId="home-buy-title" className="home-action buy" onClick={() => go('search')}>
+            <Search aria-hidden /><span><strong><EditableCopy id="home-buy-title" insideAction /></strong>
+              <small><EditableCopy id="home-buy-caption" insideAction /></small></span>
+          </CopyAction>
+          <CopyAction copyId="home-sell-title" className="home-action sell" onClick={() => go('sell')}>
+            <Tag aria-hidden /><span><strong><EditableCopy id="home-sell-title" insideAction /></strong>
+              <small><EditableCopy id="home-sell-caption" insideAction /></small></span>
+          </CopyAction>
+          <CopyAction copyId="home-opportunities" className="opportunities" onClick={() => openAlerts('opportunities')}>
+            <Tags aria-hidden /><strong><EditableCopy id="home-opportunities" insideAction /></strong>
+          </CopyAction>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
@@ -1257,7 +1266,7 @@ function App() {
           <Chat key={conversation + user.id} conversationId={conversation} onClose={() => setConversation(undefined)} />}
         {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
-          <h1>{t("Berichten")}</h1>
+          <h1><EditableCopy id="messages-title" /></h1>
           <div className={user ? "alert-tabs alert-tabs-with-modules" : "alert-tabs"} aria-label={t("Berichten")}>
             {alertTabs.filter(tab => user || tab.id !== 'module-notices').map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={alertTab === id}
               onClick={() => setAlertTab(id)}><span className="inbox-tab-icon"><Icon aria-hidden />{badge(counts[id])}</span><span>{t(label)}</span></button>)}
@@ -1320,9 +1329,9 @@ function App() {
     </main>
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {user && <FeniIntro key={user.id} owner={user.id}/>}
-    <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, label, Icon }) => <button key={page} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
-      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0))}</span><span>{t(label)}</span>
-    </button>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
+    <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
+      <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0))}</span><EditableCopy id={copyId} insideAction />
+    </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
       open={openAlerts} openRegistrations={() => go('admin-users')} moderator={page === 'moderation'} /></div></nav>
   </SiteCopyProvider>;
 }

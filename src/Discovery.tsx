@@ -1,4 +1,4 @@
-import { EditableCopy } from './SiteCopyEditor';
+import { CopyAction, EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { ListingViewedCount } from './VisitorCounts';
 import { DisplayPrice, useListingPrices } from './Pricing';
@@ -10,11 +10,11 @@ import { initialDiscovery, type DiscoveryFilters, type DiscoveryPage, type Listi
 import { call, endpoint } from './client';
 
 export const categoryShortcuts = [
-  { category: 'Elektronica', label: 'Elektronica', Icon: Smartphone },
-  { category: 'Voertuigen en onderdelen', label: "Auto’s", Icon: CarFront },
-  { category: 'Wonen', label: 'Wonen', Icon: House },
-  { category: 'Kleding en mode', label: 'Kleding', Icon: Shirt },
-];
+  { category: 'Elektronica', copyId: 'home-category-electronics', Icon: Smartphone },
+  { category: 'Voertuigen en onderdelen', copyId: 'home-category-cars', Icon: CarFront },
+  { category: 'Wonen', copyId: 'home-category-living', Icon: House },
+  { category: 'Kleding en mode', copyId: 'home-category-clothing', Icon: Shirt },
+] as const;
 
 export function listingPhoto(item: Listing) {
   if (item.category === 'Diensten' && item.has_photo === false) return serviceArtwork(item.subcategory);
@@ -117,8 +117,8 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
     {shelf(groups[0])}
     <section className="discovery-categories" aria-labelledby="category-heading">
       <div className="discovery-heading"><h2 id="category-heading"><EditableCopy id="home-categories" /></h2></div>
-      <div>{categoryShortcuts.map(({ category, label, Icon }) =>
-        <button className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}><Icon aria-hidden />{t(label)}</button>)}</div>
+      <div>{categoryShortcuts.map(({ category, copyId, Icon }) =>
+        <CopyAction copyId={copyId} className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}><Icon aria-hidden /><EditableCopy id={copyId} insideAction /></CopyAction>)}</div>
     </section>
     {groups.slice(1).map(shelf)}
     {pending && !sections.recent && <div className="discovery-placeholder" aria-hidden="true">
