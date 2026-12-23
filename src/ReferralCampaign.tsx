@@ -77,7 +77,7 @@ export function ReferralPanel({ username, email, emailVerified }: { username?: s
         {data.status==='open' && <>
           <p>Deel je advertentie of winkel met de gewone Deel-knop. Meldt iemand zich via die link aan en bevestigt die het e-mailadres? Dan telt de aanmelding voor de eigenaar.</p>
           <button className="primary referral-share" type="button" onClick={share} disabled={!link}><Link2 size={17} aria-hidden /> Deel mijn uitnodigingslink</button>
-          {confirmEmail && !emailVerified && <EmailConfirmation email={email} reason="delen" done={()=>setConfirmEmail(false)} />}
+          {confirmEmail && !emailVerified && <EmailConfirmation email={email} done={()=>setConfirmEmail(false)} />}
           {manual && emailVerified && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}
           {status && <p role="status">{status}</p>}
         </>}
