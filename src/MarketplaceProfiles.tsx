@@ -15,6 +15,7 @@ import { call, errorText } from './client';
 import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
 import { profileShareLink } from './referrals';
+import { EmailConfirmation } from './Verification';
 import { businessWhatsAppNumber, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
 
 const tabCopy = { products: 'catalog-products', services: 'catalog-services', businesses: 'catalog-businesses' } as const;
@@ -162,8 +163,9 @@ function FacebookIcon() {
   </svg>;
 }
 
-export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn, registerSeller, openListing, ownerActions, editProfile, ownerCatalog, recordPublicShop }: {
+export function PublicMarketplaceProfile({ username, ownUsername, userId, accountEmail, emailVerified, signIn, registerSeller, openListing, ownerActions, editProfile, ownerCatalog, recordPublicShop }: {
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: ReactNode; editProfile?: () => void;
+  accountEmail?: string; emailVerified?: boolean;
   recordPublicShop?: boolean;
   ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
 }) {
@@ -198,6 +200,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   const [contact, setContact] = useState<string>();
   const [shareStatus, setShareStatus] = useState('');
   const [showLink, setShowLink] = useState(false);
+  const [confirmEmail, setConfirmEmail] = useState(false);
   const { data: result, previous, message, more, loadingMore, retry } = useMarketPage<Listing, ProfileResult>(
     'public-profile', filters, JSON.stringify([filters, categoryRevision]));
   const header = result ?? previous;
@@ -218,6 +221,11 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
 
   async function share() {
     setShareStatus('');
+    if (ownsProfile && !emailVerified) {
+      setShowLink(false);
+      setConfirmEmail(true);
+      return;
+    }
     try {
       if (navigator.share) await navigator.share({ title: name + ' op SukuFeni', url: shareUrl });
       else { await navigator.clipboard.writeText(shareUrl); setShareStatus('Profiellink gekopieerd.'); }
@@ -280,9 +288,11 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
           rel="noopener noreferrer" aria-label="Website" title="Website"><Globe2 aria-hidden /></a>}
       </div>}
       {shareStatus && <p role="status">{shareStatus}</p>}
+      {confirmEmail && ownsProfile && !emailVerified && accountEmail &&
+        <EmailConfirmation email={accountEmail} reason="delen" done={() => { setConfirmEmail(false); setShareStatus('Je kunt je winkel of profiel nu delen.'); }} />}
       {managing && ownerCatalog && <SellerProfileActions business={!!business} username={username} add={ownerCatalog.add} />}
       {header.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
-      {showLink && <label><EditableCopy id="store-link" inLabel /><input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
+      {showLink && (!ownsProfile || emailVerified) && <label><EditableCopy id="store-link" inLabel /><input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
     {managing && ownerActions}
     {header && <><div className="profile-storefront-tabs">

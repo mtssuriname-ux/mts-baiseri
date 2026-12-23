@@ -53,7 +53,7 @@ import { registerWebWorker, useOffline } from './offline';
 import './style.css';
 import './marketplace.css';
 
-type User = { id: string; name: string; email: string };
+type User = { id: string; name: string; email: string; emailVerified?: boolean };
 type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';
 const tabs = [
   { page: 'home', copyId: 'nav-home', Icon: Home },
@@ -189,7 +189,7 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
       }
       else await call('login', post(details));
       const { user } = await call<{ user: User | null }>('session');
-      if (user) { onUser(user); if (register) setTimeout(() => say("Welkom! Bevestig je e-mailadres via Profiel voor 50 extra plaatsen."), 250); }
+      if (user) { onUser(user); if (register && !user.emailVerified) setTimeout(() => say("Welkom! Bevestig je e-mailadres om te plaatsen en je winkel te delen."), 250); }
       else if (register) {
         setRegister(false);
         setMessage('Account aangemaakt. Controleer zo nodig je e-mail en log daarna in.');
@@ -1021,6 +1021,12 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     () => pushView === 'module-notices' ? 'module-notices' : pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
   );
   const [sessionError, setSessionError] = useState('');
+  const [sessionRefresh, setSessionRefresh] = useState(0);
+  useEffect(() => {
+    const refresh = () => setSessionRefresh(previous => previous+1);
+    window.addEventListener('sukufeni:email-confirmed',refresh);
+    return () => window.removeEventListener('sukufeni:email-confirmed',refresh);
+  },[]);
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -1037,7 +1043,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       .catch(error => { if (!controller.signal.aborted) setSessionError(errorText(error)); })
       .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
     return () => controller.abort();
-  }, [offline]);
+  }, [offline,sessionRefresh]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -1186,7 +1192,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   ];
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
   const profileManagement = user && <>
-    {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} />}
+    {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} emailVerified={user.emailVerified===true} />}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
     <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
@@ -1237,7 +1243,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         <div hidden={!!profileListing || !!profileSignIn}>
           <PublicMarketplaceProfile key={publicUsername} username={publicUsername} ownUsername={profile?.username}
             recordPublicShop={!preview && !android && loaded && (!user || !!profile) && !profileListing && !profileSignIn}
-            userId={user?.id} signIn={() => { setProfileScroll(window.scrollY); setProfileSignIn('login'); window.scrollTo(0, 0); }}
+            userId={user?.id} accountEmail={user?.email} emailVerified={user?.emailVerified} signIn={() => { setProfileScroll(window.scrollY); setProfileSignIn('login'); window.scrollTo(0, 0); }}
             registerSeller={() => { setProfileScroll(window.scrollY); setProfileSignIn('register'); window.scrollTo(0, 0); }}
             openListing={item => { setProfileScroll(window.scrollY); setProfileListing(item); window.scrollTo(0, 0); }} />
         </div>
@@ -1316,7 +1322,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} accountEmail={user?.email} emailVerified={user?.emailVerified} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
@@ -1382,7 +1388,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {!loaded ? <p role="status">{t("Profiel laden…")}</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
-                userId={user.id} ownerActions={profileManagement}
+                userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
                   add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); } }}
                 editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />

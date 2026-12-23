@@ -23,7 +23,7 @@ export async function recordReferral(sql: Sql, member: string, input: unknown) {
       CASE WHEN u."emailVerified" THEN greatest(clock_timestamp(), u."createdAt") END,
       CASE WHEN u."emailVerified" THEN nextval('public.market_referral_verification_order') END
     FROM public.market_referral_campaigns c JOIN neon_auth."user" u ON u.id=${member}::uuid
-    JOIN owner ON true JOIN neon_auth."user" inviter ON inviter.id::text=owner.owner_id
+    JOIN owner ON true JOIN neon_auth."user" inviter ON inviter.id::text=owner.owner_id AND inviter."emailVerified"
     WHERE c.code=${referralCampaign} AND c.approved_at IS NOT NULL AND c.finalized_at IS NULL
       AND u."createdAt" >= greatest(c.starts_at,c.approved_at) AND u."createdAt" < c.closes_at
       AND clock_timestamp() < c.closes_at AND u.id<>inviter.id
