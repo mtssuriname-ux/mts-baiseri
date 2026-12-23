@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, Gift, Play, Share2, Ticket } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Guide } from './Guide';
 import { call, endpoint, errorText, post } from './client';
 import { rafflePath, rafflePrizes, type RaffleAdminView, type RaffleCommand, type RafflePosition, type RaffleView } from './raffle';
@@ -30,12 +30,10 @@ export function useRaffleSummary() {
   return status;
 }
 
-export function RaffleLive({ owner, back, signIn, sell, edit, seen }: {
-  owner?: string; back: () => void; signIn: (register: boolean) => void; sell: () => void; edit: () => void; seen: () => void;
-}) {
+function useRaffleView(owner?: string) {
   const [view,setView] = useState<RaffleView>();
   const [error,setError] = useState('');
-  const [revision,refresh] = useState(0);
+  const [revision,setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     const load = () => { void call<RaffleView>('raffle',{signal:controller.signal,cache:'no-store'})
@@ -46,17 +44,24 @@ export function RaffleLive({ owner, back, signIn, sell, edit, seen }: {
     window.addEventListener('focus',load,{signal:controller.signal});
     return () => { controller.abort(); window.clearInterval(timer); };
   },[owner,revision]);
+  return { view,error,refresh: () => setRevision(value => value+1) };
+}
+
+export function RaffleLive({ owner, back, signIn, sell, edit, seen }: {
+  owner?: string; back: () => void; signIn: (register: boolean) => void; sell: () => void; edit: () => void; seen: () => void;
+}) {
+  const { view,error,refresh } = useRaffleView(owner);
   useEffect(() => {
     if (!view?.pendingNotice) return;
     void call('raffle',post({op:'read-notice'})).then(seen).catch(() => {});
   },[view?.pendingNotice?.slot]);
   return <section data-guide="kerstloting" className="raffle">
     <button type="button" className="text-button back raffle-back" onClick={back}><ArrowLeft aria-hidden /> Home</button>
-    {error && <p role="alert" className="error">{error} <button className="secondary" onClick={() => refresh(x=>x+1)}>Probeer opnieuw</button></p>}
+    {error && <p role="alert" className="error">{error} <button className="secondary" onClick={() => refresh()}>Probeer opnieuw</button></p>}
     {!view && !error && <p role="status">Je lotenstand laden…</p>}
     {view?.status === 'draft' && <><h1>Kerstloting</h1><p>De kerstloting is nog niet geopend.</p></>}
     {view && view.status !== 'draft' && <RafflePage view={view} signIn={signIn} sell={sell} edit={edit}
-      accept={async () => { await call('raffle',post({op:'accept',version:view.version})); refresh(x=>x+1); }} />}
+      accept={async () => { await call('raffle',post({op:'accept',version:view.version})); refresh(); }} />}
   </section>;
 }
 
@@ -89,6 +94,33 @@ const reasonText: Record<RafflePosition['reason'],string> = {
   logo_review:'Je afbeeldingen zijn aanwezig. De bonus wacht op controle.',
   qualified:'Je doet mee!',
 };
+
+function TicketCodes({ codes }: { codes: string[] }) {
+  return <ul className="raffle-codes" aria-label="Mijn lotcodes">
+    {codes.map(code => <li key={code}><Ticket aria-hidden /><code>{code}</code></li>)}
+  </ul>;
+}
+
+export function RaffleProfileTickets({ owner, open }: { owner: string; open: () => void }) {
+  const { view,error,refresh } = useRaffleView(owner);
+  const heading = useId();
+  if (view?.status === 'draft' || view?.status === 'scheduled') return null;
+  const position = view?.position;
+  return <aside className="raffle-card raffle-profile" aria-labelledby={heading} data-guide="kerstloting-profiel">
+    <div className="raffle-position-title"><Ticket aria-hidden /><h2 id={heading}>Mijn kerstloten</h2>
+      {position && <strong className="raffle-count" aria-label={position.count+(position.count===1?' lot':' loten')}>{position.count}</strong>}
+    </div>
+    {error && <p role="status">Je lotenstand kon niet worden geladen. <button type="button" className="text-button" onClick={refresh}>Probeer opnieuw</button></p>}
+    {!position && !error && <p role="status">Je lotenstand laden…</p>}
+    {position && <>
+      <p>{view.status === 'open' ? reasonText[position.reason] :
+        view.status === 'published' ? position.result ? 'Je hebt gewonnen: ' + position.result + '.' : 'Bekijk de uitslag van de kerstloting.' : 'De deelname is gesloten.'}</p>
+      {!!position.ticketCodes?.length && <TicketCodes codes={position.ticketCodes} />}
+      {view.status === 'open' && !!position.ticketCodes?.length && <small>Je loten worden definitief bij het sluiten van de actie.</small>}
+    </>}
+    <button type="button" className="text-button raffle-profile-open" onClick={open}>Bekijk Kerstloting <ChevronRight aria-hidden /></button>
+  </aside>;
+}
 
 export function RafflePage({ view, signIn, sell, edit, accept, demo = false }: {
   view: RaffleView; signIn: (register: boolean) => void; sell: () => void; edit: () => void;
@@ -132,9 +164,7 @@ export function RafflePage({ view, signIn, sell, edit, accept, demo = false }: {
       {view.status === 'scheduled' ? <p>De deelnameperiode is nog niet begonnen.</p> :
       closed ? <>
         <p>{view.status === 'published' ? 'De uitslag staat hieronder.' : 'De deelname is gesloten. De winnaars worden op 3 januari bekendgemaakt.'}</p>
-        {p?.ticketCodes?.length ? <details><summary>Bekijk mijn definitieve lotcodes</summary><ul className="raffle-codes">
-          {p.ticketCodes.map(code => <li key={code}><code>{code}</code></li>)}
-        </ul></details> : null}
+        {p?.ticketCodes?.length ? <details><summary>Bekijk mijn definitieve lotcodes</summary><TicketCodes codes={p.ticketCodes} /></details> : null}
         {view.status === 'published' && p && <p className="raffle-result" role="status">
           {p.result ? 'Gefeliciteerd! Je prijs: ' + p.result + '. Bekijk je persoonlijke melding.' :
             p.count ? 'Je hebt deze editie geen prijs gewonnen.' : 'Je had voor deze editie geen geldig lot.'}
@@ -148,6 +178,7 @@ export function RafflePage({ view, signIn, sell, edit, accept, demo = false }: {
         </div>
       </> : <>
         <p role="status">{reasonText[p.reason]}</p>
+        {!!p.ticketCodes?.length && <details><summary>Bekijk mijn lotcodes</summary><TicketCodes codes={p.ticketCodes} /></details>}
         {p.reason === 'product' && <button className="primary raffle-sell" onClick={sell}>Zet 1 product te koop</button>}
         {p.reason === 'images' && <><ul>{!p.avatar && <li>Bedrijfslogo als profielfoto</li>}{!p.cover && <li>Omslagfoto</li>}</ul>
           <button className="secondary raffle-edit" onClick={edit}>Voeg je afbeeldingen toe</button></>}

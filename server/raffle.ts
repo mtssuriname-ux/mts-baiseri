@@ -55,9 +55,13 @@ async function operator(sql: Sql, id: string) {
 async function publicView(sql: Sql, c: Edition, user?: string) {
   const status = publicStatus(c);
   if (status === 'draft') return json({ status });
+  const useFinalTickets = status === 'frozen' || status === 'drawn' || status === 'published';
   const [entry] = user ? await sql`SELECT e.lots AS count,e.basis, b.user_id IS NOT NULL AS business,
-      coalesce(array(SELECT t.ticket FROM public.market_raffle_tickets t WHERE t.code=${raffleCode}
-        AND t.user_id=${user}::uuid ORDER BY t.serial),array[]::uuid[]) AS "ticketCodes",
+      CASE WHEN ${useFinalTickets} THEN array(SELECT t.ticket FROM public.market_raffle_tickets t
+        WHERE t.code=${raffleCode} AND t.user_id=p.id ORDER BY t.serial)
+      ELSE array(SELECT t.ticket FROM public.market_raffle_ticket_codes t
+        WHERE t.code=${raffleCode} AND t.user_id=p.id AND t.serial<=e.lots ORDER BY t.serial)
+      END AS "ticketCodes",
       (SELECT slot FROM public.market_raffle_awards a WHERE a.code=${raffleCode} AND a.user_id=${user}::uuid
         AND a.stage NOT IN ('expired','unclaimed')) AS won,
       (SELECT slot FROM public.market_raffle_notices n WHERE n.code=${raffleCode} AND n.user_id=${user}::uuid
@@ -69,9 +73,9 @@ async function publicView(sql: Sql, c: Edition, user?: string) {
     WHERE code=${raffleCode} AND stage NOT IN ('expired','unclaimed') ORDER BY slot` : undefined;
   return json({ status, terms: c.terms, version: c.terms_version, awards, mediaReady: raffleMedia,
     position: entry ? {
-      count: ['frozen','drawn','published'].includes(status) ? entry.ticketCodes.length : (entry.count ?? 0),
+      count: useFinalTickets ? entry.ticketCodes.length : (entry.count ?? 0),
       business: entry.basis?.business ?? entry.business, avatar: !!entry.basis?.avatar, cover: !!entry.basis?.cover,
-      reason: entry.basis?.reason ?? 'product', ticketCodes: ['frozen','drawn','published'].includes(status) ? entry.ticketCodes : undefined,
+      reason: entry.basis?.reason ?? 'product', ticketCodes: entry.ticketCodes,
       result: status === 'published' ? rafflePrizes[Number(entry.won) - 1] ?? null : undefined,
     } : undefined,
     pendingNotice: status === 'published' && entry?.unread && entry.won ? { slot: entry.unread } : undefined,

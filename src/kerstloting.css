@@ -45,3 +45,13 @@
 .raffle-preview { max-width: 680px; margin-inline: auto; padding: 1rem; }
 .raffle-preview > .raffle-actions { margin-block: .65rem; }
 .raffle-card:focus-within, .raffle-terms { scroll-margin-top: 80px; }
+
+.raffle-profile { margin-block: 10px; }
+.raffle-card .raffle-codes { display: grid; gap: 4px; list-style: none; padding: 0; margin: .45rem 0; }
+.raffle-codes li { display: flex; gap: 7px; align-items: center; min-width: 0; padding: .4rem .5rem;
+  border: 1px solid #d3dfd3; border-radius: 7px; background: #eaf3e8; }
+.raffle-codes li + li { margin: 0; }
+.raffle-codes svg, .raffle-profile-open svg { width: 16px; flex: none; color: var(--green); }
+.raffle-profile-open { margin-top: 4px; }
+.raffle-preview-banner small { display: block; }
+.raffle-preview-banner a { display: inline-block; margin-top: 4px; color: var(--green); }

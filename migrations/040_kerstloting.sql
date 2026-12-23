@@ -64,6 +64,16 @@ CREATE TABLE public.market_raffle_events (
 );
 CREATE INDEX market_raffle_events_asof ON public.market_raffle_events(code,user_id,checked_at DESC,id DESC);
 
+-- Assign the code once, while eligible. Only the final ticket table is used for drawing.
+CREATE TABLE public.market_raffle_ticket_codes (
+  code text NOT NULL REFERENCES public.market_raffles(code),
+  user_id uuid NOT NULL,
+  serial integer NOT NULL CHECK (serial BETWEEN 1 AND 3),
+  ticket uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  PRIMARY KEY (code,user_id,serial),
+  FOREIGN KEY (code,user_id) REFERENCES public.market_raffle_entries(code,user_id)
+);
+
 CREATE TABLE public.market_raffle_tickets (
   code text NOT NULL REFERENCES public.market_raffles(code),
   user_id uuid NOT NULL,
@@ -127,6 +137,7 @@ ALTER TABLE public.market_raffle_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.market_raffle_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.market_raffle_consents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.market_raffle_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.market_raffle_ticket_codes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.market_raffle_tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.market_raffle_draws ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.market_raffle_awards ENABLE ROW LEVEL SECURITY;
@@ -219,6 +230,9 @@ BEGIN
     INSERT INTO public.market_raffle_events(code,user_id,checked_at,lots,basis)
       VALUES(edition,participant,at_time,awarded,explanation);
   END IF;
+  INSERT INTO public.market_raffle_ticket_codes(code,user_id,serial)
+    SELECT edition,participant,serial FROM generate_series(1,awarded) serial
+    ON CONFLICT (code,user_id,serial) DO NOTHING;
 END;
 $$;
 
@@ -264,11 +278,11 @@ BEGIN
   IF NOT FOUND OR NOT public.market_raffle_is_approved(c) OR clock_timestamp() < c.closes_at THEN RETURN false; END IF;
   IF c.status IN ('frozen','drawn','published') THEN RETURN true; END IF;
   IF c.status <> 'active' THEN RETURN false; END IF;
-  INSERT INTO public.market_raffle_tickets(code,user_id,serial)
-  SELECT edition,final.user_id,serial FROM (
+  INSERT INTO public.market_raffle_tickets(code,user_id,serial,ticket)
+  SELECT edition,final.user_id,t.serial,t.ticket FROM (
     SELECT DISTINCT ON(user_id) user_id,lots FROM public.market_raffle_events
     WHERE code=edition AND checked_at<c.closes_at ORDER BY user_id,checked_at DESC,id DESC
-  ) final CROSS JOIN LATERAL generate_series(1,final.lots) serial;
+  ) final JOIN public.market_raffle_ticket_codes t ON t.code=edition AND t.user_id=final.user_id AND t.serial<=final.lots;
   UPDATE public.market_raffles SET status='frozen' WHERE code=edition;
   INSERT INTO public.market_raffle_audit(code,operator,action,reason,detail)
   VALUES(edition,actor,'freeze','Stand op de sluitingsgrens vastgelegd',

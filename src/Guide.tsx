@@ -46,6 +46,7 @@ const targets: Record<string, string[]> = {
   'module-notices': ['', '.module-notices-read', '.module-notices-admin'],
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-module-detail .text-button'],
   kerstloting: ['.raffle-play','.raffle-register','.raffle-sell','.raffle-edit','.raffle-position'],
+  'kerstloting-profiel': ['.raffle-profile','.raffle-codes','.raffle-profile-open'],
   'kerstloting-beheer': ['','.raffle-checks summary','.raffle-export','.raffle-admin-confirm input','.raffle-winners summary'],
   'site-copy': ['', '', '.site-copy-save', '.site-copy-reset', '', ''],
   'site-layout': ['', '.site-layout-sheet input:first-of-type', '.site-layout-sheet .site-copy-save', '.site-layout-sheet .site-copy-reset'],
@@ -86,7 +87,7 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
   const [query, setQuery] = useState('');
   const entry = topics.find(item => item.id === topic);
   const available = topics.filter(item => (item.id !== 'moderation' || moderator || start === 'moderation') &&
-    (!['site-copy', 'site-layout', 'kerstloting', 'kerstloting-beheer'].includes(item.id) || start === item.id) &&
+    (!['site-copy', 'site-layout', 'kerstloting', 'kerstloting-beheer', 'kerstloting-profiel'].includes(item.id) || start === item.id || (item.id === 'kerstloting-profiel' && !!document.querySelector('.raffle-profile'))) &&
     [item.title,...item.steps].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   function choose(id: string) {
     setTopic(id);

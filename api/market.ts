@@ -234,6 +234,9 @@ export default {
       const action = url.searchParams.get('action');
       if (action === 'raffle-preview' && request.method === 'GET') return json(
         { allowed:process.env.VERCEL_ENV==='preview',mediaReady:raffleMedia });
+      const campaignPreview = process.env.VERCEL_ENV === 'preview' &&
+        process.env.VERCEL_GIT_COMMIT_REF === 'codex/sukufeni-kerstloting-preview';
+      if (campaignPreview && action !== 'raffle') return fail('Gebruik de geïsoleerde kerstlotingpreview.',404);
       if (action === 'raffle') {
         if (raffleEnabled()) return await raffleRequest(request,url,database());
         const mode=url.searchParams.get('mode');

@@ -313,10 +313,15 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Kerstloting · Deelname en uitslag <!-- kerstloting -->
 1. Open de Kerstloting. Kies Bekijk de actie in 46 seconden om de video af te spelen. Lees de Actievoorwaarden voor de regels van deze editie.
-2. Kies Maak een account of Log in. Je komt terug bij Mijn loten. Vraagt de actie expliciet akkoord, lees dan de voorwaarden en tik op Ik doe mee.
+2. Kies Maak een account of Log in en gebruik het gewone SukuFeni-formulier. Na aanmelden opent je eigen Profiel. Tik bij Mijn kerstloten op Bekijk Kerstloting als de voorwaarden om Ik doe mee vragen.
 3. Kies Zet 1 product te koop. Een Particulier krijgt één lot bij een geldig product. Een Ondernemer / professional met bedrijfsnaam krijgt twee loten.
 4. Kies Voeg je afbeeldingen toe als je een bedrijfslogo als profielfoto of een omslagfoto mist. Na het opslaan wordt je stand bijgewerkt. Met beide afbeeldingen kun je in totaal drie loten krijgen.
-5. Deelname sluit na 31 december. Controleer je stand en kijk op 3 januari bij Winnaars. Win je een prijs, bekijk je persoonlijke melding van Feni.
+5. Deelname sluit na 31 december. Controleer je stand onder Mijn kerstloten op je Profiel en kijk op 3 januari bij Winnaars. Win je een prijs, bekijk je persoonlijke melding van Feni.
+
+## Mijn kerstloten op je profiel <!-- kerstloting-profiel -->
+1. Log in en open je eigen Profiel. Onder Mijn kerstloten zie je hoeveel loten je hebt.
+2. Zodra je aan de actievoorwaarden voldoet, verschijnen je persoonlijke lotcodes automatisch. De codes komen ook terug in je definitieve stand na sluiting.
+3. Tik op Bekijk Kerstloting voor de voorwaarden, de ontbrekende stappen en later de uitslag.
 
 ## Kerstloting beheren <!-- kerstloting-beheer -->
 1. Log in met een bevoegd beheeraccount en kies Beheerdashboard → Kerstloting beheren.

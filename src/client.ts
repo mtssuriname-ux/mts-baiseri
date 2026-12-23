@@ -1,7 +1,18 @@
 export const endpoint = (action: string, params: Record<string, string> = {}) =>
   '/api/market?' + new URLSearchParams({ action, ...params });
 
+type PreviewResponder = (action: string, options?: RequestInit, params?: Record<string, string>) => unknown | Promise<unknown>;
+let previewResponder: PreviewResponder | undefined;
+
+export function installPreviewResponder(respond: PreviewResponder) {
+  previewResponder = respond;
+}
+
 export async function call<T>(action: string, options?: RequestInit, params?: Record<string, string>): Promise<T> {
+  if (previewResponder) {
+    options?.signal?.throwIfAborted();
+    return await previewResponder(action, options, params) as T;
+  }
   const response = await fetch(endpoint(action, params), options);
   if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('De verbinding is niet gelukt. Probeer opnieuw.');
   const result = await response.json();
@@ -42,7 +53,7 @@ export type Draft = { id: string; step: number; photo?: File; fields: Record<str
 
 export async function localDraft(owner: string, draft?: Draft | null, publishedId?: string): Promise<Draft | undefined> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('baiseri', 1);
+    const request = indexedDB.open(previewResponder ? 'sukufeni-raffle-preview' : 'baiseri', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('drafts');
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(new Error('Concepten zijn niet beschikbaar op dit apparaat.'));

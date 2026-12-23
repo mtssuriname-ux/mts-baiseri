@@ -1,4 +1,4 @@
-import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleLive, useRaffleSummary } from './Kerstloting';
+import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleLive, RaffleProfileTickets, useRaffleSummary } from './Kerstloting';
 import { rafflePath } from './raffle';
 import { lazy, Suspense } from 'react';
 import { CopyAction, CopySummary, EditableCopy, LayoutHandle, SiteCopyProvider, SiteCopyToggle, useCopyText } from './SiteCopyEditor';
@@ -928,10 +928,9 @@ function activePublicProfile() {
 const onRafflePath = () => location.pathname.replace(/\/$/,'') === rafflePath;
 const RafflePreview = lazy(() => import('./KerstlotingPreview').then(module => ({default:module.RafflePreview})));
 
-function App() {
+function App({ preview = false }: { preview?: boolean }) {
   const t = useT();
   const raffleStatus = useRaffleSummary();
-  const [raffleAuth,setRaffleAuth] = useState<false|'login'|'register'>(false);
   const raffleReturn = useRef<'sell'|'profile-edit'|undefined>(undefined);
 
   const offline = useOffline();
@@ -944,7 +943,6 @@ function App() {
   useEffect(() => {
     function readLocation() {
       const name = activePublicProfile();
-      setRaffleAuth(false);
       setPage(previous => onRafflePath() ? 'kerstloting' : previous==='kerstloting'?'home':previous);
       setPublicUsername(name); setProfileListing(undefined); setProfileSignIn(false);
       if (!name) requestAnimationFrame(() => window.scrollTo(0, originScroll.current));
@@ -971,7 +969,7 @@ function App() {
   const [profileError, setProfileError] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [guestConfirmed, setGuestConfirmed] = useState(false);
-  const [welcomeVisit] = useState(shouldOfferAccountWelcome);
+  const [welcomeVisit] = useState(() => !preview && shouldOfferAccountWelcome());
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
@@ -981,13 +979,13 @@ function App() {
   const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0), counts.registrations ?? 0);
   useEffect(()=>setCounts({}),[user?.id]);
   useEffect(()=>{
-    if(android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
+    if(!preview && android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
   },[user?.id]);
   const badge=(n:number)=>user&&n>0?<b className="alert-count" aria-label={n+' ongelezen'}>{n>99?'99+':n}</b>:null;
   const validThread=(value?:string|null)=>value&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)?value:undefined;
   const [conversation, setConversation] = useState<string|undefined>(()=>pushView==='chats'?validThread(new URLSearchParams(location.search).get('thread')):undefined);
   useEffect(()=>{
-    if(!android)return;
+    if(!android || preview)return;
     const listener=phone.addListener('openAlert',({tab,thread})=>{
       if(!alertTabs.some(item=>item.id===tab))return;
       go('notifications');
@@ -1043,7 +1041,6 @@ function App() {
 
   function go(next: Page) {
     if (next !== raffleReturn.current) raffleReturn.current=undefined;
-    setRaffleAuth(false);
     if (!publicUsername) {
       if (next==='kerstloting' && !onRafflePath()) history.pushState(null,'',rafflePath);
       if (next!=='kerstloting' && onRafflePath()) history.pushState(null,'','/');
@@ -1146,7 +1143,7 @@ function App() {
 
   const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
   const showAccountWelcome = welcomeVisit && !welcomeDismissed && loaded && guestConfirmed && !offline && !user && onHome;
-  useSiteTraffic(android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
+  useSiteTraffic(preview || android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
   const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
   const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' || page === 'kerstloting-beheer' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
@@ -1168,10 +1165,14 @@ function App() {
     { label: 'Inloggen' },
   ];
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
-  const profileManagement = user && <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
-    <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
-      openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
-  </ProfileMore>;
+  const profileManagement = user && <>
+    {!['draft','scheduled'].includes(raffleStatus) &&
+      <RaffleProfileTickets key={user.id} owner={user.id} open={()=>go('kerstloting')} />}
+    <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
+      <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
+        openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
+    </ProfileMore>
+  </>;
   return <SiteCopyProvider userId={user?.id}>
     <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
     <header className={compactMarketplace ? "top market-compact" : "top"}><div className="brand">
@@ -1190,6 +1191,10 @@ function App() {
     <ExchangeRateStrip />
     {!compactMarketplace && <MarketplaceStats />}
     <main onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
+      {preview && <aside className="slot-panel raffle-preview-banner"><strong>Preview · fictieve gegevens</strong>
+        <small>Gebruik een testnaam, testmailadres en testwachtwoord. Gegevens blijven in dit tabblad.</small>
+        <a href={rafflePath+'?preview=beheer'}>Open oefenbeheer</a>
+      </aside>}
       {pushView === 'account' && page === 'profile' && <p className="slot-panel">Account verwijderen? Log in en kies onder Profiel → Meer → Accountinstellingen voor Account verwijderen. Bevestig met je wachtwoord en typ VERWIJDEREN.</p>}
       {offline && <p className="offline-status" role="status">Je bent offline. Eerder geladen advertenties en lokale concepten zijn beschikbaar.</p>}
       {publicUsername && <>
@@ -1210,7 +1215,7 @@ function App() {
         </>}
         <div hidden={!!profileListing || !!profileSignIn}>
           <PublicMarketplaceProfile key={publicUsername} username={publicUsername} ownUsername={profile?.username}
-            recordPublicShop={!android && loaded && (!user || !!profile) && !profileListing && !profileSignIn}
+            recordPublicShop={!preview && !android && loaded && (!user || !!profile) && !profileListing && !profileSignIn}
             userId={user?.id} signIn={() => { setProfileScroll(window.scrollY); setProfileSignIn('login'); window.scrollTo(0, 0); }}
             registerSeller={() => { setProfileScroll(window.scrollY); setProfileSignIn('register'); window.scrollTo(0, 0); }}
             openListing={item => { setProfileScroll(window.scrollY); setProfileListing(item); window.scrollTo(0, 0); }} />
@@ -1247,14 +1252,12 @@ function App() {
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: homeListing ? 'Advertentie' : 'Home' }])} />
             <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
-        {page === 'kerstloting' && <>
-          {raffleAuth ? <><button className="text-button back" onClick={()=>setRaffleAuth(false)}>Terug naar Kerstloting</button>
-            <Account key={raffleAuth} startRegister={raffleAuth==='register'} onUser={next=>{setUser(next);setRaffleAuth(false);}} /></> :
-            <RaffleLive key={user?.id??'guest'} owner={user?.id} back={()=>go('home')} signIn={register=>setRaffleAuth(register?'register':'login')}
-              sell={()=>{go('sell');raffleReturn.current='sell';setProfileSellKind('products');}}
-              edit={()=>{go('profile-edit');raffleReturn.current='profile-edit';}}
-              seen={()=>window.dispatchEvent(new Event('baiseri-refresh'))} />}
-        </>}
+        {page === 'kerstloting' &&
+          <RaffleLive key={user?.id??'guest'} owner={user?.id} back={()=>go('home')}
+            signIn={register=>{go('profile');setProfileRegister(register);}}
+            sell={()=>{go('sell');raffleReturn.current='sell';setProfileSellKind('products');}}
+            edit={()=>{go('profile-edit');raffleReturn.current='profile-edit';}}
+            seen={()=>window.dispatchEvent(new Event('baiseri-refresh'))} />}
         {page === 'kerstloting-beheer' && user && <><Breadcrumb trail={[homeCrumb,profileCrumb,
           {label:'Beheerdashboard',onClick:()=>go('admin-users')},{label:'Kerstloting beheren'}]} /><RaffleAdmin /></>}
         {page === 'search' && sharedId && <>
@@ -1292,7 +1295,7 @@ function App() {
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(raffleReturn.current === 'sell' ? 'kerstloting' : profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
@@ -1369,7 +1372,7 @@ function App() {
       </div>
     </main>
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
-    {user && <FeniIntro key={user.id} owner={user.id}/>}
+    {user && !preview && <FeniIntro key={user.id} owner={user.id}/>}
     <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />
     </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
@@ -1377,9 +1380,30 @@ function App() {
   </SiteCopyProvider>;
 }
 
-const raffleDemo = onRafflePath() && new URLSearchParams(location.search).get('preview') === '1';
-createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider>
-  {raffleDemo ? <Suspense fallback={<main>Preview laden…</main>}><RafflePreview /></Suspense> : <PricingProvider><App /></PricingProvider>}
-</LocaleProvider></StrictMode>);
+const previewMode = new URLSearchParams(location.search).get('preview');
+const adminDemo = previewMode === 'beheer' && onRafflePath();
+let accountDemo = previewMode === '1' && onRafflePath();
+try { accountDemo ||= sessionStorage.getItem('sukufeni:raffle-preview') === '1'; } catch { /* Storage is optional. */ }
 
-if (!raffleDemo && import.meta.env.PROD) registerWebWorker()?.catch(() => {});
+const root = createRoot(document.getElementById('root')!);
+function renderApp(preview = false) {
+  root.render(<StrictMode><LocaleProvider><PricingProvider><App preview={preview} /></PricingProvider></LocaleProvider></StrictMode>);
+}
+
+if (adminDemo) {
+  root.render(<StrictMode><LocaleProvider>
+    <Suspense fallback={<main>Preview laden…</main>}><RafflePreview /></Suspense>
+  </LocaleProvider></StrictMode>);
+} else if (accountDemo) {
+  root.render(<main>Preview laden…</main>);
+  void call<{ allowed: boolean; mediaReady: boolean }>('raffle-preview').then(async result => {
+    if (!result.allowed) throw new Error('Dit is geen preview-omgeving.');
+    const { startRaffleAppPreview } = await import('./raffle-app-preview');
+    startRaffleAppPreview(result.mediaReady);
+    try { sessionStorage.setItem('sukufeni:raffle-preview','1'); } catch { /* Storage is optional. */ }
+    renderApp(true);
+  }).catch(() => root.render(<main><h1>Preview niet beschikbaar</h1><a href="https://www.sukufeni.com/">Naar SukuFeni</a></main>));
+} else {
+  renderApp();
+  if (import.meta.env.PROD) registerWebWorker()?.catch(() => {});
+}
