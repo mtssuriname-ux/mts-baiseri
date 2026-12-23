@@ -1,3 +1,5 @@
+import { CopyAction, CopyLink, EditableCopy, LayoutHandle } from './SiteCopyEditor';
+import type { CopyKey } from './siteCopy';
 import { useT } from './Locale';
 import { ArrowUp, ChevronRight, Grid2X2Plus, Package, Plus, Store, ShoppingBag, Users, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -11,7 +13,7 @@ type Sheet = 'profile-listing-type' | 'seller-upgrade' | 'seller-modules';
 const moduleIcons = { customers: Users, inventory: Package, orders: ShoppingBag };
 const moduleKeys = ['customers', 'inventory', 'orders'] as const;
 
-function ProfileSheet({ topic, title, children, close }: { topic: Sheet; title: string; children: ReactNode; close: () => void }) {
+function ProfileSheet({ topic, title, children, close }: { topic: Sheet; title: CopyKey; children: ReactNode; close: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -19,7 +21,7 @@ function ProfileSheet({ topic, title, children, close }: { topic: Sheet; title: 
   return <dialog ref={dialog} className="storefront-category-sheet seller-profile-sheet" data-guide={topic}
     aria-labelledby={heading} onClose={event => { if (event.target === event.currentTarget) close(); }}>
     <div className="storefront-category-header">
-      <h2 id={heading}>{title}</h2>
+      <h2 id={heading}><EditableCopy id={title} /></h2>
       <Guide screen={topic} />
       <button type="button" className="secondary storefront-category-close" aria-label={t("Sluiten")}
         onClick={() => dialog.current?.close()}><X aria-hidden /></button>
@@ -28,49 +30,51 @@ function ProfileSheet({ topic, title, children, close }: { topic: Sheet; title: 
   </dialog>;
 }
 
-function ProfileActionRow({ icon: Icon, title, detail, onClick }: {
-  icon: typeof Store; title: string; detail: string; onClick: () => void;
+function ProfileActionRow({ icon: Icon, title, detail, copyId, onClick }: {
+  icon: typeof Store; title?: string; detail: ReactNode; copyId?: CopyKey; onClick: () => void;
 }) {
-  return <button type="button" className="seller-profile-row" onClick={onClick}>
+  const content = <>
     <span className="seller-profile-icon"><Icon aria-hidden /></span>
-    <span><strong>{title}</strong><small>{detail}</small></span>
+    <span><strong>{copyId ? <EditableCopy id={copyId} insideAction /> : title}</strong><small>{detail}</small></span>
     <ChevronRight aria-hidden />
-  </button>;
+  </>;
+  return copyId ? <CopyAction copyId={copyId} type="button" className="seller-profile-row" onClick={onClick}>{content}</CopyAction>
+    : <button type="button" className="seller-profile-row" onClick={onClick}>{content}</button>;
 }
 
 export function SellerProfileActions({ business, username, add }: {
   business: boolean; username: string; add: (kind: CatalogKind) => void;
 }) {
-  const t = useT();
   const [sheet, setSheet] = useState<Sheet>();
   const slots = useSellerSlots();
   const close = () => setSheet(undefined);
+  const storeLabel = business ? 'profile-public-store' : 'profile-public-person';
   return <div className="seller-profile-actions">
-    <div className="seller-profile-primary">
-      <button type="button" className="primary seller-profile-add" onClick={() => setSheet('profile-listing-type')}>
-        <Plus aria-hidden /> {t("Advertentie maken")}
-      </button>
-      <a className="secondary seller-profile-public" href={publicProfilePath(username)} data-public-profile>
-        <Store aria-hidden /> {t(business ? 'Mijn winkel' : 'Openbaar profiel')}
-      </a>
+    <div className="seller-profile-primary site-layout-profile-actions"><LayoutHandle region="profile-actions" />
+      <CopyAction copyId="profile-create" type="button" className="primary seller-profile-add" onClick={() => setSheet('profile-listing-type')}>
+        <Plus aria-hidden /> <EditableCopy id="profile-create" insideAction />
+      </CopyAction>
+      <CopyLink copyId={storeLabel} className="secondary seller-profile-public" href={publicProfilePath(username)} data-public-profile>
+        <Store aria-hidden /> <EditableCopy id={storeLabel} insideAction />
+      </CopyLink>
     </div>
     <div className="seller-profile-rows">
-      <ProfileActionRow icon={ArrowUp} title={t("Upgraden")} detail={slots.slots
-        ? slots.slots.used + ' van ' + slots.slots.capacity + ' actieve plaatsen'
-        : t('Je advertentieplaatsen')} onClick={() => setSheet('seller-upgrade')} />
-      {business && <ProfileActionRow icon={Grid2X2Plus} title={t("Modules")} detail={t('Klanten, voorraad en kassa')}
+      <ProfileActionRow icon={ArrowUp} copyId="profile-upgrade" detail={slots.slots
+        ? <>{slots.slots.used} <EditableCopy id="profile-slots-used" insideAction /> {slots.slots.capacity} <EditableCopy id="profile-slots-caption" insideAction /></>
+        : <EditableCopy id="profile-upgrade-caption" insideAction />} onClick={() => setSheet('seller-upgrade')} />
+      {business && <ProfileActionRow icon={Grid2X2Plus} copyId="profile-modules" detail={<EditableCopy id="profile-modules-caption" insideAction />}
         onClick={() => setSheet('seller-modules')} />}
     </div>
-    {sheet === 'profile-listing-type' && <ProfileSheet topic={sheet} title={t("Advertentie maken")} close={close}>
+    {sheet === 'profile-listing-type' && <ProfileSheet topic={sheet} title="profile-create" close={close}>
       <div className="profile-listing-choices">
-        <ProfileActionRow icon={Package} title={t("Product")} detail={t('Verkoop een artikel')} onClick={() => { close(); add('products'); }} />
-        <ProfileActionRow icon={Store} title={t("Dienst")} detail={t('Bied een dienst aan')} onClick={() => { close(); add('services'); }} />
+        <ProfileActionRow icon={Package} copyId="profile-choose-product" detail={<EditableCopy id="profile-choose-product-caption" insideAction />} onClick={() => { close(); add('products'); }} />
+        <ProfileActionRow icon={Store} copyId="profile-choose-service" detail={<EditableCopy id="profile-choose-service-caption" insideAction />} onClick={() => { close(); add('services'); }} />
       </div>
     </ProfileSheet>}
-    {sheet === 'seller-upgrade' && <ProfileSheet topic={sheet} title={t("Upgraden")} close={close}>
+    {sheet === 'seller-upgrade' && <ProfileSheet topic={sheet} title="profile-upgrade" close={close}>
       <SlotPanel {...slots} showStatus />
     </ProfileSheet>}
-    {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title={t("Modules")} close={close}><ModuleOptions /></ProfileSheet>}
+    {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title="profile-modules" close={close}><ModuleOptions /></ProfileSheet>}
   </div>;
 }
 

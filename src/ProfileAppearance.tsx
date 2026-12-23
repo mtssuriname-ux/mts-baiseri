@@ -1,3 +1,4 @@
+import { LayoutHandle } from './SiteCopyEditor';
 import { usePhotoViewer } from './PhotoViewer';
 import { Check, Crop, ImagePlus, Pencil, Share2, Trash2, UserRound, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -35,7 +36,7 @@ export function ProfileCover({ name, company, avatar, cover, action, expandable 
       {avatar && <ProfileImage key={avatar} className="profile-avatar-photo" src={avatar} label="Profielfoto"
         onOpen={expandable ? trigger => open(avatar, 'Profielfoto van ' + name, trigger) : undefined} />}
     </span>
-    {action && <div className="profile-cover-action">{action}</div>}
+    {action && <div className="profile-cover-action site-layout-profile-cover"><LayoutHandle region="profile-cover" />{action}</div>}
     {viewer}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { ListingViewedCount } from './VisitorCounts';
 import { useT } from './Locale';
 import { DisplayPrice } from './Pricing';
@@ -40,10 +41,13 @@ export function SearchFeed({ items, userId, signIn, open, selected, selectedRef,
     return () => controller.abort();
   }, [ids, userId]);
 
-  return <ul className={grid ? "search-feed search-grid results-enter" : "search-feed results-enter"}>{items.map(item => <li key={item.id}>
+  return <div className="site-layout-search-results">
+    <LayoutHandle region="search-results" />
+    <ul className={grid ? "search-feed search-grid results-enter" : "search-feed results-enter"}>{items.map(item => <li key={item.id}>
     <FeedPost key={userId ?? 'guest'} item={item} userId={userId} signIn={signIn} open={open}
       grid={grid} state={states[item.id]} cardRef={selected === item.id ? selectedRef : undefined} />
-  </li>)}</ul>;
+    </li>)}</ul>
+  </div>;
 }
 
 function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
@@ -109,8 +113,8 @@ function FeedPost({ item, userId, state, signIn, open, cardRef, grid }: {
         <ArrowUpRight aria-hidden />
       </button>
       {!grid && !item.test && !item.demo && (!userId || state && !state.own) && <div className="feed-post-actions">
-        <button type="button" className="secondary" onClick={() => open(item, 'message')}><MessageCircle aria-hidden /> {t("Bericht")}</button>
-        <button type="button" className="primary" onClick={() => open(item, 'offer')}><Tag aria-hidden /> Doe een bod</button>
+        <CopyAction copyId="listing-feed-message" type="button" className="secondary" onClick={() => open(item, 'message')}><MessageCircle aria-hidden /> <EditableCopy id="listing-feed-message" insideAction /></CopyAction>
+        <CopyAction copyId="listing-offer" type="button" className="primary" onClick={() => open(item, 'offer')}><Tag aria-hidden /> <EditableCopy id="listing-offer" insideAction /></CopyAction>
       </div>}
       {error && <p className="error" role="alert">{error}</p>}
     </div>

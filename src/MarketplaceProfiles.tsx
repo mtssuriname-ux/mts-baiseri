@@ -1,4 +1,4 @@
-import { CopyAction, EditableCopy } from './SiteCopyEditor';
+import { CopyAction, CopySummary, EditableCopy, LayoutHandle, useCopyText } from './SiteCopyEditor';
 import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useSiteTraffic } from './siteTraffic';
 import { useT } from './Locale';
@@ -25,7 +25,9 @@ export function MarketplaceTabs({ value, onChange, directory = false, counts }: 
   value: SearchType; onChange: (value: SearchType) => void; directory?: boolean; counts?: CatalogCounts;
 }) {
   const types: SearchType[] = directory ? ['products', 'services', 'businesses'] : ['products', 'services'];
-  return <div className="market-tabs" role="group" aria-label="Soort resultaat">
+  const region = directory ? 'search-tabs' : 'store-tabs';
+  return <div className={'market-tabs site-layout-' + region} role="group" aria-label="Soort resultaat">
+    <LayoutHandle region={region} />
     {types.map(type => <CopyAction key={type} copyId={tabCopy[type]} type="button" aria-pressed={value === type}
       onClick={() => onChange(type)}><EditableCopy id={tabCopy[type]} insideAction />
       {counts && type !== 'businesses' && <span className="catalog-count">{counts[type]}</span>}
@@ -126,7 +128,7 @@ export function BusinessDirectory({ q, district }: { q: string; district: string
     {message && <><p className="error" role="alert">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {!data && !message && <p role="status">{t("Bedrijven laden…")}</p>}
     {data?.items.length === 0 && <p className="empty">{t("Geen bedrijven gevonden.")}</p>}
-    {data && <div className="market-results">{data.items.map(company => {
+    {data && <div className="market-results site-layout-search-results"><LayoutHandle region="search-results" />{data.items.map(company => {
       const logo = company.avatar ? profilePhotoUrl(company.username, 'avatar', company.avatar_revision ?? 0) : undefined;
       return <a className="market-row" key={company.username} href={publicProfilePath(company.username)} data-public-profile>
         <span className="market-tile">
@@ -224,20 +226,24 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
     }
   }
 
+  const searchProducts = useCopyText('store-search-products');
+  const searchServices = useCopyText('store-search-services');
+  const editProfileLabel = useCopyText('profile-edit');
   const catalogFilters = <>
     <div className="storefront-search">
       <Search aria-hidden />
-      <input type="search" aria-label={t(services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper')}
-        placeholder={t(services ? 'Zoek diensten bij deze verkoper' : 'Zoek producten bij deze verkoper')}
+      <input type="search" aria-label={services ? searchServices : searchProducts}
+        placeholder={services ? searchServices : searchProducts}
         maxLength={100} value={query} onChange={event => search(event.target.value)} />
       {query && <button type="button" aria-label="Wis zoekterm" onClick={() => search('')}><X aria-hidden /></button>}
     </div>
     <div className="storefront-filter-tabs" role="group" aria-label={services ? 'Dienstcategorieën' : 'Staat van producten'}>
-      {(services ? [{ id: '', name: 'Alles' }, ...(header?.serviceCategories ?? [])]
-        : ['', ...conditions].map(value => ({ id: value, name: value || 'Alles' }))).map(tab =>
+      <CopyAction copyId="store-all" type="button" aria-pressed={!(services ? serviceCategory : condition)}
+        onClick={() => (services ? setServiceCategory : setCondition)('')}><EditableCopy id="store-all" insideAction /></CopyAction>
+      {(services ? header?.serviceCategories ?? [] : conditions.map(value => ({ id: value, name: value }))).map(tab =>
         <button key={tab.id} type="button" aria-pressed={tab.id === (services ? serviceCategory : condition)}
-          data-category-tone={services && tab.id ? storefrontCategoryTone(tab.id) : undefined}
-          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{services && tab.id ? tab.name : t(tab.name)}</button>)}
+          data-category-tone={services ? storefrontCategoryTone(tab.id) : undefined}
+          onClick={() => (services ? setServiceCategory : setCondition)(tab.id)}>{services ? tab.name : t(tab.name)}</button>)}
     </div>
   </>;
 
@@ -249,12 +255,12 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         cover={header.appearance?.cover ? profilePhotoUrl(username, 'cover', header.appearance.revision) : undefined}
         action={<>
           {ownsProfile && editProfile && <button type="button" className="secondary profile-icon-button profile-pencil"
-            aria-label={t("Profiel bewerken")} title={t("Profiel bewerken")} onClick={editProfile}><Pencil aria-hidden /></button>}
+            aria-label={editProfileLabel} title={editProfileLabel} onClick={editProfile}><Pencil aria-hidden /></button>}
           <CopyAction copyId="store-share" type="button" className="secondary profile-share" aria-label={t(business ? 'Winkel delen' : 'Profiel delen')}
             onClick={() => void share()}><Share2 aria-hidden /> <EditableCopy id="store-share" insideAction /></CopyAction>
         </>} />
       <div className="profile-storefront-identity">
-        {!managing && <span className="market-role">{t(business ? 'Bedrijf' : 'Particulier')}</span>}
+        {!managing && <span className="market-role"><EditableCopy id={business ? 'store-role-business' : 'store-role-person'} /></span>}
         <h1>{name}</h1><small>@{header.username}{header.district && ' · ' + header.district}</small>
         {!managing && header.appearance?.bio && <p>{header.appearance.bio}</p>}
       </div>
@@ -262,7 +268,8 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         onClick={() => { setContact(header.contact_listing); if (!userId) signIn?.(); }}>
         <MessageCircle aria-hidden /> <EditableCopy id="store-message" insideAction />
       </CopyAction>}
-      {!managing && business && (business.phone || business.website || business.facebook) && <div className="profile-contact-buttons" aria-label="Zakelijk contact">
+      {!managing && business && (business.phone || business.website || business.facebook) && <div className="profile-contact-buttons site-layout-store-contact" aria-label="Zakelijk contact">
+        <LayoutHandle region="store-contact" />
         {business.phone && <a className="secondary profile-icon-button" href={'tel:' + business.phone.replace(/[^+\d]/g, '')}
           aria-label={'Bellen ' + business.phone} title="Bellen"><Phone aria-hidden /></a>}
         {whatsapp && <a className="secondary profile-icon-button" href={'https://wa.me/' + whatsapp} target="_blank"
@@ -275,22 +282,22 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
       {shareStatus && <p role="status">{shareStatus}</p>}
       {managing && ownerCatalog && <SellerProfileActions business={!!business} username={username} add={ownerCatalog.add} />}
       {header.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
-      {showLink && <label>{t("Profiellink")}<input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
+      {showLink && <label><EditableCopy id="store-link" inLabel /><input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}
     {managing && ownerActions}
     {header && <><div className="profile-storefront-tabs">
       <MarketplaceTabs value={kind} counts={header.counts} onChange={setKind} />
     </div>
-    {managing && services && <button type="button" className="text-button storefront-category-manage"
-      onClick={() => setManagingCategories(true)}>{t("Categorieën beheren")}</button>}
-    {managing ? <details className="seller-catalog-filters"><summary>{t("Zoeken en filters")}</summary>{catalogFilters}</details> : catalogFilters}
+    {managing && services && <CopyAction copyId="store-manage-categories" type="button" className="text-button storefront-category-manage"
+      onClick={() => setManagingCategories(true)}><EditableCopy id="store-manage-categories" insideAction /></CopyAction>}
+    {managing ? <details className="seller-catalog-filters"><CopySummary copyId="store-catalog-filters"><EditableCopy id="store-catalog-filters" insideAction /></CopySummary>{catalogFilters}</details> : catalogFilters}
     {data && (filtered || !header.counts) && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
       ? (data.total ?? data.items.length) === 1 ? 'dienst' : 'diensten'
       : (data.total ?? data.items.length) === 1 ? 'product' : 'producten'}</p>}
     </>}
     {header && !data && !message && <p role="status">{t("Advertenties laden…")}</p>}
-    {data?.items.length === 0 && <p className="empty">{t(filtered ? 'Geen resultaten. Pas je zoekterm of filter aan.' : services ? 'Dit profiel heeft nog geen actieve diensten.' : 'Dit profiel heeft nog geen actieve producten.')}</p>}
-    {data && <div className="profile-catalog-grid">{data.items.map(item => <button className="profile-catalog-item"
+    {data?.items.length === 0 && <p className="empty"><EditableCopy id={filtered ? 'store-empty-filtered' : services ? 'store-empty-services' : 'store-empty-products'} /></p>}
+    {data && <div className="profile-catalog-grid site-layout-store-cards"><LayoutHandle region="store-cards" />{data.items.map(item => <button className="profile-catalog-item"
       key={item.id} type="button" onClick={() => openListing(item)}>
       <img src={listingPhoto(item)} alt="" loading="lazy" />
       <span><strong>{item.title}</strong><ListingCategoryBadge item={item}
@@ -299,9 +306,9 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
         {!services && <small>{t(item.condition)}</small>}</span><ListingViewedCount item={item} /></span>
     </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
-    {data?.next && !message && <button className="secondary market-more" onClick={more} disabled={loadingMore}>
-      {t(loadingMore ? 'Advertenties laden…' : 'Meer advertenties')}
-    </button>}
+    {data?.next && !message && <CopyAction copyId="store-more" className="secondary market-more" onClick={more} disabled={loadingMore}>
+      {loadingMore ? t('Advertenties laden…') : <EditableCopy id="store-more" insideAction />}
+    </CopyAction>}
     {data && !data.next && !userId && registerSeller && <aside className="storefront-register">
       <h2><EditableCopy id="store-cta-title" /></h2>
       {data.sellerIntakeLimited && <p><EditableCopy id="store-cta-caption" /></p>}

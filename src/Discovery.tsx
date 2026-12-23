@@ -1,4 +1,4 @@
-import { CopyAction, EditableCopy } from './SiteCopyEditor';
+import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { ListingViewedCount } from './VisitorCounts';
 import { DisplayPrice, useListingPrices } from './Pricing';
@@ -100,7 +100,7 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
     return <section className="discovery-shelf" data-shelf={group.key} key={group.key} aria-labelledby={`shelf-${group.key}`}>
       <div className="discovery-heading">
         <h2 id={`shelf-${group.key}`}><group.Icon aria-hidden /><EditableCopy id={group.copy} />{group.key === 'deals' && <span>{dealsAmount}</span>}</h2>
-        {filters && <button type="button" className="text-button" onClick={() => browse(filters)}>{t("Bekijk alles")}<span className="sr-only"> · {t(group.title)}</span><ArrowRight aria-hidden /></button>}
+        {filters && <CopyAction copyId="home-browse-all" type="button" className="text-button" onClick={() => browse(filters)}><EditableCopy id="home-browse-all" insideAction /><span className="sr-only"> · {t(group.title)}</span><ArrowRight aria-hidden /></CopyAction>}
       </div>
       <ul className="discovery-rail">
         {items.map(item => <li key={item.id}>
@@ -113,18 +113,19 @@ export function DiscoveryHome({ district, userId, refresh, browse, open }: {
     </section>;
   }
 
-  return <div className="discovery-home">
+  return <div className="discovery-home site-layout-home-sections">
+    <LayoutHandle region="home-sections" />
     {shelf(groups[0])}
     <section className="discovery-categories" aria-labelledby="category-heading">
       <div className="discovery-heading"><h2 id="category-heading"><EditableCopy id="home-categories" /></h2></div>
-      <div>{categoryShortcuts.map(({ category, copyId, Icon }) =>
+      <div className="site-layout-home-categories"><LayoutHandle region="home-categories" />{categoryShortcuts.map(({ category, copyId, Icon }) =>
         <CopyAction copyId={copyId} className="secondary" type="button" key={category} onClick={() => browse({ ...initialDiscovery, category })}><Icon aria-hidden /><EditableCopy id={copyId} insideAction /></CopyAction>)}</div>
     </section>
     {groups.slice(1).map(shelf)}
     {pending && !sections.recent && <div className="discovery-placeholder" aria-hidden="true">
       <span className="skeleton-photo" /><span className="skeleton-photo" />
     </div>}
-    {failed && <div className="empty"><p role="status">{t("Advertenties laden is niet gelukt.")}</p><button className="secondary" onClick={() => setRetry(value => value + 1)}>Opnieuw laden</button></div>}
-    {!pending && !failed && !sections.recent?.length && <div className="empty"><p><Package aria-hidden /> {t("Er zijn nog geen actieve advertenties.")}</p></div>}
+    {failed && <div className="empty"><p role="status">{t("Advertenties laden is niet gelukt.")}</p><CopyAction copyId="home-reload-listings" className="secondary" onClick={() => setRetry(value => value + 1)}><EditableCopy id="home-reload-listings" insideAction /></CopyAction></div>}
+    {!pending && !failed && !sections.recent?.length && <div className="empty"><p><Package aria-hidden /> <EditableCopy id="home-no-listings" /></p></div>}
   </div>;
 }

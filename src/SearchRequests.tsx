@@ -1,3 +1,4 @@
+import { EditableCopy } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { say } from './Feni';
 import { useEffect, useState } from 'react';
@@ -52,7 +53,7 @@ export function RequestOffer({ scope, userId, signIn, onSaved, editable = false 
   }
 
   return <form className="request-offer" onSubmit={event => { event.preventDefault(); void save(); }}>
-    {editable && <label>Wat zoek je?
+    {editable && <label><EditableCopy id="search-request-question" inLabel />
       <input required maxLength={100} value={draftQuery} disabled={busy} onChange={event => setDraftQuery(event.target.value)}
         placeholder="Bijvoorbeeld een laptop of een schilder" />
     </label>}
@@ -85,7 +86,7 @@ export function NewSearchRequest({ userId, signIn, openRequests }: {
 }) {
   const [saved, setSaved] = useState<SearchRequest>();
   return <section>
-    <h1>Plaats een zoekvraag</h1>
+    <h1><EditableCopy id="search-request-create" /></h1>
     {saved ? <RequestConfirmation request={saved} openRequests={openRequests} /> :
       <RequestOffer editable scope={{ q: '', district: '', category: '' }} userId={userId} signIn={signIn} onSaved={setSaved} />}
   </section>;
@@ -124,7 +125,7 @@ export function MySearchRequests({ onCreate }: { onCreate: () => void }) {
   }
 
   return <section>
-    <h1>{t("Mijn zoekvragen")}</h1>
+    <h1><EditableCopy id="profile-requests" /></h1>
     <p>Passende advertenties verschijnen bij Berichten → Passende advertenties.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!requests && !error && <p role="status">Zoekvragen laden…</p>}
