@@ -1,3 +1,5 @@
+import { raffleEnabled, raffleRequest } from '../server/raffle.js';
+import { raffleMedia } from '../src/raffle-media.js';
 import { siteCopyRequest } from '../server/site-copy.js';
 import { moduleNotifications, sellerModuleRequests } from '../server/seller-modules.js';
 import { exchangeRateResponse } from '../server/exchange-rate.js';
@@ -230,6 +232,18 @@ export default {
       const url = new URL(request.url);
       if (request.method === 'POST' && request.headers.get('origin') !== url.origin) return fail('Ongeldige aanvraag.', 403);
       const action = url.searchParams.get('action');
+      if (action === 'raffle-preview' && request.method === 'GET') return json(
+        { allowed:process.env.VERCEL_ENV==='preview',mediaReady:raffleMedia });
+      const campaignPreview = process.env.VERCEL_ENV === 'preview' &&
+        process.env.VERCEL_GIT_COMMIT_REF === 'codex/sukufeni-kerstloting-preview';
+      if (campaignPreview && action !== 'raffle') return fail('Gebruik de geïsoleerde kerstlotingpreview.',404);
+      if (action === 'raffle') {
+        if (raffleEnabled()) return await raffleRequest(request,url,database());
+        const mode=url.searchParams.get('mode');
+        if (request.method==='GET' && mode==='access') return json({allowed:false});
+        if (request.method==='GET' && (!mode || mode==='summary')) return json({status:'draft'});
+        return fail('De campagne is nog niet beschikbaar.',404);
+      }
       if (action && ['forgot','reset-password','delete-account'].includes(action)) return await accounts(request,action,database());
       if (action === 'verification') return await verification(request, database());
       if (action === 'slots' || action === 'slot-requests') return await capacity(request, database(), action === 'slot-requests');

@@ -202,6 +202,7 @@ export const translations: Record<string, readonly [english: string, sranan: str
   'Gepauzeerd': ['Paused', 'A wakti'],
   'Verwijderd': ['Removed', 'Puru kba'],
   'Conditie': ['Condition', 'Fa a sani de'],
+  'Alle betaalmethoden': ['All payment methods', 'Ala fasi fu pai'],
   'Betaalmethode': ['Payment method', 'Fa yu e pai'],
   'Contant': ['Cash', 'Moni na anu'],
   'Bankoverschrijving': ['Bank transfer', 'Seni moni nanga banku'],

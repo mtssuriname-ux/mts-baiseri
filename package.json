@@ -1,10 +1,10 @@
 {
   "name": "mts-sukufeni",
-  "version": "0.10.27-beta.1",
+  "version": "0.10.28-beta.1",
   "description": "",
   "scripts": {
-    "dev": "vite",
-    "build": "node scripts/check-guide.mjs && tsc --noEmit && vite build && node scripts/build-offline.mjs",
+    "dev": "node scripts/prepare-raffle-media.mjs && vite",
+    "build": "node scripts/prepare-raffle-media.mjs && node scripts/check-guide.mjs && tsc --noEmit && vite build && node scripts/build-offline.mjs",
     "typecheck": "tsc --noEmit"
   },
   "repository": {

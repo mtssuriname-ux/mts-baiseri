@@ -1,4 +1,5 @@
 import { isSellerModule } from '../src/sellerModules.js';
+import { raffleCode } from '../src/raffle.js';
 import { handleModuleRequest, pendingSellerModules } from './seller-modules.js';
 import { waitUntil } from '@vercel/functions';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
@@ -67,8 +68,11 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       (input.action === 'delete' && input.confirm !== 'VERWIJDEREN') ||
       (input.action === 'set-extra' && (!Number.isInteger(input.extra) || input.extra < 0 || input.extra > 1000000)))
       return fail('Controleer de gekozen actie en de ingevulde gegevens.', 400);
-    const [result] = await sql`SELECT public.market_admin_change(${user.id}::uuid,${input.id}::uuid,
-      ${input.action},${input.action === 'set-extra' ? input.extra : null}::integer) AS status`;
+    const [result] = await sql`WITH account_change AS MATERIALIZED (
+      SELECT public.market_admin_change(${user.id}::uuid,${input.id}::uuid,
+        ${input.action},${input.action === 'set-extra' ? input.extra : null}::integer) AS status
+    ) SELECT status, CASE WHEN status='ok' AND ${input.action} IN ('block','unblock','delete')
+      THEN public.market_raffle_capture(${raffleCode},${input.id}::uuid) END AS raffle_refresh FROM account_change`;
     if (result.status === 'missing') return fail('Dit account bestaat niet meer.', 404);
     if (result.status !== 'ok') return fail('Deze actie is niet toegestaan voor dit account.', 403);
     if (input.action === 'delete') waitUntil(cleanPhotos(sql).catch(() => console.error('Photo cleanup queued for retry')));
