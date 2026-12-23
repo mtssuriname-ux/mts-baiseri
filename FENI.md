@@ -208,7 +208,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
-2. Bekijk de koers met bron en tijdstip in Suriname. Ontbreekt de koers, controleer je verbinding en probeer het later opnieuw.
+2. Bekijk de koers met bron en tijdstip in Suriname. Kies CME-koers handmatig bijwerken als de automatische koers achterloopt.
 3. Zoek op naam of e-mailadres. Kies bij Accountstatus bijvoorbeeld Geblokkeerd. Geen resultaat? Kies Alle gebruikers en wis de zoektekst.
 4. Kies bij Sorteren op bijvoorbeeld Nieuwste eerst of Naam A–Z.
 5. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
@@ -320,6 +320,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Open je eigen Profiel en kies SukuFeni Uitnodigingsactie zodra deze beschikbaar is. Lees Hoe telt een aanmelding? voor de voorwaarden.
 2. Kies Deel mijn uitnodigingslink of deel een advertentie of winkel met de gewone deelknop. De aanmelding telt voor de eigenaar van de gedeelde advertentie of winkel.
 3. Bekijk Mijn geldige aanmeldingen en de Ranglijst. Een nieuwe gebruiker moet via de uitnodiging registreren en het e-mailadres vóór sluiting bevestigen.
+
+## CME-koers handmatig bijwerken <!-- admin-cme-rate -->
+1. Open Beheerdashboard en kies CME-koers handmatig bijwerken. Open CME en lees bij Cash Rate de verkoopkoersen onder We Sell.
+2. Vul USD-verkoopkoers in SRD, EUR-verkoopkoers in SRD en Tijdstip bij CME (Surinaamse tijd) in. Neem het tijdstip van CME over.
+3. Kies CME-koers opslaan. Controleer het nieuwe tijdstip. Staat er al een nieuwere koers online, dan blijft die gelden.
 
 ## Account blokkeren <!-- admin-block -->
 1. Kies Blokkeren bij Account beheren. Bekijk hoeveel actieve advertenties de verkoper heeft.

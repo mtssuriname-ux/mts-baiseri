@@ -1,7 +1,8 @@
+import type { ExchangeRate } from './currency';
 import { ViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { sellerModules, type SellerModule } from './sellerModules';
 import { android } from './PhoneAlerts';
-import { DisplayPrice, useExchangeRate } from './Pricing';
+import { DisplayPrice, useExchangeRate, useSaveExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ChevronRight, ShieldCheck, Tag } from 'lucide-react';
@@ -198,6 +199,38 @@ function SellerModuleQueue() {
   </>;
 }
 
+function ManualCmeRate() {
+  const acceptRate = useSaveExchangeRate();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error: boolean }>();
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const values = new FormData(event.currentTarget);
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      const { rate } = await call<{ rate: ExchangeRate }>('admin-dashboard', post({
+        action: 'save-cme-rate', usd: values.get('usd'), eur: values.get('eur'), observed: values.get('observed'),
+      }));
+      acceptRate(rate);
+      setMessage({ text:'CME-koers opgeslagen.', error:false });
+    } catch (error) { setMessage({ text:errorText(error), error:true }); }
+    finally { setBusy(false); }
+  }
+  return <details data-guide="admin-cme-rate">
+    <summary>CME-koers handmatig bijwerken</summary>
+    <p>Open <a href="https://www.cme.sr/" target="_blank" rel="noopener noreferrer">CME</a>. Neem bij Cash Rate de bedragen onder We Sell en het tijdstip van CME over.</p>
+    <form onSubmit={save}>
+      <label>USD-verkoopkoers in SRD<input name="usd" inputMode="decimal" required maxLength={9} /></label>
+      <label>EUR-verkoopkoers in SRD<input name="eur" inputMode="decimal" required maxLength={9} /></label>
+      <label>Tijdstip bij CME (Surinaamse tijd)<input name="observed" type="datetime-local" required /></label>
+      <button type="submit" className="secondary" disabled={busy}>CME-koers opslaan</button>
+    </form>
+    {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+  </details>;
+}
+
 export function AdminDashboard({ unreadRegistrations, openModules }: { unreadRegistrations: number; openModules: boolean }) {
   const rate = useExchangeRate();
   const [showModules, setShowModules] = useState(openModules);
@@ -330,6 +363,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
         timeZone: 'America/Paramaribo', dateStyle: 'medium', timeStyle: 'short',
       })}</time> (Suriname)</span>}
     </div>
+    {list && <ManualCmeRate />}
     <h2>Gebruikers</h2>
     <label>Zoek op naam of e-mailadres<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
     <div className="admin-filters">

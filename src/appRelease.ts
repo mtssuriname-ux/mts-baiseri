@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Beheerders kunnen bij uitbetalingen een betalingskenmerk vastleggen en bij een blokkade actieve advertenties pauzeren.',
+    'Beheerders kunnen de contante verkoopkoersen van CME handmatig bijwerken als automatisch ophalen achterloopt.',
   ],
 };
 

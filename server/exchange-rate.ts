@@ -1,4 +1,4 @@
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { isCurrentRate, isRateAmount, type ExchangeRate } from '../src/currency.js';
 
 // Use the same public request that CME's home page uses to fill its cash-rate table.
@@ -59,19 +59,35 @@ async function fetchSaleRates() {
   return null;
 }
 
+export async function saveCmeRate(sql: NeonQueryFunction<false, false>, rate: ExchangeRate) {
+  const [saved] = await sql`INSERT INTO public.market_cme_cash_rate (srd_per_usd, srd_per_eur, observed_at)
+    VALUES (${rate.srdPerUsd}, ${rate.srdPerEur}, ${rate.observedAt}::timestamptz)
+    ON CONFLICT (singleton) DO UPDATE SET srd_per_usd=EXCLUDED.srd_per_usd, srd_per_eur=EXCLUDED.srd_per_eur,
+      observed_at=EXCLUDED.observed_at
+    WHERE market_cme_cash_rate.observed_at <= EXCLUDED.observed_at
+    RETURNING observed_at`;
+  if (!saved) return false;
+  if (!cached || cached.observedAt <= rate.observedAt) cached = rate;
+  return true;
+}
+
+export function manualCmeRate(usd: unknown, eur: unknown, observed: unknown): ExchangeRate | null {
+  const amount = (value: unknown) => typeof value === 'string' && /^\d{1,6}([.,]\d{1,2})?$/.test(value.trim()) ? cashRate(value) : null;
+  if (typeof observed !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(observed)) return null;
+  const date = new Date(observed + ':00-03:00');
+  if (!Number.isFinite(date.getTime()) || new Date(date.getTime()-10_800_000).toISOString().slice(0,16)!==observed) return null;
+  const rate: ExchangeRate = {
+    srdPerUsd: amount(usd), srdPerEur: amount(eur), observedAt: date.toISOString(), source:'CME', basis:'cash-sell',
+  };
+  return rate.srdPerUsd && rate.srdPerEur && isCurrentRate(rate) && date.getTime()<=Date.now() ? rate : null;
+}
+
 async function savedCmeRate(live: ExchangeRate | null) {
   const url = process.env.DATABASE_URL;
   if (!url) return null;
   const sql = neon(url);
   try {
-    if (live) {
-      await sql`INSERT INTO public.market_cme_cash_rate (srd_per_usd,srd_per_eur,observed_at)
-        VALUES (${live.srdPerUsd},${live.srdPerEur},${live.observedAt}::timestamptz)
-        ON CONFLICT (singleton) DO UPDATE SET srd_per_usd=EXCLUDED.srd_per_usd, srd_per_eur=EXCLUDED.srd_per_eur,
-          observed_at=EXCLUDED.observed_at
-        WHERE market_cme_cash_rate.observed_at <= EXCLUDED.observed_at`;
-      return null;
-    }
+    if (live && await saveCmeRate(sql, live)) return live;
     const [row] = await sql`SELECT srd_per_usd::float8 AS "srdPerUsd", srd_per_eur::float8 AS "srdPerEur",
       observed_at AS "observedAt" FROM public.market_cme_cash_rate`;
     if (!row) return null;
@@ -89,8 +105,9 @@ export function getExchangeRate(): Promise<ExchangeRate | null> {
   pending = (async () => {
     const live = await fetchSaleRates();
     if (live) {
-      await savedCmeRate(live);
-      cached = live;
+      const saved = await savedCmeRate(live);
+      const latest = saved && saved.observedAt > live.observedAt ? saved : live;
+      if (!cached || cached.observedAt <= latest.observedAt) cached = latest;
       nextAttempt = Date.now() + refreshInterval;
     } else {
       const saved = await savedCmeRate(null);
@@ -105,7 +122,7 @@ export function getExchangeRate(): Promise<ExchangeRate | null> {
 export async function exchangeRateResponse() {
   const rate = await getExchangeRate();
   return Response.json({ rate }, { headers: {
-    'cache-control': rate ? 'public, max-age=300' : 'no-store',
-    'vercel-cdn-cache-control': rate ? 'public, s-maxage=600' : 'no-store',
+    'cache-control': rate ? 'public, max-age=60' : 'no-store',
+    'vercel-cdn-cache-control': rate ? 'public, s-maxage=60' : 'no-store',
   } });
 }

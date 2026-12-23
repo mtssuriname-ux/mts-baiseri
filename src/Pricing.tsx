@@ -7,11 +7,13 @@ import { listingPrice, type ListingAmount } from './marketplace';
 const preferenceKey = 'sukufeni:currency';
 const rateKey = 'sukufeni:cme-cash-sell-rate';
 const refreshMs = 15 * 60 * 1000;
-const PricingContext = createContext<{ currency: Currency; rate: ExchangeRate | null; choose: (currency: Currency) => void }>({
-  currency: 'SRD', rate: null, choose: () => {},
+const PricingContext = createContext<{ currency: Currency; rate: ExchangeRate | null; choose: (currency: Currency) => void; acceptRate: (rate: ExchangeRate) => void }>({
+  currency: 'SRD', rate: null, choose: () => {}, acceptRate: () => {},
 });
 
 const rateNumber = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+export function useSaveExchangeRate() { return useContext(PricingContext).acceptRate; }
 
 export function useExchangeRate() {
   const { rate } = useContext(PricingContext);
@@ -41,6 +43,14 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   });
   const [rate, setRate] = useState(cachedRate);
 
+  function acceptRate(next: ExchangeRate) {
+    setRate(current => isCurrentRate(current) && current.observedAt > next.observedAt ? current : next);
+    const stored = cachedRate();
+    if (!stored || stored.observedAt <= next.observedAt) {
+      try { localStorage.setItem(rateKey, JSON.stringify(next)); } catch { /* Storage is optional. */ }
+    }
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     let refreshing = false;
@@ -50,8 +60,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
       try {
         const { rate } = await call<{ rate: unknown }>('exchange-rate', { signal: controller.signal });
         if (!controller.signal.aborted && isCurrentRate(rate)) {
-          setRate(rate);
-          try { localStorage.setItem(rateKey, JSON.stringify(rate)); } catch { /* Storage is optional. */ }
+          acceptRate(rate);
         }
       } catch { /* Keep the previous rate until it expires. */ }
       finally {
@@ -77,7 +86,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(preferenceKey, next); } catch { /* Storage is optional. */ }
   }
 
-  return <PricingContext.Provider value={{ currency, rate, choose }}>
+  return <PricingContext.Provider value={{ currency, rate, choose, acceptRate }}>
     {children}
   </PricingContext.Provider>;
 }

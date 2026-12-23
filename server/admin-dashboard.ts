@@ -6,6 +6,7 @@ import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
 import { isRegistrationAdmin, markRegistrationsRead, registrationPage } from './admin-registrations.js';
 import { siteTraffic, storeTraffic } from './site-traffic.js';
+import { manualCmeRate, saveCmeRate } from './exchange-rate.js';
 import { cleanPhotos } from './accounts.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -47,6 +48,12 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
 
   if (request.method === 'POST') {
     const input = await request.json().catch(() => null);
+    if (input?.action === 'save-cme-rate') {
+      const rate = manualCmeRate(input.usd, input.eur, input.observed);
+      if (!rate) return fail('Controleer beide verkoopkoersen en het tijdstip van CME.', 400);
+      if (!await saveCmeRate(sql, rate)) return fail('Er staat al een nieuwere CME-koers online.', 409);
+      return respond({ rate });
+    }
     if (input?.action === 'review-seller-module') {
       if (typeof input.id !== 'string' || !uuid.test(input.id) || !isSellerModule(input.module) ||
         (input.kind !== 'viewed' && input.kind !== 'approved' && input.kind !== 'declined')) {
