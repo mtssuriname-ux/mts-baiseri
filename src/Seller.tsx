@@ -1,3 +1,4 @@
+import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { CurrencyChoices } from './Pricing';
 import { isCurrency } from './currency';
@@ -48,7 +49,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const stage = useRef<HTMLHeadingElement>(null);
   const { id, step, fields, photo } = draft;
   const currency = isCurrency(fields.currency) ? fields.currency : 'SRD';
-  const currencyField = <label>{t("Valuta")}<select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
+  const currencyField = <label><EditableCopy id="field-currency" inLabel /><select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
   const service = fields.category === 'Diensten';
   const subs = categories[fields.category] ?? [];
   const owner = userId ?? 'guest';
@@ -176,16 +177,20 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       <button className="secondary market-more" type="button" onClick={() => resume(deviceDraft)}>Open concept van dit apparaat</button>}
   </>;
   if (chooseType) return <section className="market-seller" data-guide="sell">
-    <h1>{t("Wat wil je plaatsen?")}</h1>
+    <h1><EditableCopy id="sell-choose-title" /></h1>
     <div className="market-choices">
-      <button type="button" onClick={() => start('product')}><Box aria-hidden />
-        <span><strong>{t("Een product")}</strong><small>Bijvoorbeeld een laptop, fiets of meubel.</small></span><ChevronRight aria-hidden /></button>
-      <button type="button" onClick={() => start('service')}><Wrench aria-hidden />
-        <span><strong>{t("Een dienst")}</strong><small>Bijvoorbeeld reparatie, les of onderhoud.</small></span><ChevronRight aria-hidden /></button>
+      <CopyAction copyId="sell-product" type="button" onClick={() => start('product')}><Box aria-hidden />
+        <span><strong><EditableCopy id="sell-product" insideAction /></strong><small><EditableCopy id="sell-product-caption" insideAction /></small></span><ChevronRight aria-hidden /></CopyAction>
+      <CopyAction copyId="sell-service" type="button" onClick={() => start('service')}><Wrench aria-hidden />
+        <span><strong><EditableCopy id="sell-service" insideAction /></strong><small><EditableCopy id="sell-service-caption" insideAction /></small></span><ChevronRight aria-hidden /></CopyAction>
     </div>
     {draftButtons}
     <button className="text-button" type="button" onClick={onBack}>{t("Terug")}</button>
   </section>;
+
+  const publishCopy = userId ? 'sell-publish' : 'sell-sign-in';
+  const serviceSubmit = listing ? 'sell-save' : !servicePreview ? 'sell-preview' : publishCopy;
+  const productSubmit = listing ? 'sell-save' : step < 3 ? 'field-next' : publishCopy;
 
   if (service) {
     const priceMode = (fields.price_mode || 'fixed') as PriceMode;
@@ -193,9 +198,10 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     const servicePhoto = photoUrl || existingPhoto;
     const illustration = serviceArtwork(fields.subcategory ?? '');
     return <section className="market-seller" data-guide={listing ? 'edit' : servicePreview ? 'publish' : 'details'}>
-      <h1>{listing ? 'Dienst bewerken' : servicePreview ? 'Voorbeeld van je dienst' : 'Je dienst toevoegen'}</h1>
+      <h1><EditableCopy id={listing ? 'sell-service-edit' : servicePreview ? 'sell-service-preview' : 'sell-service-add'} /></h1>
       {!listing && !servicePreview && draftButtons}
-      <form onSubmit={submit}>
+      <form className="site-layout-sell-fields" onSubmit={submit}>
+      <LayoutHandle region="sell-fields" />
         {servicePreview ? <div className="market-service-preview">
           <img src={servicePhoto || illustration} alt={servicePhoto ? "Foto van je dienst" : "Illustratie van de dienstencategorie"} />
           <h2>{fields.title}</h2><strong>{listingPrice({ price: fields.price?.replace(',', '.') || null, price_mode: priceMode, currency })}</strong>
@@ -212,8 +218,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
               <small>{servicePhoto ? 'Voorbeeld van je foto' : 'Optioneel. Zonder foto tonen we een illustratie van je categorie.'}</small>
             </div>
           </div>
-          <label>{t("Titel")}<input className="market-service-title" required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
-          <label>{t("Dienstencategorie")}
+          <label><EditableCopy id="field-title" inLabel /><input className="market-service-title" required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={e => update('title', e.target.value)} /></label>
+          <label><EditableCopy id="field-service-category" inLabel />
             <span className="market-service-category">
               <img src={illustration} alt="" />
               <select required value={fields.subcategory ?? ''} onChange={e => update('subcategory', e.target.value)}>
@@ -226,7 +232,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
               </select>
             </span>
           </label>
-          {userId && <label>Categorie op je profiel (optioneel)
+          {userId && <label><EditableCopy id="sell-service-store-category" inLabel />
             <select className="storefront-category-select" value={fields.storefront_category_id ?? ''} disabled={busy || !!storefrontError}
               onChange={event => update('storefront_category_id', event.target.value)}>
               <option value="">{t("Geen categorie")}</option>
@@ -236,28 +242,27 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
           </label>}
           {storefrontError && <p role="alert" className="error">{storefrontError} <button type="button" className="text-button"
             onClick={() => setStorefrontRetry(value => value + 1)}>{t("Probeer opnieuw")}</button></p>}
-          <label>{t("District")}<select required value={fields.district ?? ''} onChange={e => update('district', e.target.value)}>
+          <label><EditableCopy id="search-district" inLabel /><select required value={fields.district ?? ''} onChange={e => update('district', e.target.value)}>
             <Options choices={districts} empty="Kies een district" /></select></label>
-          <label>{t("Prijs")}<select value={priceMode} onChange={e => update('price_mode', e.target.value)}>
+          <label><EditableCopy id="field-price" inLabel /><select value={priceMode} onChange={e => update('price_mode', e.target.value)}>
             {Object.entries(servicePriceModes).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
           </select></label>
-          {priceMode !== 'quote' && <>{currencyField}<label>{t('Bedrag')} ({currency})<input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
+          {priceMode !== 'quote' && <>{currencyField}<label><EditableCopy id="field-amount" inLabel /> ({currency})<input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
             value={fields.price ?? ''} onChange={e => update('price', e.target.value)} /></label></>}
-          <label>{t("Omschrijving")}<textarea required={!listing} rows={3} maxLength={1000}
+          <label><EditableCopy id="field-description" inLabel /><textarea required={!listing} rows={3} maxLength={1000}
             value={fields.description ?? ''} onChange={e => update('description', e.target.value)} /></label>
 
         </>}
         {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod bij Passende advertenties zien.</p>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{t(busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' :
-          !servicePreview ? 'Voorbeeld bekijken' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen')}</button>
+        <CopyAction copyId={serviceSubmit} className="primary" disabled={busy}>{busy ? t('Even wachten…') : <EditableCopy id={serviceSubmit} insideAction />}</CopyAction>
         <div className="market-form-actions">
           <button type="button" className="text-button" disabled={busy} onClick={() => {
             if (servicePreview) setServicePreview(false);
             else if (listing || prefill || photoOffer || initialKind) onBack();
             else setChooseType(true);
           }}>{t("Terug")}</button>
-          {!listing && <button type="button" className="text-button" disabled={busy} onClick={() => void save()}>{t("Bewaar als concept")}</button>}
+          {!listing && <CopyAction copyId="sell-draft" type="button" className="text-button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}
         </div>
       </form>
     </section>;
@@ -265,16 +270,17 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
 
   return <section data-guide={listing ? 'edit' : step === 1 ? 'sell' : step === 2 ? 'details' : 'publish'}>
     <button className="text-button back" type="button" disabled={busy} onClick={() => listing || (step === 1 && (prefill || photoOffer || initialKind)) ? onBack() : step === 1 ? setChooseType(true) : go(step - 1)}><ArrowLeft aria-hidden /> {t("Terug")}</button>
-    <h1>{listing ? 'Advertentie bewerken' : 'Artikel verkopen'}</h1>
+    <h1><EditableCopy id={listing ? 'sell-product-edit' : 'sell-product-add'} /></h1>
     {fields.targetRequest && <p className="slot-panel">Bij het plaatsen kan de koper je aanbod met foto bij Passende advertenties zien.</p>}
     {userId && !listing && <SellerSlots key={userId} />}
     {!listing && <>
     <div className="seller-progress" aria-hidden="true" data-details={step > 1}><span /><span /></div>
-    <h2 ref={stage} tabIndex={-1}>{step === 1 ? 'Stap 1 van 2 · Foto' : 'Stap 2 van 2 · Gegevens'}</h2>
+    <h2 ref={stage} tabIndex={-1}><EditableCopy id={step === 1 ? 'sell-step-photo' : 'sell-step-details'} /></h2>
     {draftButtons}
     {step === 1 && <p>Gebruik een duidelijke foto van je artikel of een voorbeeld van je werk.</p>}
     </>}
-    <form onSubmit={submit}>
+    <form className="site-layout-sell-fields" onSubmit={submit}>
+      <LayoutHandle region="sell-fields" />
       <div key={step === 1 ? 'photo' : 'details'} className={step === 1 ? 'photo-picker step-enter' : 'photo-picker compact step-enter'} data-direction={direction}>
         {(photo && photoUrl) || listing ? <img src={(photo && photoUrl) || endpoint('photo', { id })} alt="Foto van je artikel" /> :
           <div className="photo-empty"><ImagePlus size={54} aria-hidden /><span>{t("Voeg een foto toe")}</span></div>}
@@ -298,16 +304,16 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
         </div>
       </div>
       {step >= 2 && <div className="seller-fields step-enter" data-direction={direction}>
-        <label>{service ? 'Naam van je dienst' : 'Naam'}<input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
-        <label>{t("Categorie")}<select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
+        <label><EditableCopy id={service ? 'sell-service-name' : 'field-name'} inLabel /><input required minLength={2} maxLength={100} value={fields.title ?? ''} onChange={event => update('title', event.target.value)} /></label>
+        <label><EditableCopy id="search-category" inLabel /><select required value={fields.category ?? ''} onChange={event => update('category', event.target.value)}>
           <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Kies een categorie" />
         </select></label>
-        {subs.length > 0 && <label>{t("Subcategorie")}<select required value={fields.subcategory ?? ''} onChange={event => update('subcategory', event.target.value)}>
+        {subs.length > 0 && <label><EditableCopy id="field-subcategory" inLabel /><select required value={fields.subcategory ?? ''} onChange={event => update('subcategory', event.target.value)}>
           <Options choices={subs} empty="Kies een subcategorie" />
         </select></label>}
         {currencyField}
-        <label>{t("Prijs")} <span className="price-input"><span>{currency}</span><input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" value={fields.price ?? ''} onChange={event => update('price', event.target.value)} /></span></label>
-        <label className="checkbox"><input type="checkbox" checked={fields.negotiable === 'on'} onChange={event => update('negotiable', event.target.checked ? 'on' : '')} /> Prijs is bespreekbaar</label>
+        <label><EditableCopy id="field-price" inLabel /> <span className="price-input"><span>{currency}</span><input required inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" value={fields.price ?? ''} onChange={event => update('price', event.target.value)} /></span></label>
+        <label className="checkbox"><input type="checkbox" checked={fields.negotiable === 'on'} onChange={event => update('negotiable', event.target.checked ? 'on' : '')} /> <EditableCopy id="sell-negotiable" inLabel /></label>
       </div>}
       {step === 3 && <fieldset className="seller-extra step-enter">
         <legend tabIndex={-1} ref={extraHeading}>{service ? 'District en betaling' : 'Conditie, district en betaling'}</legend>
@@ -317,19 +323,19 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
           </select></label>
         )}
       </fieldset>}
-      {(listing || (service && step === 3)) && <label>{service ? 'Wat houdt je dienst in?' : 'Extra details (optioneel)'}
+      {(listing || (service && step === 3)) && <label><EditableCopy id={service ? 'sell-service-extra' : 'sell-extra'} inLabel />
         <textarea rows={4} maxLength={1000} value={fields.description ?? ''}
           placeholder={service ? 'Beschrijf wat je doet, wat bij de prijs hoort en waar je werkt' : 'Bijvoorbeeld merk, maat, accessoires of beschadigingen'} onChange={event => update('description', event.target.value)} />
       </label>}
-      {step === 3 && <label>Notitie voor de koper (optioneel)
+      {step === 3 && <label><EditableCopy id="sell-note" inLabel />
         <textarea rows={3} maxLength={1000} value={fields.seller_note ?? ''}
           placeholder="Bijvoorbeeld schade, wat erbij zit of wanneer je bereikbaar bent"
           onChange={event => update('seller_note', event.target.value)} />
-        <small className="field-hint">De koper ziet deze notitie op je advertentie, onder Productdetails.</small>
+        <small className="field-hint"><EditableCopy id="sell-note-caption" inLabel /></small>
       </label>}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary" disabled={busy || (!listing && !photo)}>{t(busy ? 'Even wachten…' : listing ? 'Wijzigingen opslaan' : step < 3 ? 'Verder' : userId ? 'Plaats advertentie' : 'Log in om te plaatsen')}</button>
-      {!listing && <button className="text-button centered" type="button" disabled={busy} onClick={() => void save()}>{t("Bewaar als concept")}</button>}
+      <CopyAction copyId={productSubmit} className="primary" disabled={busy || (!listing && !photo)}>{busy ? t('Even wachten…') : <EditableCopy id={productSubmit} insideAction />}</CopyAction>
+      {!listing && <CopyAction copyId="sell-draft" className="text-button centered" type="button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}
     </form>
   </section>;
 }

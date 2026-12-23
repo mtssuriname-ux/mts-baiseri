@@ -1,4 +1,4 @@
-import { CopyAction, EditableCopy, SiteCopyProvider, SiteCopyToggle, useCopyText } from './SiteCopyEditor';
+import { CopyAction, CopySummary, EditableCopy, LayoutHandle, SiteCopyProvider, SiteCopyToggle, useCopyText } from './SiteCopyEditor';
 import { ListingViewedCount, ViewedCount } from './VisitorCounts';
 import { ModuleNotices } from './ModuleNotices';
 import { LanguageSelector, LocaleProvider, useT } from './Locale';
@@ -69,9 +69,9 @@ function Breadcrumb({ trail }: { trail: Crumb[] }) {
 }
 
 const profileLinks = [
-  { page: 'saved', label: 'Favorieten', Icon: Bookmark },
-  { page: 'requests', label: 'Mijn zoekvragen', Icon: Search },
-  { page: 'push', label: 'Pushmeldingen', Icon: Bell },
+  { page: 'saved', copyId: 'profile-favorites', Icon: Bookmark },
+  { page: 'requests', copyId: 'profile-requests', Icon: Search },
+  { page: 'push', copyId: 'profile-push', Icon: Bell },
 ] as const;
 
 function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, openAlerts, accountEntry }: {
@@ -79,7 +79,6 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
   onLogout: () => void; openItem: (id: string) => void; counts: Record<string,number>;
   openAlerts: (tab: typeof alertTabs[number]['id']) => void; accountEntry: boolean;
 }) {
-  const t = useT();
   const [moderator, setModerator] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -87,41 +86,42 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
       .then(result => { if (!controller.signal.aborted) setModerator(result.allowed); }).catch(() => {});
     return () => controller.abort();
   }, []);
-  return <section className="owner-profile-management" aria-label="Profiel beheren" data-guide="profile-management">
-    <button type="button" className="owner-menu-row" onClick={() => navigate('mine')}>
-      <Tag aria-hidden /><span>{t("Mijn advertenties")}</span><ChevronRight aria-hidden />
-    </button>
+  return <section className="owner-profile-management site-layout-profile-menu" aria-label="Profiel beheren" data-guide="profile-management">
+    <LayoutHandle region="profile-menu" />
+    <CopyAction copyId="profile-listings-title" type="button" className="owner-menu-row" onClick={() => navigate('mine')}>
+      <Tag aria-hidden /><EditableCopy id="profile-listings-title" insideAction /><ChevronRight aria-hidden />
+    </CopyAction>
     <details className="owner-menu-group">
-      <summary className="owner-menu-row"><Bell aria-hidden /><span>Activiteit</span><ChevronDown aria-hidden /></summary>
+      <CopySummary copyId="profile-activity" className="owner-menu-row"><Bell aria-hidden /><EditableCopy id="profile-activity" insideAction /><ChevronDown aria-hidden /></CopySummary>
       <div className="owner-menu-panel">
-        {alertTabs.map(({ id, label, Icon }) => <button className="owner-menu-row" key={id} type="button" onClick={() => openAlerts(id)}>
-          <Icon aria-hidden /><span>{t(label)}</span>
+        {alertTabs.map(({ id, copyId, Icon }) => <CopyAction copyId={copyId} className="owner-menu-row" key={id} type="button" onClick={() => openAlerts(id)}>
+          <Icon aria-hidden /><EditableCopy id={copyId} insideAction />
           {counts[id] > 0 ? <b className="profile-count" aria-label={counts[id] + ' nieuw'}>{counts[id] > 99 ? '99+' : counts[id]}</b> : <ChevronRight aria-hidden />}
-        </button>)}
+        </CopyAction>)}
       </div>
     </details>
-    {profileLinks.map(({ page, label, Icon }) => <button key={page} type="button" className="owner-menu-row" onClick={() => navigate(page)}>
-      <Icon aria-hidden /><span>{t(label)}</span><ChevronRight aria-hidden />
-    </button>)}
+    {profileLinks.map(({ page, copyId, Icon }) => <CopyAction copyId={copyId} key={page} type="button" className="owner-menu-row" onClick={() => navigate(page)}>
+      <Icon aria-hidden /><EditableCopy id={copyId} insideAction /><ChevronRight aria-hidden />
+    </CopyAction>)}
     <details className="owner-menu-group">
-      <summary className="owner-menu-row"><ChartNoAxesColumn aria-hidden /><span>Statistieken en beheer</span><ChevronDown aria-hidden /></summary>
+      <CopySummary copyId="profile-management" className="owner-menu-row"><ChartNoAxesColumn aria-hidden /><EditableCopy id="profile-management" insideAction /><ChevronDown aria-hidden /></CopySummary>
       <div className="owner-menu-panel owner-menu-dashboard">
         <ProfileOverview openListings={() => navigate('mine')} openItem={openItem} openAdmin={() => navigate('admin-users')} compact />
-        {moderator && <button type="button" className="owner-menu-row" onClick={() => navigate('moderation')}>
-          <ShieldCheck aria-hidden /><span>Moderatie</span><ChevronRight aria-hidden />
-        </button>}
+        {moderator && <CopyAction copyId="profile-moderation" type="button" className="owner-menu-row" onClick={() => navigate('moderation')}>
+          <ShieldCheck aria-hidden /><EditableCopy id="profile-moderation" insideAction /><ChevronRight aria-hidden />
+        </CopyAction>}
       </div>
     </details>
     <SiteCopyToggle />
     <details className="owner-menu-group owner-account-group" open={accountEntry || undefined}>
-      <summary className="owner-menu-row"><Settings aria-hidden /><span>Accountinstellingen</span><ChevronDown aria-hidden /></summary>
+      <CopySummary copyId="profile-settings" className="owner-menu-row"><Settings aria-hidden /><EditableCopy id="profile-settings" insideAction /><ChevronDown aria-hidden /></CopySummary>
       <div className="owner-menu-panel owner-menu-account">
-        <p className="owner-login-email"><strong>E-mailadres voor inloggen</strong><br />{email}</p>
+        <p className="owner-login-email"><strong><EditableCopy id="profile-login-email" /></strong><br />{email}</p>
         <Verification email={email} />
-        <button className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}>Maak kennis met Feni</button>
+        <CopyAction copyId="profile-meet-feni" className="text-button meet-again" type="button" onClick={() => window.dispatchEvent(new Event('meet-seri'))}><EditableCopy id="profile-meet-feni" insideAction /></CopyAction>
         <Policies />
         <CloseAccount id={id} />
-        <button className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> {t("Uitloggen")}</button>
+        <CopyAction copyId="profile-logout" className="text-button profile-logout" type="button" onClick={onLogout}><LogOut aria-hidden /> <EditableCopy id="profile-logout" insideAction /></CopyAction>
       </div>
     </details>
   </section>;
@@ -129,7 +129,7 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
 
 function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; children: ReactNode }) {
   const [expanded, setExpanded] = useState(initiallyOpen);
-  return <div className="owner-profile-more">
+  return <div className="owner-profile-more site-layout-profile-sections"><LayoutHandle region="profile-sections" />
     <div className="owner-profile-more-heading"><h2><EditableCopy id="profile-listings-title" /></h2><CopyAction copyId="profile-more" type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
       aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
       <EditableCopy id="profile-more" insideAction /> <ChevronDown aria-hidden />
@@ -182,24 +182,27 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
       setBusy(false);
     }
   }
+  const submitCopy = !register ? 'account-submit-login' : registerStep === 1 ? 'field-next' : 'account-create';
+  const switchCopy = register ? 'account-existing' : 'account-register-title';
   if (recovery) return <Recovery back={()=>{setRecovery(false);setError('');setMessage('');}}/>;
   return <section className="market-account">
     {register && registerStep === 2 && businessAccount && <p className="market-crumb">{t("Ondernemer / professional")}</p>}
-    <h1 data-guide={register ? 'register' : 'login'}>{t(!register ? 'Inloggen' : registerStep === 1 ? 'Maak een account' :
-      businessAccount ? 'Openbare bedrijfsgegevens' : 'Account aanmaken')}</h1>
-    <form onSubmit={submit} key={register ? registerStep : 'login'}>
+    <h1 data-guide={register ? 'register' : 'login'}><EditableCopy id={!register ? 'account-login-title' : registerStep === 1 ? 'account-register-title' :
+      businessAccount ? 'account-business-title' : 'account-create'} /></h1>
+    <form className="site-layout-account-fields" onSubmit={submit} key={register ? registerStep : 'login'}>
+      <LayoutHandle region="account-fields" />
       {register && registerStep === 1 && <>
-        <label>{t("Officiële naam")}<input name="name" autoComplete="name" required minLength={2} maxLength={60} defaultValue={account.name} />
-          <small className="field-hint">Privé. Alleen voor je account.</small>
+        <label><EditableCopy id="account-first-name" inLabel /><input name="name" autoComplete="name" required minLength={2} maxLength={60} defaultValue={account.name} />
+          <small className="field-hint"><EditableCopy id="account-first-name-caption" inLabel /></small>
         </label>
-        <label>{t("Openbare gebruikersnaam")}<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+        <label><EditableCopy id="account-username" inLabel /><input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
           required minLength={3} maxLength={24} pattern={'[A-Za-z][A-Za-z0-9_\\-]{1,22}[A-Za-z0-9]'} defaultValue={account.username} />
-          <small className="field-hint">Deze naam komt op je deelbare profiel. Kies een naam zonder spaties.</small>
+          <small className="field-hint"><EditableCopy id="account-username-caption" inLabel /></small>
         </label>
       </>}
       {(!register || registerStep === 1) && <>
-        <label>{t("E-mailadres")}<input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={account.email} /></label>
-        <label>{t("Wachtwoord")}<input name="password" type="password" required minLength={8} maxLength={128}
+        <label><EditableCopy id="account-email" inLabel /><input name="email" type="email" autoComplete="email" required maxLength={254} defaultValue={account.email} /></label>
+        <label><EditableCopy id="account-password" inLabel /><input name="password" type="password" required minLength={8} maxLength={128}
           autoComplete={register ? 'new-password' : 'current-password'} defaultValue={account.password} /></label>
       </>}
       {register && registerStep === 1 && <AccountType business={businessAccount} onChange={setBusinessAccount} />}
@@ -209,14 +212,14 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
       </>}
       {message && <p role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{t(busy ? 'Even wachten…' : !register ? 'Log in' : registerStep === 1 ? 'Verder' : 'Account aanmaken')}</button>
-      {register && registerStep === 2 ? <button className="text-button centered" type="button" disabled={busy}
-        onClick={() => { setRegisterStep(1); setError(''); }}>{t("Terug")}</button> :
-        <button className="text-button centered" type="button" disabled={busy} onClick={toggleRegister}>
-          {t(register ? 'Ik heb al een account' : 'Maak een account')}
-        </button>}
+      <CopyAction copyId={submitCopy} className="primary" disabled={busy}>{busy ? t('Even wachten…') : <EditableCopy id={submitCopy} insideAction />}</CopyAction>
+      {register && registerStep === 2 ? <CopyAction copyId="account-back" className="text-button centered" type="button" disabled={busy}
+        onClick={() => { setRegisterStep(1); setError(''); }}><EditableCopy id="account-back" insideAction /></CopyAction> :
+        <CopyAction copyId={switchCopy} className="text-button centered" type="button" disabled={busy} onClick={toggleRegister}>
+          <EditableCopy id={switchCopy} insideAction />
+        </CopyAction>}
     </form>
-    {!register && <button className="text-button centered recovery-link" disabled={busy} onClick={()=>setRecovery(true)}>{t("Wachtwoord vergeten?")}</button>}
+    {!register && <CopyAction copyId="account-forgot" className="text-button centered recovery-link" disabled={busy} onClick={()=>setRecovery(true)}><EditableCopy id="account-forgot" insideAction /></CopyAction>}
     <Policies/>
   </section>;
 }
@@ -480,7 +483,7 @@ function SavedListings({ userId, trail }: { userId: string; trail: Crumb[] }) {
   function openSaved(id: string) { setError(''); setSelected({ id, kind }); window.scrollTo(0, 0); }
   return <section>
     <Breadcrumb trail={trail} />
-    <h1>{t("Favorieten")}</h1>
+    <h1><EditableCopy id="profile-favorites" /></h1>
     <div className="segments" aria-label="Opgeslagen bekijken">
       <button disabled={removing} aria-pressed={kind === 'listing'} onClick={() => setKind('listing')}>Advertenties</button>
       <button disabled={removing} aria-pressed={kind === 'seller'} onClick={() => setKind('seller')}>Verkopers</button>
@@ -520,8 +523,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
   const [chatListing, setChatListing] = useState<{ id: string; startOffer: boolean }>();
   const [layout, setLayout] = useState<'compact' | 'grid' | 'feed'>('compact');
   const dealsLabel = useDealsLabel();
+  const districtLabel = useCopyText('search-district');
   const searchPlaceholder = useCopyText("search-placeholder");
-  const moreFilters = useCopyText("search-filters");
   const [searchType, setSearchType] = useState<SearchType>(() => filters.category === 'Diensten' ? 'services' : 'products');
   const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
@@ -785,7 +788,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
     <ListingMedia key={open.id + (userId ?? 'guest') + detailRefresh} listing={open} userId={userId} onSignIn={onSignIn} carousel={carousel}
       headingRef={detailHeading} mine={mine}>
     {canContact => <>
-    {canContact && <div className="listing-contact">
+    {canContact && <div className="listing-contact site-layout-listing-actions"><LayoutHandle region="listing-actions" />
       {[false, true].map(startOffer => {
         const Icon = startOffer ? Tag : MessageCircle;
         const copyId = startOffer ? 'listing-offer' : 'listing-contact';
@@ -847,7 +850,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
       </div>
       <MarketplaceTabs value={searchType} onChange={switchSearchType} directory />
       <div className="market-search-tools">
-        <label><MapPin aria-hidden /><select aria-label={t("District")} value={params.district}
+        <label><MapPin aria-hidden /><select aria-label={districtLabel} value={params.district}
           onChange={event => search({ ...params, q: query.trim(), district: event.target.value })}>
           <Options choices={districts} empty="Alle districten" />
         </select></label>
@@ -855,19 +858,19 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           onClick={() => openPhotoScan({ ...params, q: query.trim() })}><ScanLine aria-hidden />{t('Foto scannen')}</button>}
       </div>
       {searchType !== 'businesses' && <details className="market-more-filters" open={params.sort !== 'recent' || undefined}>
-        <summary><SlidersHorizontal aria-hidden /> {moreFilters}</summary>
+        <CopySummary copyId="search-filters"><SlidersHorizontal aria-hidden /> <EditableCopy id="search-filters" insideAction /></CopySummary>
         <div className="feed-filter-fields">
-          {searchType === 'products' && <label>{t("Categorie")}<select value={params.category}
+          {searchType === 'products' && <label><EditableCopy id="search-category" inLabel /><select value={params.category}
             onChange={event => search({ ...params, q: query.trim(), category: event.target.value })}>
             <Options choices={Object.keys(categories).filter(category => category !== 'Diensten')} empty="Alle categorieën" />
           </select></label>}
-          <label>{t('Collectie')}<select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
+          <label><EditableCopy id="search-sort" inLabel /><select value={params.sort} onChange={event => search({ ...params, q: query.trim(), sort: event.target.value as DiscoverySort })}>
             <option value="recent">{t("Nieuw binnen")}</option>
             <option value="popular">{t("Populair op SukuFeni")}</option>
             <option value="deals">{dealsLabel}</option>
             {userId && <option value="personal">{t("Voor jou")}</option>}
           </select></label>
-          <label>{t('Weergave')}<select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
+          <label><EditableCopy id="search-view" inLabel /><select value={layout} onChange={event => setLayout(event.target.value as typeof layout)}>
             <option value="compact">{t('Compacte lijst')}</option><option value="grid">{t('Raster')}</option><option value="feed">{t('Uitgebreide lijst')}</option>
           </select></label>
         </div>
@@ -889,7 +892,7 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
           <RequestOffer key={JSON.stringify(params)} scope={searchType === 'services' ? { ...params, category: 'Diensten' } : params} userId={userId} signIn={onSignIn} onSaved={setSavedRequest} />}
         {params.district && <button className="text-button" onClick={broadenSearch}>{t("Zoek in alle districten")}</button>}
       </div> : !mine && !savedSelection
-      ? layout === 'compact' ? <div className="market-results">{items.map(item => <ListingRow key={item.id} item={item}
+      ? layout === 'compact' ? <div className="market-results site-layout-search-results"><LayoutHandle region="search-results" />{items.map(item => <ListingRow key={item.id} item={item}
           open={() => openListing(item)} buttonRef={returnCard.current === item.id ? selectedCard : undefined} />)}</div>
         : <SearchFeed items={items} userId={userId} signIn={onSignIn} open={openListing} selected={returnCard.current} selectedRef={selectedCard} grid={layout === 'grid'} />
       : <ul className="listing-list results-enter">{items.map(item => <li key={item.id}>
@@ -908,10 +911,10 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
 }
 
 const alertTabs = [
-  { id: 'chats', label: 'Gesprekken', Icon: MessageCircle },
-  { id: 'matches', label: 'Passende advertenties', Icon: Search },
-  { id: 'opportunities', label: 'Verkoopkansen', Icon: Tags },
-  { id: 'module-notices', label: 'Modulemeldingen', Icon: Boxes },
+  { id: 'chats', copyId: 'messages-chats', Icon: MessageCircle },
+  { id: 'matches', copyId: 'messages-matches', Icon: Search },
+  { id: 'opportunities', copyId: 'messages-opportunities', Icon: Tags },
+  { id: 'module-notices', copyId: 'messages-modules', Icon: Boxes },
 ] as const;
 
 function activePublicProfile() {
@@ -1201,17 +1204,20 @@ function App() {
           <h1><EditableCopy id="home-title" /></h1>
           <p className="discovery-intro"><EditableCopy id="home-intro" /></p>
           {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
-          <CopyAction copyId="home-buy-title" className="home-action buy" onClick={() => go('search')}>
-            <Search aria-hidden /><span><strong><EditableCopy id="home-buy-title" insideAction /></strong>
-              <small><EditableCopy id="home-buy-caption" insideAction /></small></span>
-          </CopyAction>
-          <CopyAction copyId="home-sell-title" className="home-action sell" onClick={() => go('sell')}>
-            <Tag aria-hidden /><span><strong><EditableCopy id="home-sell-title" insideAction /></strong>
-              <small><EditableCopy id="home-sell-caption" insideAction /></small></span>
-          </CopyAction>
-          <CopyAction copyId="home-opportunities" className="opportunities" onClick={() => openAlerts('opportunities')}>
-            <Tags aria-hidden /><strong><EditableCopy id="home-opportunities" insideAction /></strong>
-          </CopyAction>
+          <div className="site-layout-home-actions">
+            <LayoutHandle region="home-actions" />
+            <CopyAction copyId="home-buy-title" className="home-action buy" onClick={() => go('search')}>
+              <Search aria-hidden /><span><strong><EditableCopy id="home-buy-title" insideAction /></strong>
+                <small><EditableCopy id="home-buy-caption" insideAction /></small></span>
+            </CopyAction>
+            <CopyAction copyId="home-sell-title" className="home-action sell" onClick={() => go('sell')}>
+              <Tag aria-hidden /><span><strong><EditableCopy id="home-sell-title" insideAction /></strong>
+                <small><EditableCopy id="home-sell-caption" insideAction /></small></span>
+            </CopyAction>
+            <CopyAction copyId="home-opportunities" className="opportunities" onClick={() => openAlerts('opportunities')}>
+              <Tags aria-hidden /><strong><EditableCopy id="home-opportunities" insideAction /></strong>
+            </CopyAction>
+          </div>
           <DiscoveryHome key={user?.id ?? 'guest'} userId={user?.id} district={profile?.district} refresh={homeRefresh} browse={browse} open={showHomeListing} />
           </section>
           {homeListing && <div hidden={authDialog}><Listings key={homeListing.id} preview={homeListing} previewCollection={homeCollection} userId={user?.id}
@@ -1225,8 +1231,8 @@ function App() {
             <Listings savedSelection={sharedSelection} trail={[homeCrumb, { label: 'Advertentie' }]} userId={user?.id}
               onSignIn={() => { setSharedRegister(false); setAuthDialog(true); window.scrollTo(0, 0); }} />
             {loaded && !user && <section className="slot-panel">
-              <p>Wil je reageren of zelf iets aanbieden?</p>
-              <button className="primary" type="button" onClick={() => { setSharedRegister(true); setAuthDialog(true); window.scrollTo(0, 0); }}>{t("Maak een gratis account")}</button>
+              <p><EditableCopy id="account-invite" /></p>
+              <CopyAction copyId="account-invite-create" className="primary" type="button" onClick={() => { setSharedRegister(true); setAuthDialog(true); window.scrollTo(0, 0); }}><EditableCopy id="account-invite-create" insideAction /></CopyAction>
             </section>}
           </div>
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Advertentie', onClick: () => setAuthDialog(false) }])} />
@@ -1267,17 +1273,18 @@ function App() {
         {page === 'notifications' && !matchListing && <><section hidden={authDialog}>
           <Breadcrumb trail={alertsTrail} />
           <h1><EditableCopy id="messages-title" /></h1>
-          <div className={user ? "alert-tabs alert-tabs-with-modules" : "alert-tabs"} aria-label={t("Berichten")}>
-            {alertTabs.filter(tab => user || tab.id !== 'module-notices').map(({ id, label, Icon }) => <button key={id} type="button" aria-pressed={alertTab === id}
-              onClick={() => setAlertTab(id)}><span className="inbox-tab-icon"><Icon aria-hidden />{badge(counts[id])}</span><span>{t(label)}</span></button>)}
+          <div className={user ? "alert-tabs alert-tabs-with-modules site-layout-messages-tabs" : "alert-tabs site-layout-messages-tabs"} aria-label={t("Berichten")}>
+            <LayoutHandle region="messages-tabs" />
+            {alertTabs.filter(tab => user || tab.id !== 'module-notices').map(({ id, copyId, Icon }) => <CopyAction copyId={copyId} key={id} type="button" aria-pressed={alertTab === id}
+              onClick={() => setAlertTab(id)}><span className="inbox-tab-icon"><Icon aria-hidden />{badge(counts[id])}</span><EditableCopy id={copyId} insideAction /></CopyAction>)}
           </div>
           {alertTab === 'opportunities' && <>
-            {user && <button className="text-button" onClick={() => go('push')}>Pushmeldingen instellen</button>}
+            {user && <CopyAction copyId="messages-configure-push" className="text-button" onClick={() => go('push')}><EditableCopy id="messages-configure-push" insideAction /></CopyAction>}
             <Opportunities signedIn={!!user} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); }}
               respond={item => { go('sell'); setSelectedOpportunity(item); }} />
           </>}
           {alertTab === 'chats' && (user ? <ChatInbox key={user.id} open={setConversation} /> :
-            <button className="secondary" onClick={() => go('profile')}>Log in om je gesprekken te bekijken</button>)}
+            <CopyAction copyId="messages-sign-in" className="secondary" onClick={() => go('profile')}><EditableCopy id="messages-sign-in" insideAction /></CopyAction>)}
           {alertTab === 'module-notices' && (user
             ? <ModuleNotices key={user.id} count={counts['module-notices'] ?? 0} openAdmin={() => {
               go('admin-users'); setAdminModuleEntry(true);
@@ -1322,7 +1329,7 @@ function App() {
                 editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
-                  <button className="secondary" type="button" onClick={() => go('profile-edit')}>{t("Profiel bewerken")}</button>{profileManagement}</>
+                  <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>{profileManagement}</>
           ) : <Account startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
