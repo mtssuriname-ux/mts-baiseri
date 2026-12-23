@@ -1,4 +1,4 @@
-import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleLive, RaffleProfileTickets, useRaffleSummary } from './Kerstloting';
+import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleFilm, RaffleLive, RaffleProfileTickets, useRaffleSummary } from './Kerstloting';
 import { rafflePath } from './raffle';
 import { RaffleWelcome, shouldOfferRafflePoster } from './RaffleWelcome';
 import { lazy, Suspense } from 'react';
@@ -142,7 +142,9 @@ function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; chil
   </div>;
 }
 
-function Account({ onUser, startRegister = false }: { onUser: (user: User) => void; startRegister?: boolean }) {
+function Account({ onUser, startRegister = false, rafflePromo }: {
+  onUser: (user: User) => void; startRegister?: boolean; rafflePromo: boolean;
+}) {
   const t = useT();
   const [recovery,setRecovery]=useState(false);
   const [register, setRegister] = useState(startRegister);
@@ -154,11 +156,18 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
   const [business, setBusiness] = useState(blankBusiness);
   const [confirmed, setConfirmed] = useState(false);
   const [account, setAccount] = useState({ name: '', username: '', email: '', password: '' });
+  const heading = useRef<HTMLHeadingElement>(null);
 
   function toggleRegister() {
     setRegister(!register); setRegisterStep(1); setConfirmed(false);
     setAccount({ name: '', username: '', email: '', password: '' });
     setError(''); setMessage('');
+    if (!register && rafflePromo) requestAnimationFrame(() => window.scrollTo(0, 0));
+  }
+  function changeRegisterStep(step: number) {
+    setRegisterStep(step);
+    if (rafflePromo) requestAnimationFrame(() => heading.current?.focus());
+    else if (step === 2) window.scrollTo(0, 0);
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,7 +177,7 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
     const details = { email: String(form.get('email') ?? '').trim(), password: String(form.get('password') ?? '') };
     if (register && registerStep === 1) {
       setAccount({ ...details, name: String(form.get('name')).trim(), username: String(form.get('username')).trim() });
-      setRegisterStep(2); window.scrollTo(0, 0); return;
+      changeRegisterStep(2); return;
     }
     setBusy(true);
     try {
@@ -190,8 +199,9 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
   const switchCopy = register ? 'account-existing' : 'account-register-title';
   if (recovery) return <Recovery back={()=>{setRecovery(false);setError('');setMessage('');}}/>;
   return <section className="market-account">
+    {register && rafflePromo && <RaffleFilm ready autoPlay />}
     {register && registerStep === 2 && businessAccount && <p className="market-crumb">{t("Ondernemer / professional")}</p>}
-    <h1 data-guide={register ? 'register' : 'login'}><EditableCopy id={!register ? 'account-login-title' : registerStep === 1 ? 'account-register-title' :
+    <h1 ref={heading} tabIndex={-1} className="market-account-heading" data-guide={register ? 'register' : 'login'}><EditableCopy id={!register ? 'account-login-title' : registerStep === 1 ? 'account-register-title' :
       businessAccount ? 'account-business-title' : 'account-create'} /></h1>
     <form className="site-layout-account-fields" onSubmit={submit} key={register ? registerStep : 'login'}>
       <LayoutHandle region="account-fields" />
@@ -218,7 +228,7 @@ function Account({ onUser, startRegister = false }: { onUser: (user: User) => vo
       {error && <p className="error" role="alert">{error}</p>}
       <CopyAction copyId={submitCopy} className="primary" disabled={busy}>{busy ? t('Even wachten…') : <EditableCopy id={submitCopy} insideAction />}</CopyAction>
       {register && registerStep === 2 ? <CopyAction copyId="account-back" className="text-button centered" type="button" disabled={busy}
-        onClick={() => { setRegisterStep(1); setError(''); }}><EditableCopy id="account-back" insideAction /></CopyAction> :
+        onClick={() => { changeRegisterStep(1); setError(''); }}><EditableCopy id="account-back" insideAction /></CopyAction> :
         <CopyAction copyId={switchCopy} className="text-button centered" type="button" disabled={busy} onClick={toggleRegister}>
           <EditableCopy id={switchCopy} insideAction />
         </CopyAction>}
@@ -932,6 +942,7 @@ const RafflePreview = lazy(() => import('./KerstlotingPreview').then(module => (
 function App({ preview = false, exampleProfile = false }: { preview?: boolean; exampleProfile?: boolean }) {
   const t = useT();
   const raffleStatus = useRaffleSummary();
+  const showRafflePromo = raffleStatus === 'open';
   const raffleReturn = useRef<'sell'|'profile-edit'|undefined>(undefined);
 
   const offline = useOffline();
@@ -1210,7 +1221,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <button type="button" className="text-button back" onClick={() => {
             setProfileSignIn(false); requestAnimationFrame(() => window.scrollTo(0, profileScroll));
           }}>{t("Terug naar profiel")}</button>
-          <Account key={profileSignIn} startRegister={profileSignIn === 'register'}
+          <Account rafflePromo={showRafflePromo} key={profileSignIn} startRegister={profileSignIn === 'register'}
             onUser={next => {
               setUser(next);
               if (profileSignIn === 'register') go('profile');
@@ -1254,7 +1265,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             trail={[{ label: 'Home', onClick: closeHomeListing }, { label: 'Advertentie' }]}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>}
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: homeListing ? 'Advertentie' : 'Home' }])} />
-            <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+            <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'kerstloting' &&
           <RaffleLive key={user?.id??'guest'} owner={user?.id} back={()=>go('home')}
@@ -1274,13 +1285,13 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
             </section>}
           </div>
           {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Advertentie', onClick: () => setAuthDialog(false) }])} />
-            <Account startRegister={sharedRegister} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+            <Account rafflePromo={showRafflePromo} startRegister={sharedRegister} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'search' && !sharedId && <>
           <div hidden={authDialog}><Listings key={JSON.stringify(searchFilters)} filters={searchFilters} userId={user?.id} trail={searchTrail} openRequests={() => go('requests')}
             openPhotoScan={filters => { go('photo-scan'); setSearchFilters(filters); }}
             onSignIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} /></div>
-          {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account
+          {authDialog && <><Breadcrumb trail={authTrail(searchTrail)} /><Account rafflePromo={showRafflePromo}
             onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'new-request' && <>
@@ -1290,7 +1301,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
               signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} />
           </div>
           {authDialog && <><Breadcrumb trail={authTrail(requestTrail)} />
-            <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+            <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'requests' && user && <><Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Mijn zoekvragen' }]} /><MySearchRequests onCreate={() => go('new-request')} /></>}
         {page === 'saved' && user && <SavedListings userId={user.id} trail={[homeCrumb, profileCrumb, { label: 'Favorieten' }]} />}
@@ -1300,7 +1311,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
         {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
-          {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
+          {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
           { label: 'Passende advertenties', onClick: () => { setMatchListing(undefined); window.scrollTo(0, 0); } },
@@ -1335,7 +1346,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
         </section>
         {authDialog && <><Breadcrumb trail={authTrail([homeCrumb, { label: 'Verkoopkansen' }])} />
-          <Account onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
+          <Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}
         </>}
         {page === 'profile-edit' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Profiel bewerken' }]} />
@@ -1349,7 +1360,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Pushmeldingen' }]} />
           {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}
         </>}
-        {page === 'admin-users' && loaded && !user && <Account onUser={next => setUser(next)} />}
+        {page === 'admin-users' && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
         {page === 'admin-users' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
           <RaffleAdminLink open={()=>go('kerstloting-beheer')} />
@@ -1371,7 +1382,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
                   <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>{profileManagement}</>
-          ) : <Account startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
+          ) : <Account rafflePromo={showRafflePromo} startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
     </main>

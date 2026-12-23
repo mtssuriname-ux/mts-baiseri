@@ -103,3 +103,9 @@
   color: #082f20; background: #fff1d3b3; text-align: center; overflow-wrap: anywhere;
   font-size: .65rem; font-size: clamp(10px, 3.7cqw, 17px); line-height: 1; font-weight: 700;
 }
+
+.raffle-film-lead { text-align: center; padding: 8px; border-radius: 12px; background: #eaf3e8; }
+.raffle-film-lead video { width: min(100%, 247px, 29dvh); }
+.raffle-film-lead small { padding-top: 5px; }
+.market-account .raffle-film-lead { margin-block-end: 14px; }
+.market-account-heading { scroll-margin-top: 80px; }

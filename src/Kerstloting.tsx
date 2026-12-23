@@ -65,18 +65,22 @@ export function RaffleLive({ owner, back, signIn, sell, edit, seen }: {
   </section>;
 }
 
-function Film({ ready }: { ready: boolean }) {
-  const [playing,start] = useState(false);
+export function RaffleFilm({ ready, autoPlay = false }: { ready: boolean; autoPlay?: boolean }) {
+  const [opened,setOpened] = useState(false);
   const [failed,setFailed] = useState(false);
-  return <div className="raffle-film">
+  const playing = ready && (autoPlay || opened);
+  return <div className={autoPlay ? 'raffle-film raffle-film-lead' : 'raffle-film'}>
     {playing ? <>
-      <video controls playsInline preload="none" poster={poster} aria-label="SukuFeni kerstloting, 46 seconden"
-        onError={() => setFailed(true)}><source src={video} type="video/mp4" onError={() => setFailed(true)} /></video>
-      {failed && <p role="status">De video laadt niet. Hieronder lees je hoe de loting werkt.</p>}
-      <button type="button" className="text-button" onClick={() => {start(false);setFailed(false);}}>Sluit video</button>
+      <video controls playsInline autoPlay={autoPlay} muted={autoPlay} preload={autoPlay ? 'metadata' : 'none'}
+        poster={poster} aria-label="SukuFeni kerstloting, 46 seconden" onError={() => setFailed(true)}>
+        <source src={video} type="video/mp4" onError={() => setFailed(true)} />
+      </video>
+      {failed ? <p role="status">De video laadt niet. Je kunt hieronder verder.</p> :
+        autoPlay && <small>Zet het geluid aan via de videoknop.</small>}
+      {!autoPlay && <button type="button" className="text-button" onClick={() => {setOpened(false);setFailed(false);}}>Sluit video</button>}
     </> : <div className="raffle-film-preview">
       <img src={poster} alt="" width="52" height="76" />
-      {ready ? <button type="button" className="text-button raffle-play" onClick={() => start(true)}>
+      {ready ? <button type="button" className="text-button raffle-play" onClick={() => setOpened(true)}>
         <Play aria-hidden /> <span><strong>Bekijk de actie in 46 seconden</strong><small>Verticale video met geluid</small></span>
       </button> : <span><strong>Campagneposter V3</strong><small>De video is in deze preview nog niet beschikbaar.</small></span>}
     </div>}
@@ -158,6 +162,7 @@ export function RafflePage({ view, signIn, sell, edit, accept, demo = false }: {
     finally { setSaving(false); }
   }
   return <div className="raffle-body">
+    {view.status === 'open' && <RaffleFilm ready={!!view.mediaReady} autoPlay />}
     <header className="raffle-hero">
       <Gift aria-hidden />
       <div><p>SukuFeni Kerstloting</p><h1>Start het jaar goed</h1>
@@ -166,7 +171,7 @@ export function RafflePage({ view, signIn, sell, edit, accept, demo = false }: {
       </div>
       <Guide screen="kerstloting" />
     </header>
-    <Film ready={!!view.mediaReady} />
+    {view.status !== 'open' && <RaffleFilm ready={!!view.mediaReady} />}
     <section className="raffle-card raffle-position" aria-labelledby="raffle-position-title">
       <div className="raffle-position-title"><Ticket aria-hidden /><h2 id="raffle-position-title">Mijn loten</h2>
         {p && <strong className="raffle-count" aria-label={p.count+' '+(p.count===1?'lot':'loten')}>{p.count}</strong>}

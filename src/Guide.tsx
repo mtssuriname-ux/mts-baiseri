@@ -45,7 +45,7 @@ const targets: Record<string, string[]> = {
   'seller-upgrade': ['.slot-panel progress', '.slot-request', '.seller-profile-sheet .secondary:not(.storefront-category-close)'],
   'module-notices': ['', '.module-notices-read', '.module-notices-admin'],
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-module-detail .text-button'],
-  kerstloting: ['.raffle-play','.raffle-register','.raffle-sell','.raffle-edit','.raffle-position'],
+  kerstloting: ['.raffle-film video, .raffle-play','.raffle-register','.raffle-sell','.raffle-edit','.raffle-position'],
   'kerstloting-welkom': ['','.raffle-welcome-open'],
   'kerstloting-profiel': ['.raffle-profile','.raffle-personal-tickets','.raffle-profile-open'],
   'kerstloting-beheer': ['','.raffle-checks summary','.raffle-export','.raffle-admin-confirm input','.raffle-winners summary'],
