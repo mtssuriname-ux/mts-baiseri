@@ -7,8 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Bewerk meer vaste teksten, waaronder profielacties, winkelknoppen en advertentieformulieren.',
-    'Pas als beheerder de afstand tussen knoppen en onderdelen voor telefoon en breed scherm aan.',
+    'Kies Alle betaalmethoden bij je advertentie.',
   ],
 };
 

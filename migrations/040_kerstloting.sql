@@ -242,8 +242,6 @@ DECLARE actor text; edition text;
 BEGIN
   IF TG_TABLE_NAME='listings' THEN
     actor := CASE WHEN TG_OP='DELETE' THEN OLD.owner_id ELSE NEW.owner_id END;
-  ELSIF TG_TABLE_SCHEMA='neon_auth' THEN
-    actor := CASE WHEN TG_OP='DELETE' THEN OLD.id ELSE NEW.id END;
   ELSE
     actor := CASE WHEN TG_OP='DELETE' THEN OLD.user_id ELSE NEW.user_id END;
   END IF;
@@ -267,9 +265,6 @@ CREATE TRIGGER market_raffle_business_fact AFTER INSERT OR UPDATE OF business_na
   ON public.market_business_profiles FOR EACH ROW EXECUTE FUNCTION public.market_raffle_refresh_fact();
 CREATE TRIGGER market_raffle_appearance_fact AFTER INSERT OR UPDATE OF avatar_path,cover_path OR DELETE
   ON public.market_profile_appearance FOR EACH ROW EXECUTE FUNCTION public.market_raffle_refresh_fact();
-CREATE TRIGGER market_raffle_user_fact AFTER UPDATE OF banned OR DELETE ON neon_auth."user"
-  FOR EACH ROW EXECUTE FUNCTION public.market_raffle_refresh_fact();
-
 CREATE FUNCTION public.market_raffle_freeze(edition text, actor uuid) RETURNS boolean
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
 DECLARE c public.market_raffles;
@@ -282,7 +277,8 @@ BEGIN
   SELECT edition,final.user_id,t.serial,t.ticket FROM (
     SELECT DISTINCT ON(user_id) user_id,lots FROM public.market_raffle_events
     WHERE code=edition AND checked_at<c.closes_at ORDER BY user_id,checked_at DESC,id DESC
-  ) final JOIN public.market_raffle_ticket_codes t ON t.code=edition AND t.user_id=final.user_id AND t.serial<=final.lots;
+  ) final JOIN public.market_raffle_ticket_codes t ON t.code=edition AND t.user_id=final.user_id AND t.serial<=final.lots
+  JOIN neon_auth."user" u ON u.id=final.user_id AND NOT coalesce(u.banned,false);
   UPDATE public.market_raffles SET status='frozen' WHERE code=edition;
   INSERT INTO public.market_raffle_audit(code,operator,action,reason,detail)
   VALUES(edition,actor,'freeze','Stand op de sluitingsgrens vastgelegd',
