@@ -80,3 +80,26 @@
 }
 .raffle-welcome-open span svg { width: 18px; }
 .raffle-welcome-open:focus-visible { outline: 2px solid var(--green); outline-offset: -4px; }
+
+.raffle-card .raffle-personal-tickets {
+  display: grid; gap: 8px; margin: .45rem 0; padding: 0;
+  list-style: none; max-inline-size: 560px;
+}
+.raffle-personal-tickets > li { margin: 0; }
+.raffle-personal-ticket {
+  container-type: inline-size; position: relative;
+  aspect-ratio: 1080 / 517; border-radius: 8px; overflow: hidden; background: #0d462f;
+}
+.raffle-personal-ticket img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.raffle-ticket-holder {
+  position: absolute; top: 63%; left: 27%; width: 31%; transform: translateY(-50%);
+  color: #fff6e1; text-align: center;
+  font-size: .7rem; font-size: clamp(10px, 3.7cqw, 20px); line-height: 1.12; font-weight: 700;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.raffle-ticket-code {
+  position: absolute; top: 74%; left: 10%; width: 62%; height: 16.5%;
+  display: grid; place-content: center; padding-inline: 3px; border-radius: 5px;
+  color: #082f20; background: #fff1d3b3; text-align: center; overflow-wrap: anywhere;
+  font-size: .65rem; font-size: clamp(10px, 3.7cqw, 17px); line-height: 1; font-weight: 700;
+}

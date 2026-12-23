@@ -7,7 +7,7 @@ import { isCurrency } from './currency';
 import type { RafflePosition } from './raffle';
 import terms from './kerstvoorwaarden-concept.txt?raw';
 
-export function startRaffleAppPreview(mediaReady: boolean) {
+export function startRaffleAppPreview(mediaReady: boolean, exampleProfile = false) {
   let account: { id: string; name: string; email: string } | null = null;
   let signedIn = false;
   let profile: ProfileDetails | null = null;
@@ -15,6 +15,16 @@ export function startRaffleAppPreview(mediaReady: boolean) {
   const profileImages = new Map<ProfileImageKind,string>();
   let ticketCodes: string[] = [];
   const listings = new Map<string,Listing>();
+  if (exampleProfile) {
+    account = { id:crypto.randomUUID(),name:'Robby',email:'robby@example.test' };
+    profile = { name:'Robby',username:'robby',district:'Paramaribo',business:null };
+    signedIn = true;
+    ticketCodes = ['VOORBEELD-001'];
+    const id = crypto.randomUUID();
+    listings.set(id,{ id,title:'Gereedschapskist',seller_name:'robby',category:'Gereedschap',
+      subcategory:'Handgereedschap',price:'500',currency:'SRD',status:'active',condition:'Nieuw',district:'Paramaribo',
+      payment:'Alle betaalmethoden',description:'Testadvertentie voor het voorbeeldprofiel.',negotiable:true,test:true,photo_key:'toolbox' });
+  }
   const slotCount = () => [...listings.values()].filter(item => item.status === 'active').length;
   const rowList = (services: boolean) => [...listings.values()].filter(item => item.status==='active' && (item.category==='Diensten')===services);
   function syncRaffleTickets(): RafflePosition {

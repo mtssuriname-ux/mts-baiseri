@@ -101,7 +101,17 @@ function TicketCodes({ codes }: { codes: string[] }) {
   </ul>;
 }
 
-export function RaffleProfileTickets({ owner, open }: { owner: string; open: () => void }) {
+function PersonalTickets({ codes, holder }: { codes: string[]; holder: string }) {
+  return <ul className="raffle-personal-tickets" aria-label="Mijn lotcodes">
+    {codes.map(code => <li key={code} className="raffle-personal-ticket">
+      <img src="/promo/kerst/kerstlot.webp" alt="SukuFeni Kerstlot" width="1080" height="517" />
+      <span className="raffle-ticket-holder">Voor {holder}</span>
+      <code className="raffle-ticket-code">{code}</code>
+    </li>)}
+  </ul>;
+}
+
+export function RaffleProfileTickets({ owner, holder, open }: { owner: string; holder: string; open: () => void }) {
   const { view,error,refresh } = useRaffleView(owner);
   const heading = useId();
   if (view?.status === 'draft' || view?.status === 'scheduled') return null;
@@ -115,7 +125,7 @@ export function RaffleProfileTickets({ owner, open }: { owner: string; open: () 
     {position && <>
       <p>{view.status === 'open' ? reasonText[position.reason] :
         view.status === 'published' ? position.result ? 'Je hebt gewonnen: ' + position.result + '.' : 'Bekijk de uitslag van de kerstloting.' : 'De deelname is gesloten.'}</p>
-      {!!position.ticketCodes?.length && <TicketCodes codes={position.ticketCodes} />}
+      {!!position.ticketCodes?.length && <PersonalTickets codes={position.ticketCodes} holder={holder} />}
       {view.status === 'open' && !!position.ticketCodes?.length && <small>Je loten worden definitief bij het sluiten van de actie.</small>}
     </>}
     <button type="button" className="text-button raffle-profile-open" onClick={open}>Bekijk Kerstloting <ChevronRight aria-hidden /></button>

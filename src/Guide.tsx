@@ -47,7 +47,7 @@ const targets: Record<string, string[]> = {
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-module-detail .text-button'],
   kerstloting: ['.raffle-play','.raffle-register','.raffle-sell','.raffle-edit','.raffle-position'],
   'kerstloting-welkom': ['','.raffle-welcome-open'],
-  'kerstloting-profiel': ['.raffle-profile','.raffle-codes','.raffle-profile-open'],
+  'kerstloting-profiel': ['.raffle-profile','.raffle-personal-tickets','.raffle-profile-open'],
   'kerstloting-beheer': ['','.raffle-checks summary','.raffle-export','.raffle-admin-confirm input','.raffle-winners summary'],
   'site-copy': ['', '', '.site-copy-save', '.site-copy-reset', '', ''],
   'site-layout': ['', '.site-layout-sheet input:first-of-type', '.site-layout-sheet .site-copy-save', '.site-layout-sheet .site-copy-reset'],

@@ -324,7 +324,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Mijn kerstloten op je profiel <!-- kerstloting-profiel -->
 1. Log in en open je eigen Profiel. Onder Mijn kerstloten zie je hoeveel loten je hebt.
-2. Zodra je aan de actievoorwaarden voldoet, verschijnen je persoonlijke lotcodes automatisch. De codes komen ook terug in je definitieve stand na sluiting.
+2. Zodra je aan de actievoorwaarden voldoet, verschijnt je digitale kerstlot bij Mijn kerstloten. Ieder lot toont je naam en een persoonlijke lotcode. Je ziet je loten alleen op je eigen ingelogde profiel.
 3. Tik op Bekijk Kerstloting voor de voorwaarden, de ontbrekende stappen en later de uitslag.
 
 ## Kerstloting beheren <!-- kerstloting-beheer -->

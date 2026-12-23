@@ -929,7 +929,7 @@ function activePublicProfile() {
 const onRafflePath = () => location.pathname.replace(/\/$/,'') === rafflePath;
 const RafflePreview = lazy(() => import('./KerstlotingPreview').then(module => ({default:module.RafflePreview})));
 
-function App({ preview = false }: { preview?: boolean }) {
+function App({ preview = false, exampleProfile = false }: { preview?: boolean; exampleProfile?: boolean }) {
   const t = useT();
   const raffleStatus = useRaffleSummary();
   const raffleReturn = useRef<'sell'|'profile-edit'|undefined>(undefined);
@@ -964,7 +964,7 @@ function App({ preview = false }: { preview?: boolean }) {
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => exampleProfile ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1171,7 +1171,7 @@ function App({ preview = false }: { preview?: boolean }) {
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
   const profileManagement = user && <>
     {!['draft','scheduled'].includes(raffleStatus) &&
-      <RaffleProfileTickets key={user.id} owner={user.id} open={()=>go('kerstloting')} />}
+      <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
     <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
       <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
         openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
@@ -1395,8 +1395,8 @@ let accountDemo = previewMode === '1' && onRafflePath();
 try { accountDemo ||= sessionStorage.getItem('sukufeni:raffle-preview') === '1'; } catch { /* Storage is optional. */ }
 
 const root = createRoot(document.getElementById('root')!);
-function renderApp(preview = false) {
-  root.render(<StrictMode><LocaleProvider><PricingProvider><App preview={preview} /></PricingProvider></LocaleProvider></StrictMode>);
+function renderApp(preview = false, exampleProfile = false) {
+  root.render(<StrictMode><LocaleProvider><PricingProvider><App preview={preview} exampleProfile={exampleProfile} /></PricingProvider></LocaleProvider></StrictMode>);
 }
 
 if (adminDemo) {
@@ -1408,10 +1408,12 @@ if (adminDemo) {
   void call<{ allowed: boolean; mediaReady: boolean }>('raffle-preview').then(async result => {
     if (!result.allowed) throw new Error('Dit is geen preview-omgeving.');
     const { startRaffleAppPreview } = await import('./raffle-app-preview');
-    startRaffleAppPreview(result.mediaReady);
+    const start = new URLSearchParams(location.search).get('start');
+    const exampleProfile = start === 'robby';
+    startRaffleAppPreview(result.mediaReady,exampleProfile);
     try { sessionStorage.setItem('sukufeni:raffle-preview','1'); } catch { /* Storage is optional. */ }
-    if (new URLSearchParams(location.search).get('start') === 'home') history.replaceState(null,'','/');
-    renderApp(true);
+    if (start === 'home' || exampleProfile) history.replaceState(null,'','/');
+    renderApp(true,exampleProfile);
   }).catch(() => root.render(<main><h1>Preview niet beschikbaar</h1><a href="https://www.sukufeni.com/">Naar SukuFeni</a></main>));
 } else {
   renderApp();
