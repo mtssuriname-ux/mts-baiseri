@@ -39,7 +39,15 @@ export function SlotPanel({ slots, busy, error, request, retry, showStatus = fal
   return <aside className="slot-panel">
     <strong>{slots.used} van {slots.capacity} actieve advertenties</strong>
     <progress aria-label="Gebruikte advertentieplaatsen" max={slots.capacity} value={slots.used}/>
-    {slots.verified && <small>Inclusief 50 extra plaatsen voor je bevestigde e-mailadres.</small>}
+    <small>Producten en diensten delen dezelfde 50 basisplaatsen.</small>
+    <details>
+      <summary>Extra plaatsen verdienen</summary>
+      <ul>
+        <li>Bevestigd e-mailadres: +25{slots.verified ? ' (toegekend)' : ''}</li>
+        <li>Profielfoto of bedrijfslogo: +5</li>
+        <li>Coverfoto: +10</li>
+      </ul>
+    </details>
     {slots.pending ? <p>Je aanvraag voor extra plaatsen ligt bij de beheerder.</p> :
       slots.declined ? <p>Je aanvraag is afgewezen. Je kunt na 24 uur opnieuw een aanvraag doen.</p> :
       slots.used >= slots.capacity && <>

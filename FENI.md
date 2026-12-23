@@ -85,19 +85,19 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Verkopen · Publiceer je advertentie <!-- publish -->
 1. Kies voor een product de conditie, het district en de betaalmethode. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
 2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
-3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie. Je hebt een bevestigd e-mailadres nodig. Bevestig het als daarom wordt gevraagd en tik opnieuw op Plaats advertentie.
-4. Beheer de advertentie onder Mijn advertenties. Je kunt ook vóór bevestiging kiezen voor Bewaar als concept.
+3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie.
+4. Beheer de advertentie onder Mijn advertenties. Kies Bewaar als concept als je later verder wilt.
 
 ## E-mailadres bevestigen <!-- email-confirmation -->
-1. Open Account bevestigen in je profiel of tik op Plaats advertentie of op de deelknop van je eigen winkel. Als je e-mailadres nog onbevestigd is, zie je het formulier.
+1. Open Account bevestigen in je profiel of tik op de deelknop van je eigen winkel. Als je e-mailadres nog onbevestigd is, zie je het formulier.
 2. Kies Stuur code per e-mail. Vul de ontvangen code in en kies Code bevestigen. Geen mail ontvangen? Kijk bij spam of kies Nieuwe code aanvragen.
-3. Zodra je e-mailadres is bevestigd, kun je je advertentie plaatsen of je eigen winkel delen. Houd de bevestigingscode privé.
+3. Zodra je e-mailadres is bevestigd, krijg je 25 extra advertentieplaatsen en kun je je eigen winkel delen. Houd de bevestigingscode privé.
 
 ## Mijn advertenties <!-- mine -->
 1. Open het artikel dat je wilt beheren.
 2. Kies op de detailpagina of je de advertentie wilt bewerken, pauzeren of als verkocht markeren.
 3. Wil je iets nieuws plaatsen? Ga naar Home en kies Ik wil verkopen.
-4. De teller toont hoeveel van je 100 actieve plaatsen in gebruik zijn. Gepauzeerde, verkochte, verwijderde en voorbeeldadvertenties tellen niet mee. Een bevestigd e-mailadres geeft 50 extra plaatsen.
+4. Producten en diensten delen samen 50 basisplaatsen. Open Extra plaatsen verdienen bij de teller. Je krijgt 25 extra plaatsen voor een bevestigd e-mailadres, 5 voor een profielfoto of bedrijfslogo en 10 voor een coverfoto. Gepauzeerde, verkochte, verwijderde en voorbeeldadvertenties tellen niet mee. Als je boven je limiet zit, blijven bestaande advertenties online.
 5. Limiet bereikt? Pauzeer een artikel of tik op Vraag 50 extra plaatsen aan. Controleer hier later de beslissing van de beheerder.
 
 ## Je advertentie beheren <!-- manage -->

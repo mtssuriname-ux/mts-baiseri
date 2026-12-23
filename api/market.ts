@@ -51,7 +51,6 @@ const examplePhoto = (path: string) => /^example-photos\/([a-z]+)\/[a-f0-9-]+\.w
 async function saveListing(request: Request, editing: boolean) {
   const user = await currentUser(request);
   if (!user) return fail('Log in om je advertentie op te slaan.', 401);
-  if (!editing && !user.emailVerified) return fail('Bevestig je e-mailadres voordat je een advertentie plaatst.', 403);
   if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) return fail('Ongeldig formulier.', 415);
   const form = await request.formData();
   const value = (key: string) => String(form.get(key) ?? '').trim();
@@ -216,7 +215,6 @@ async function changeStatus(request: Request) {
     !['active', 'paused', 'sold', 'removed'].includes(body.status)) {
     return fail('Ongeldige advertentie of status.', 400);
   }
-  if (body.status === 'active' && !user.emailVerified) return fail('Bevestig je e-mailadres voordat je een advertentie opnieuw online zet.', 403);
   const sql = database();
   const [updated] = await sql`
     UPDATE public.listings SET status = ${body.status}
