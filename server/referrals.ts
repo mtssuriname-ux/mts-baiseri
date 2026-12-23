@@ -48,7 +48,7 @@ function campaign(sql: Sql) {
     FROM public.market_referral_campaigns WHERE code=${referralCampaign}`;
 }
 
-async function standings(sql: Sql, finalized: boolean) {
+async function standings(sql: Sql, finalized: boolean, admin = false) {
   return sql`WITH leaders AS (
     SELECT r.inviter, r.place, r.total, a.amount_srd, a.paid_at FROM public.market_referral_results r
     LEFT JOIN public.market_referral_awards a ON a.campaign=r.campaign AND a.inviter=r.inviter
@@ -58,7 +58,10 @@ async function standings(sql: Sql, finalized: boolean) {
       WHERE campaign=${referralCampaign} AND NOT ${finalized} AND place<=10
   ) SELECT l.place,l.total,coalesce(n.username,'Deelnemer '||l.place) AS username,
       l.amount_srd AS amount, l.paid_at IS NOT NULL AS paid
-    FROM leaders l LEFT JOIN public.market_public_names n ON n.owner_id=l.inviter::text ORDER BY place`;
+      ${admin ? sql`, award.payment_reference AS "paymentReference"` : sql``}
+    FROM leaders l
+    ${admin ? sql`LEFT JOIN public.market_referral_awards award ON award.campaign=${referralCampaign} AND award.inviter=l.inviter` : sql``}
+    LEFT JOIN public.market_public_names n ON n.owner_id=l.inviter::text ORDER BY place`;
 }
 
 async function ownStatus(sql: Sql, user: string, finalized: boolean) {
@@ -103,9 +106,16 @@ async function applyCommand(client: PoolClient, body: Record<string, unknown>) {
     return reply({ ok:true });
   }
   if (body.op==='paid' && c.finalized_at && [1,2,3].includes(Number(body.place))) {
-    const result=await client.query(`UPDATE public.market_referral_awards SET paid_at=coalesce(paid_at,now())
+    const reference=typeof body.reference==='string'?body.reference.trim():'';
+    if (!reference || reference.length>120 || /[\x00-\x1f\x7f]/.test(reference))
+      return fail('Vul een betalingskenmerk van maximaal 120 tekens in.',400);
+    const { rows:[award] }=await client.query(`SELECT paid_at, payment_reference FROM public.market_referral_awards
       WHERE campaign=$1 AND place=$2`,[referralCampaign,Number(body.place)]);
-    return result.rowCount ? reply({ ok:true }) : fail('Prijs niet gevonden.',404);
+    if (!award) return fail('Prijs niet gevonden.',404);
+    if (award.paid_at) return award.payment_reference===reference ? reply({ok:true}) : fail('Deze prijs is al als uitbetaald gemarkeerd.',409);
+    await client.query(`UPDATE public.market_referral_awards SET paid_at=now(),payment_reference=$3
+      WHERE campaign=$1 AND place=$2`,[referralCampaign,Number(body.place),reference]);
+    return reply({ok:true});
   }
   const reason=typeof body.reason==='string'?body.reason.trim():'';
   if (!c.finalized_at && typeof body.member==='string' && uuid.test(body.member) &&
@@ -149,7 +159,7 @@ export async function referralRequest(request: Request, url: URL, sql: Sql) {
   const finalized=edition.status==='finalized';
   if (admin) {
     const parsed=Number.parseInt(url.searchParams.get('page')??'',10)||0;
-    const [leaders,review]=await Promise.all([standings(sql,finalized),adminReview(sql,Math.min(10000,Math.max(0,parsed)))]);
+    const [leaders,review]=await Promise.all([standings(sql,finalized,true),adminReview(sql,Math.min(10000,Math.max(0,parsed)))]);
     return reply({...edition,leaders,...review});
   }
   const [leaders,mine]=await Promise.all([standings(sql,finalized),ownStatus(sql,user.id,finalized)]);

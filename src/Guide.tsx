@@ -25,6 +25,8 @@ const targets: Record<string, string[]> = {
   'account-welcome': ['.welcome-register', '.welcome-login', '.welcome-browse'],
   'intro-video': ['.intro-player video', '.intro-fullscreen', '.intro-close'],
   'new-request': ['.request-offer input:not([type=checkbox])', '.request-offer button[type=submit]', '.request-confirmation button'],
+  'admin-block': ['', '[data-guide=admin-block] input[name=pause]', '[data-guide=admin-block] button[type=submit]'],
+  'referral-payment': ['', '[data-guide=referral-payment] input[name=reference]'],
   'app-release': ['', '.release-actions button:last-child', '.release-close'],
   search: ['.market-query input', '.market-tabs button', '.market-search-tools select', '.market-scan', '.request-offer button[type=submit]'],
   'photo-scan': ['.scan-actions label', '.scan-form input', '.scan-form .primary', '.scan-requests button'],
@@ -87,8 +89,8 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
   const [query, setQuery] = useState('');
   const entry = topics.find(item => item.id === topic);
   const available = topics.filter(item => (item.id !== 'moderation' || moderator || start === 'moderation') &&
-    (!['site-copy', 'site-layout', 'referrals', 'referral-admin'].includes(item.id) || start === item.id ||
-      ((item.id==='referrals' || item.id==='referral-admin') && !!document.querySelector('[data-guide="'+item.id+'"]'))) &&
+    (!['site-copy', 'site-layout', 'referrals', 'referral-admin', 'admin-block', 'referral-payment'].includes(item.id) || start === item.id ||
+      (['referrals','referral-admin','admin-block','referral-payment'].includes(item.id) && !!document.querySelector('[data-guide="'+item.id+'"]'))) &&
     [item.title,...item.steps].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   function choose(id: string) {
     setTopic(id);
