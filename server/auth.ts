@@ -53,6 +53,7 @@ export async function auth(request: Request, action: string) {
       body,
       cache: 'no-store',
       redirect: 'error',
+      signal: AbortSignal.timeout(12_000),
     });
     const outgoing = new Headers({ 'cache-control': 'no-store', 'content-type': 'application/json' });
     for (const value of upstream.headers.getSetCookie()) {

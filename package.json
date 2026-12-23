@@ -28,7 +28,7 @@
     "@tensorflow/tfjs-backend-cpu": "4.22.0",
     "@tensorflow/tfjs-converter": "4.22.0",
     "@tensorflow/tfjs-core": "4.22.0",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "3.0.1",
     "@vercel/functions": "^3.12.1",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
