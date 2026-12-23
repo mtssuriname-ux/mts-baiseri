@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { get } from '@vercel/blob';
 import sharp from 'sharp';
-import { marketplaceUrl, listingLink } from '../src/listingLink.js';
+import { marketplaceUrl, listingLink, listingShareLink } from '../src/listingLink.js';
 
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const icon = '/icons/baiseri-512.png';
@@ -37,7 +37,7 @@ async function listingImage(path: string) {
 
 const appShell = readFile(join(process.cwd(), 'dist', 'index.html'), 'utf8').catch(() => null);
 
-async function listingPage(id: string, listing?: PublicListing) {
+async function listingPage(id: string, listing?: PublicListing, invited = false) {
   const title = listing ? listing.title + ' | SukuFeni' : 'Advertentie op SukuFeni';
   const details = listing?.description.replace(/\s+/g, ' ').trim() ?? '';
   const excerpt = [...details].length > 130 ? [...details].slice(0, 129).join('').trimEnd() + '…' : details;
@@ -54,7 +54,7 @@ async function listingPage(id: string, listing?: PublicListing) {
   const metadata = [
     ['og:type', 'website'],
     ['og:site_name', 'SukuFeni'],
-    ['og:url', listingLink(id)],
+    ['og:url', invited ? listingShareLink(id) : listingLink(id)],
     ['og:title', title],
     ['og:description', description],
     ['og:image', imageUrl.href],
@@ -68,7 +68,7 @@ async function listingPage(id: string, listing?: PublicListing) {
 <meta name="twitter:card" content="summary_large_image">
 ${metadata}`;
   const shell = await appShell;
-  const target = '/index.html?listing=' + encodeURIComponent(id);
+  const target = '/index.html?listing=' + encodeURIComponent(id) + (invited ? '&uitnodiging=1' : '');
   const html = shell
     ? shell.replace(/<!-- social-preview:start -->[\s\S]*?<!-- social-preview:end -->/, () => head)
     : `<!doctype html><html lang="nl"><head><meta charset="UTF-8">
@@ -86,6 +86,7 @@ export default {
     }
     const params = new URL(request.url).searchParams;
     const image = params.get('image');
+    const invited = params.get('uitnodiging') === '1';
     const id = image ?? params.get('listing') ?? '';
     if (!uuid.test(id)) return new Response(null, { status: 404, headers: noStore });
 
@@ -95,13 +96,13 @@ export default {
         SELECT title, description, price, currency, price_mode, district, photo_path FROM public.listings
         WHERE id = ${id} AND status = 'active'
       ` as PublicListing[];
-      if (image === null) return await listingPage(id, listing);
+      if (image === null) return await listingPage(id, listing, invited);
       if (!listing) return new Response(null, { status: 404, headers: noStore });
       const bytes = await listingImage(listing.photo_path);
       if (bytes) return new Response(bytes, { headers: { ...noStore, 'content-type': 'image/jpeg' } });
     } catch (error) {
       console.error('SukuFeni share preview failed', error instanceof Error ? error.name : 'UnknownError');
-      if (image === null) return listingPage(id);
+      if (image === null) return listingPage(id, undefined, invited);
     }
     return new Response(null, { status: 302, headers: { ...noStore, location: icon } });
   },

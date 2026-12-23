@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { currentUser } from './auth.js';
+import { verifyReferral } from './referrals.js';
 
 const reply = (value:object,status=200) => Response.json(value,{status,headers:{'cache-control':'no-store'}});
 const fail = (message:string,status=400) => reply({message},status);
@@ -25,7 +26,10 @@ export async function verification(request:Request, sql:NeonQueryFunction<false,
   if (!['email','whatsapp'].includes(channel) || !['send','check'].includes(operation)) return fail('Ongeldige aanvraag.');
   const phone = channel === 'whatsapp';
   if (phone && !whatsapp) return later();
-  if (phone ? account.phone_ok : account.email_ok) return reply({verified:true});
+  if (phone ? account.phone_ok : account.email_ok) {
+    if (!phone) await verifyReferral(sql,user.id).catch(() => console.error('Referral verification could not be recorded'));
+    return reply({verified:true});
+  }
   const target = phone ? String(input.phone ?? '').replace(/[ ()-]/g,'') : account.email;
   if (phone && !/^\+597\d{7}$/.test(target)) return fail('Gebruik +597 met je mobiele nummer van 7 cijfers.');
   const hash = (phone ? createHmac('sha256',key!) : createHash('sha256')).update(target).digest('hex');
@@ -72,6 +76,7 @@ export async function verification(request:Request, sql:NeonQueryFunction<false,
   }
   if (!phone) {
     const [verified] = await sql`SELECT 1 FROM neon_auth."user" WHERE id::text=${user.id} AND email=${target} AND "emailVerified"`;
+    if (verified) await verifyReferral(sql,user.id).catch(() => console.error('Referral verification could not be recorded'));
     return verified ? reply({verified:true}) : invalid();
   }
   try {

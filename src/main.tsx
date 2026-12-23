@@ -16,7 +16,9 @@ import { blankBusiness, profileHandle, publicProfilePath, type CatalogKind, type
 import { PhotoScan } from './PhotoScan';
 import type { PhotoOffer } from './photo-market';
 import { AdminDashboard, ProfileOverview } from './AccountDashboards';
-import { listingLink } from './listingLink';
+import { listingShareLink } from './listingLink';
+import { clearReferral, pendingReferral, rememberReferral } from './referrals';
+import { ReferralAdmin, ReferralPanel } from './ReferralCampaign';
 import { MarketplaceStats } from './MarketplaceStats';
 import { ReleaseNotes } from './ReleaseNotes';
 import { UserReport } from './UserReport';
@@ -181,7 +183,10 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
     }
     setBusy(true);
     try {
-      if (register) await call('register', post({ ...account, ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
+      if (register) {
+        await call('register', post({ ...account, referral: pendingReferral(), ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
+        clearReferral();
+      }
       else await call('login', post(details));
       const { user } = await call<{ user: User | null }>('session');
       if (user) { onUser(user); if (register) setTimeout(() => say("Welkom! Bevestig je e-mailadres via Profiel voor 50 extra plaatsen."), 250); }
@@ -318,7 +323,7 @@ type SavedCollection = {
 function ShareListing({ id, title }: { id: string; title: string }) {
   const [showLink, setShowLink] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = listingLink(id);
+  const url = listingShareLink(id);
   async function share() {
     if (navigator.share) {
       try {
@@ -1181,6 +1186,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   ];
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
   const profileManagement = user && <>
+    {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} />}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
     <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
@@ -1364,6 +1370,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
         {page === 'admin-users' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
           <RaffleAdminLink open={()=>go('kerstloting-beheer')} />
+          {!preview && <ReferralAdmin />}
           <AdminDashboard unreadRegistrations={counts.registrations ?? 0} openModules={adminModuleEntry} />
         </>}
         {page === 'moderation' && user && <>
@@ -1427,6 +1434,7 @@ if (adminDemo) {
     renderApp(true,exampleProfile);
   }).catch(() => root.render(<main><h1>Preview niet beschikbaar</h1><a href="https://www.sukufeni.com/">Naar SukuFeni</a></main>));
 } else {
+  rememberReferral(new URL(location.href));
   renderApp();
   if (import.meta.env.PROD) registerWebWorker()?.catch(() => {});
 }

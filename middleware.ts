@@ -19,5 +19,6 @@ export default function middleware(request: Request) {
 
   const preview = new URL('/api/share', url);
   preview.searchParams.set('listing', id);
+  if (url.searchParams.get('uitnodiging') === '1') preview.searchParams.set('uitnodiging', '1');
   return rewrite(preview);
 }

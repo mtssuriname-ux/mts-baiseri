@@ -14,10 +14,10 @@ import { Chat } from './Chat';
 import { call, errorText } from './client';
 import { listingPhoto } from './Discovery';
 import { listingLink } from './listingLink';
+import { profileShareLink } from './referrals';
 import { businessWhatsAppNumber, publicProfilePath, type BusinessInfo, type CatalogKind, type ProfileAppearanceData, type SearchType, type StorefrontCategory } from './marketplace';
 
 const tabCopy = { products: 'catalog-products', services: 'catalog-services', businesses: 'catalog-businesses' } as const;
-const canonical = 'https://www.sukufeni.com';
 
 type CatalogCounts = Record<CatalogKind, number>;
 
@@ -214,7 +214,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, signIn
   const managing = ownsProfile && !!ownerCatalog;
   useSiteTraffic(recordPublicShop && header && !ownsProfile ? 'shop:' + username : null, username);
   const name = business?.business_name ?? username;
-  const shareUrl = canonical + publicProfilePath(username);
+  const shareUrl = profileShareLink(username);
 
   async function share() {
     setShareStatus('');

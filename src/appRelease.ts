@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies Alle betaalmethoden bij je advertentie.',
+    'Deel advertenties en winkels met de vernieuwde deellink.',
   ],
 };
 
