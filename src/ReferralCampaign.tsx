@@ -2,6 +2,7 @@ import { ChevronDown, Gift, Link2, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 import { profileShareLink, referralPrizes } from './referrals';
+import { EmailConfirmation } from './Verification';
 import './referral-campaign.css';
 
 type Leader = { place: number; username: string; total: number; amount?: number; paid?: boolean };
@@ -36,10 +37,11 @@ function Standings({ data }: { data: Campaign }) {
   </ol>;
 }
 
-export function ReferralPanel({ username }: { username?: string }) {
+export function ReferralPanel({ username, email, emailVerified }: { username?: string; email: string; emailVerified: boolean }) {
   const [data,setData]=useState<Campaign>();
   const [status,setStatus]=useState('');
   const [manual,setManual]=useState(false);
+  const [confirmEmail,setConfirmEmail]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
     const load=()=>void call<Campaign>('referrals',{signal:controller.signal}).then(setData).catch(()=>{});
@@ -52,6 +54,7 @@ export function ReferralPanel({ username }: { username?: string }) {
   const link=username?profileShareLink(username):undefined;
   async function share() {
     if (!link) return;
+    if (!emailVerified) { setManual(false); setConfirmEmail(true); return; }
     setStatus('');
     try {
       if (navigator.share) await navigator.share({title:'Bekijk mijn profiel op SukuFeni',url:link});
@@ -74,7 +77,8 @@ export function ReferralPanel({ username }: { username?: string }) {
         {data.status==='open' && <>
           <p>Deel je advertentie of winkel met de gewone Deel-knop. Meldt iemand zich via die link aan en bevestigt die het e-mailadres? Dan telt de aanmelding voor de eigenaar.</p>
           <button className="primary referral-share" type="button" onClick={share} disabled={!link}><Link2 size={17} aria-hidden /> Deel mijn uitnodigingslink</button>
-          {manual && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}
+          {confirmEmail && !emailVerified && <EmailConfirmation email={email} reason="delen" done={()=>setConfirmEmail(false)} />}
+          {manual && emailVerified && <label>Uitnodigingslink<input readOnly value={link} onFocus={event=>event.target.select()} /></label>}
           {status && <p role="status">{status}</p>}
         </>}
         <div className="referral-mine"><span>Mijn geldige aanmeldingen <strong>{data.mine?.total??0}</strong></span>

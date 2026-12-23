@@ -5,6 +5,7 @@ import { isCurrency } from './currency';
 import { serviceArtwork } from './serviceArtwork';
 import { SellerSlots } from './Slots';
 import { say } from './Feni';
+import { EmailConfirmation } from './Verification';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Box, Camera, ChevronRight, ImagePlus, Wrench } from 'lucide-react';
@@ -21,8 +22,8 @@ export function Options({ choices, empty }: { choices: readonly string[]; empty:
 
 const newServiceFields = { category: 'Diensten', price_mode: 'quote' };
 
-export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer, initialKind }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind;
+export function Seller({ userId, accountEmail, emailVerified, signIn, onBack, onPublished, listing, prefill, photoOffer, initialKind }: {
+  userId: string | undefined; accountEmail?: string; emailVerified?: boolean; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind;
 }) {
   const t = useT();
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
@@ -43,10 +44,12 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const [deviceDraft, setDeviceDraft] = useState<Draft>();
   const [photoUrl, setPhotoUrl] = useState('');
   const [error, setError] = useState('');
+  const [confirmingEmail, setConfirmingEmail] = useState(false);
   const [busy, setBusy] = useState(false);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
   const extraHeading = useRef<HTMLLegendElement>(null);
   const stage = useRef<HTMLHeadingElement>(null);
+  const emailPanel = useRef<HTMLDivElement>(null);
   const { id, step, fields, photo } = draft;
   const currency = isCurrency(fields.currency) ? fields.currency : 'SRD';
   const currencyField = <label><EditableCopy id="field-currency" inLabel /><select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
@@ -126,6 +129,11 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       return;
     }
     if (!userId) return signIn();
+    if (!listing && accountEmail && !emailVerified) {
+      setConfirmingEmail(true);
+      requestAnimationFrame(() => emailPanel.current?.focus());
+      return;
+    }
     if (!listing && !service && !photo) return go(1);
     setBusy(true);
     try {
@@ -191,6 +199,9 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const publishCopy = userId ? 'sell-publish' : 'sell-sign-in';
   const serviceSubmit = listing ? 'sell-save' : !servicePreview ? 'sell-preview' : publishCopy;
   const productSubmit = listing ? 'sell-save' : step < 3 ? 'field-next' : publishCopy;
+  const confirmation = confirmingEmail && accountEmail && !emailVerified && <div ref={emailPanel} tabIndex={-1}>
+    <EmailConfirmation email={accountEmail} reason="verkopen" done={() => setConfirmingEmail(false)} />
+  </div>;
 
   if (service) {
     const priceMode = (fields.price_mode || 'fixed') as PriceMode;
@@ -265,6 +276,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
           {!listing && <CopyAction copyId="sell-draft" type="button" className="text-button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}
         </div>
       </form>
+      {confirmation}
     </section>;
   }
 
@@ -337,5 +349,6 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
       <CopyAction copyId={productSubmit} className="primary" disabled={busy || (!listing && !photo)}>{busy ? t('Even wachten…') : <EditableCopy id={productSubmit} insideAction />}</CopyAction>
       {!listing && <CopyAction copyId="sell-draft" className="text-button centered" type="button" disabled={busy} onClick={() => void save()}><EditableCopy id="sell-draft" insideAction /></CopyAction>}
     </form>
+    {confirmation}
   </section>;
 }

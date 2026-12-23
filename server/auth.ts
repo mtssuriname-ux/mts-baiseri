@@ -71,10 +71,12 @@ export async function auth(request: Request, action: string) {
     }
     const data = await upstream.json();
     const user = data?.user;
+    let emailVerified = false;
     if (user?.id) {
       const sql = neon(process.env.DATABASE_URL!);
       const [row] = await sql`
-        SELECT coalesce(banned AND ("banExpires" IS NULL OR "banExpires">now()),false) AS blocked
+        SELECT coalesce(banned AND ("banExpires" IS NULL OR "banExpires">now()),false) AS blocked,
+          "emailVerified" AS verified
         FROM neon_auth."user" WHERE id=${user.id}
       `;
       if (claim && row && !row.blocked) {
@@ -92,8 +94,9 @@ export async function auth(request: Request, action: string) {
           ? Response.json({ user: null }, { headers: responseHeaders })
           : Response.json({ message: 'Dit account is geblokkeerd.' }, { status: 403, headers: responseHeaders });
       }
+      emailVerified = row.verified === true;
     }
-    return Response.json({ user: user ? { id: user.id, name: user.name, email: user.email } : null }, { headers: outgoing });
+    return Response.json({ user: user ? { id: user.id, name: user.name, email: user.email, emailVerified } : null }, { headers: outgoing });
   } finally {
     if (claim) {
       const sql = neon(process.env.DATABASE_URL!);
@@ -102,9 +105,9 @@ export async function auth(request: Request, action: string) {
   }
 }
 
-export async function currentUser(request: Request): Promise<{ id: string } | null> {
+export async function currentUser(request: Request): Promise<{ id: string; emailVerified: boolean } | null> {
   const response = await auth(new Request(request.url, { headers: request.headers }), 'session');
   if (!response.ok && response.status !== 401) throw new Error('Sessiecontrole mislukt');
   const data = await response.json();
-  return typeof data.user?.id === 'string' ? data.user : null;
+  return typeof data.user?.id === 'string' ? { id: data.user.id, emailVerified: data.user.emailVerified===true } : null;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { call, errorText, post } from './client';
 import { say } from './Feni';
+import { Guide } from './Guide';
 
 type Status = { email:boolean; phone:boolean; whatsapp:boolean };
 export function Verification({email}:{email:string}) {
@@ -20,6 +21,15 @@ export function Verification({email}:{email:string}) {
       <Code channel="email" email={email} done={() => setStatus(s => s && {...s,email:true})}/>}
     {status.phone ? <small>✓ WhatsApp-nummer bevestigd</small> : status.whatsapp &&
       <Code channel="whatsapp" email={email} done={() => setStatus(s => s && {...s,phone:true})}/>}
+  </section>;
+}
+
+export function EmailConfirmation({ email, reason, done }: { email: string; reason: 'verkopen' | 'delen'; done: () => void }) {
+  return <section className="slot-panel" data-guide="email-confirmation" aria-label="E-mailadres bevestigen">
+    <Guide screen="email-confirmation" />
+    <strong>Bevestig je e-mailadres</strong>
+    <p>{reason==='delen' ? 'Bevestig je e-mailadres om je eigen profiel of winkel te delen.' : 'Bevestig je e-mailadres om je advertentie online te plaatsen.'}</p>
+    <Code channel="email" email={email} done={done} />
   </section>;
 }
 
@@ -45,6 +55,7 @@ function Code({channel,email,done}:{channel:'email'|'whatsapp';email:string;done
         post({channel,operation,phone:mail?undefined:phone,code:operation==='check'?code:undefined}));
       if (result.verified) {
         done();
+        if (mail) window.dispatchEvent(new Event('sukufeni:email-confirmed'));
         say(mail?'E-mailadres bevestigd! Je hebt 50 extra plaatsen.':'Je WhatsApp-nummer is bevestigd.','win');
       } else if (result.sent) {
         setSent(true);
@@ -55,7 +66,7 @@ function Code({channel,email,done}:{channel:'email'|'whatsapp';email:string;done
     finally { setBusy(false); }
   }
   return <form className="verify-contact" onSubmit={e=>{e.preventDefault();void submit(sent?'check':'send');}}>
-    {mail ? <small>Bevestig {email} voor 50 extra advertentieplaatsen.</small> :
+    {mail ? <small>We sturen een bevestigingscode naar {email}.</small> :
       <label>WhatsApp-nummer in Suriname<input type="tel" autoComplete="tel" required disabled={busy||sent}
         value={phone} onChange={e=>setPhone(e.target.value)}/></label>}
     {sent && <>

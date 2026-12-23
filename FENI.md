@@ -85,7 +85,13 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Verkopen · Publiceer je advertentie <!-- publish -->
 1. Kies voor een product de conditie, het district en de betaalmethode. Voeg eventueel een openbare Notitie voor de koper toe, bijvoorbeeld over schade of wat erbij zit.
 2. Controleer bij een dienst het voorbeeld. Log in als daarom wordt gevraagd.
-3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie. Je kunt de advertentie daarna beheren via Mijn advertenties.
+3. Kies bij Betaalmethode voor Alle betaalmethoden als je contant, via de bank en via Mope accepteert. Tik op Plaats advertentie. Je hebt een bevestigd e-mailadres nodig. Bevestig het als daarom wordt gevraagd en tik opnieuw op Plaats advertentie.
+4. Beheer de advertentie onder Mijn advertenties. Je kunt ook vóór bevestiging kiezen voor Bewaar als concept.
+
+## E-mailadres bevestigen <!-- email-confirmation -->
+1. Open Account bevestigen in je profiel of tik op Plaats advertentie of op de deelknop van je eigen winkel. Als je e-mailadres nog onbevestigd is, zie je het formulier.
+2. Kies Stuur code per e-mail. Vul de ontvangen code in en kies Code bevestigen. Geen mail ontvangen? Kijk bij spam of kies Nieuwe code aanvragen.
+3. Zodra je e-mailadres is bevestigd, kun je je advertentie plaatsen of je eigen winkel delen. Houd de bevestigingscode privé.
 
 ## Mijn advertenties <!-- mine -->
 1. Open het artikel dat je wilt beheren.
@@ -287,7 +293,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Bij Producten en Diensten zie je hoeveel actieve advertenties er zijn, ook als je filtert. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Je kunt altijd wisselen, ook bij 0. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
 3. Typ in Zoek producten bij deze verkoper of Zoek diensten bij deze verkoper om binnen het profiel te zoeken. Wis zoekterm maakt het zoekveld leeg.
 4. Kies bij Producten voor Alles, Nieuw of Gebruikt. Bij Diensten kun je de categorieën van de verkoper kiezen. Veeg de rij opzij als er meer tabs zijn. Kies Alles om het filter te wissen.
-5. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Ontvangers hebben geen SukuFeni-account nodig om het profiel te bekijken.
+5. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Bevestig je e-mailadres om je eigen winkel te delen. Ontvangers kunnen de winkel zonder SukuFeni-account bekijken.
 6. Kies Stuur bericht om in SukuFeni over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
 7. Tik op een profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
 8. Kies Registreer gratis onder het aanbod om een eigen SukuFeni-account aan te maken. Na het inloggen opent je eigen Profiel.
