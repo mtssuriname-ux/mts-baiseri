@@ -158,7 +158,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Tik rechtsboven op Profiel. Ben je uitgelogd, dan staat daar Inloggen.
+1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen. Ben je uitgelogd, dan staat rechtsboven Inloggen.
 2. Tik op het potlood op je omslag om je profiel te bewerken. Kies Meer voor je advertenties, activiteit en accountinstellingen.
 3. Tik op Delen op je omslag om je openbare link te delen. Als je browser niet kan delen of kopiëren, selecteer je de getoonde link.
 4. Kies Advertentie maken en daarna Product of Dienst om het formulier te openen.

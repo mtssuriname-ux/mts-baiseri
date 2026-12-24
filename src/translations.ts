@@ -71,6 +71,7 @@ export const translations: Record<string, readonly [english: string, sranan: str
   'Mijn advertenties': ['My listings', 'Mi advertensi'],
   'Mijn winkel': ['My shop', 'Mi wenkri'],
   'Openbaar profiel': ['Public profile', 'Profeil di ala sma kan si'],
+  'Profiel bekijken': ['View profile', 'Luku yu profeil'],
   'Profiel bewerken': ['Edit profile', 'Kenki yu profeil'],
   'Profiel laden…': ['Loading profile…', 'Wakti, yu profeil e kon…'],
   'Delen': ['Share', 'Dili'],

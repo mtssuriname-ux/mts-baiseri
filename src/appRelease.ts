@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Beheerders kunnen de contante verkoopkoersen van CME handmatig bijwerken als automatisch ophalen achterloopt.',
+    'Open rechtsboven het profielmenu om je profiel te bekijken, te bewerken of uit te loggen.',
   ],
 };
 
