@@ -1,11 +1,11 @@
-import { LogOut, Pencil, UserRound } from 'lucide-react';
+import { LogOut, Pencil, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useT } from './Locale';
 import { CopyAction, EditableCopy } from './SiteCopyEditor';
 
-export function ProfileQuickMenu({ signedIn, active, count, signingOut, view, edit, logout }: {
+export function ProfileQuickMenu({ signedIn, active, count, signingOut, view, edit, manage, logout }: {
   signedIn: boolean; active: boolean; count: number; signingOut: boolean;
-  view: () => void; edit: () => void; logout: () => void;
+  view: () => void; edit: () => void; manage?: () => void; logout: () => void;
 }) {
   const t = useT();
   const id = useId();
@@ -52,6 +52,7 @@ export function ProfileQuickMenu({ signedIn, active, count, signingOut, view, ed
       <button type="button" aria-current={active ? 'page' : undefined} onClick={() => choose(view)}>
         <UserRound aria-hidden />{t('Profiel bekijken')}
       </button>
+      {manage && <button type="button" onClick={() => choose(manage)}><ShieldCheck aria-hidden />{t('Beheerdashboard')}</button>}
       <CopyAction copyId="profile-edit" type="button" onClick={() => choose(edit)}>
         <Pencil aria-hidden /><EditableCopy id="profile-edit" insideAction />
       </CopyAction>

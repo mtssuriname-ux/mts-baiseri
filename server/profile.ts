@@ -9,7 +9,9 @@ type Sql = NeonQueryFunction<false, false>;
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 
 function ownProfile(sql: Sql, owner: string) {
-  return sql`SELECT u.name, n.username, coalesce(p.district,'') AS district,
+  return sql`SELECT u.id AS owner_id, u.name, n.username, coalesce(p.district,'') AS district,
+    (u."emailVerified" AND NOT coalesce(u.banned,false)
+      AND EXISTS (SELECT 1 FROM public.market_admins a WHERE a.user_id=u.id)) AS admin,
     CASE WHEN b.user_id IS NOT NULL THEN json_build_object('business_name', b.business_name,
       'phone', b.phone, 'facebook', b.facebook, 'website', b.website, 'whatsapp_enabled', b.whatsapp_enabled) END AS business
     FROM neon_auth."user" u LEFT JOIN public.market_public_names n ON n.owner_id=u.id::text

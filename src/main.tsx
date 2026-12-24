@@ -12,7 +12,7 @@ import { HomeExplainer } from './HomeExplainer';
 import { CurrencySelector, DisplayPrice, ExchangeRateStrip, PricingProvider, useDealsLabel } from './Pricing';
 import { ListingCategoryBadge } from './ListingCategoryBadge';
 import { AccountType, BusinessDirectory, BusinessFields, ListingRow, MarketplaceTabs, PublicMarketplaceProfile } from './MarketplaceProfiles';
-import { blankBusiness, profileHandle, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
+import { blankBusiness, publicHandleFromPath, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
 import { PhotoScan } from './PhotoScan';
 import type { PhotoOffer } from './photo-market';
 import { AdminDashboard, ProfileOverview } from './AccountDashboards';
@@ -138,7 +138,7 @@ function ProfileManagement({ id, email, navigate, onLogout, openItem, counts, op
 function ProfileMore({ initiallyOpen, children }: { initiallyOpen: boolean; children: ReactNode }) {
   const [expanded, setExpanded] = useState(initiallyOpen);
   return <div className="owner-profile-more site-layout-profile-sections"><LayoutHandle region="profile-sections" />
-    <div className="owner-profile-more-heading"><h2><EditableCopy id="profile-listings-title" /></h2><CopyAction copyId="profile-more" type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
+    <div className="owner-profile-more-heading"><h2>Mijn profiel beheren</h2><CopyAction copyId="profile-more" type="button" className="secondary owner-profile-more-toggle" aria-expanded={expanded}
       aria-controls="owner-profile-management" onClick={() => setExpanded(value => !value)}>
       <EditableCopy id="profile-more" insideAction /> <ChevronDown aria-hidden />
     </CopyAction></div>
@@ -940,8 +940,7 @@ const alertTabs = [
 ] as const;
 
 function activePublicProfile() {
-  const name = /^\/profiel\/([^/]+)\/?$/.exec(location.pathname)?.[1] ?? '';
-  return profileHandle.test(name) ? name : undefined;
+  return publicHandleFromPath(location.pathname);
 }
 
 const onRafflePath = () => location.pathname.replace(/\/$/,'') === rafflePath;
@@ -1056,7 +1055,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       .then(details => { if (!controller.signal.aborted) setProfile(details ?? undefined); })
       .catch(error => { if (!controller.signal.aborted) setProfileError(errorText(error)); });
     return () => controller.abort();
-  }, [user?.id]);
+  }, [user?.id, user?.emailVerified]);
 
   useEffect(() => {
     if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || pushView === 'registrations' || pushView === 'module-notices') {
@@ -1169,12 +1168,13 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     if (!link) return;
     event.preventDefault();
     if (!publicUsername) originScroll.current = window.scrollY;
-    history.pushState(null, '', link.pathname);
+    history.pushState(null, '', link.pathname + link.search + link.hash);
     setPublicUsername(activePublicProfile()); setProfileListing(undefined); setProfileSignIn(false);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => main.current?.focus());
   }
 
+  const canManage = !!user && user.emailVerified === true && profile?.owner_id === user.id && profile.admin === true;
   const onHome = page === 'home' && !homeListing && !publicUsername && !authDialog && !pushView;
   const guestOnHome = loaded && guestConfirmed && !offline && !user && onHome;
   const showRafflePoster = guestOnHome && raffleStatus === 'open' && offerRafflePoster;
@@ -1201,28 +1201,29 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     { label: 'Inloggen' },
   ];
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
-  const profileManagement = user && <>
+  const profileManagement = (sellerTools?: ReactNode) => user && <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
+    {sellerTools}
     {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} emailVerified={user.emailVerified===true} />}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
-    <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
-      <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
-        openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
-    </ProfileMore>
-  </>;
+    <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
+      openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
+  </ProfileMore>;
   return <SiteCopyProvider userId={user?.id}>
     <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
-    <header className={compactMarketplace ? "top market-compact" : "top"}><div className="brand">
+    <header className={publicUsername ? "top public-storefront-top" : compactMarketplace ? "top market-compact" : "top"}><div className="brand">
       <button type="button" onClick={() => go('home')} aria-label="SukuFeni home"><span className="mark" aria-hidden><img src="/icons/baiseri-mark.svg" alt="" /></span> SukuFeni</button>
       <div className="top-actions">
-      <CurrencySelector />
-      <LanguageSelector />
-      <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
+      {!publicUsername && <>
+        <CurrencySelector />
+        <LanguageSelector />
+        <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
+      </>}
       <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
-        count={activityCount} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} logout={() => void logout()} />
+        count={activityCount} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} manage={canManage ? () => go('admin-users') : undefined} logout={() => void logout()} />
       </div>
     </div></header>
-    <ExchangeRateStrip />
+    {!publicUsername && <ExchangeRateStrip />}
     {!compactMarketplace && <MarketplaceStats />}
     <main onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
       {sessionError && <p role="alert" className="error">{sessionError}</p>}
@@ -1385,8 +1386,12 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {android?<AndroidAlerts owner={user.id}/>:<PushSettings />}
         </>}
         {page === 'admin-users' && loaded && !user && <Account rafflePromo={showRafflePromo} onUser={next => setUser(next)} />}
-        {page === 'admin-users' && user && <>
+        {page === 'admin-users' && user && !canManage && (profile
+          ? <p role="alert">Je hebt geen toegang tot het beheerdashboard.</p>
+          : profileError ? <p role="alert">{profileError}</p> : <p role="status">Toegang controleren…</p>)}
+        {page === 'admin-users' && canManage && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
+          <button className="secondary admin-back-profile" type="button" onClick={() => go('profile')}><UserRoundPlus size={17} aria-hidden /> Mijn profiel</button>
           <RaffleAdminLink open={()=>go('kerstloting-beheer')} />
           {!preview && <ReferralAdmin />}
           <AdminDashboard unreadRegistrations={counts.registrations ?? 0} openModules={adminModuleEntry} />
@@ -1402,10 +1407,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
                 userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
                   add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); } }}
-                editProfile={() => go('profile-edit')} openListing={item => openOwnListing(item.id)} />
+                editProfile={() => go('profile-edit')} openAdmin={canManage ? () => go('admin-users') : undefined} openListing={item => openOwnListing(item.id)} />
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
-                  <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>{profileManagement}</>
+                  <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>{profileManagement()}</>
           ) : <Account rafflePromo={showRafflePromo} startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>
@@ -1417,10 +1422,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     }} />}
     {showAccountWelcome && <AccountWelcome onDone={finishAccountWelcome} />}
     {user && !preview && <FeniIntro key={user.id} owner={user.id}/>}
-    <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
+    {!publicUsername && <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />
     </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
-      open={openAlerts} openRegistrations={() => go('admin-users')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>
+      open={openAlerts} openRegistrations={() => go('admin-users')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>}
   </SiteCopyProvider>;
 }
 

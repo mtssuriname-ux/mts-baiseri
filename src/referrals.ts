@@ -1,5 +1,5 @@
 import { marketplaceUrl } from './listingLink.js';
-import { profileHandle, publicProfilePath } from './marketplace.js';
+import { profileHandle, publicHandleFromPath, publicProfilePath } from './marketplace.js';
 
 export const referralCampaign = 'uitnodigingen-2027-01';
 export const referralPrizes = [750, 500, 250] as const;
@@ -21,7 +21,7 @@ export function profileShareLink(username: string) {
 
 export function sharedReferral(url: URL) {
   if (url.searchParams.get('uitnodiging') !== '1') return;
-  const profile = /^\/profiel\/([a-z0-9_-]+)\/?$/.exec(url.pathname)?.[1];
+  const profile = publicHandleFromPath(url.pathname);
   if (profile) return referralSource({kind:'profile', value:profile});
   if (url.pathname === '/' || url.pathname === '/index.html') {
     return referralSource({kind:'listing', value:url.searchParams.get('listing')});

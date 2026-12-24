@@ -3,6 +3,7 @@ import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { conditions, districts } from '../src/catalog.js';
 import { businessWhatsAppNumber, profileHandle, storefrontCategoryId, type BusinessInfo } from '../src/marketplace.js';
 import { listingWithSeller } from './listing-names.js';
+import { currentUser } from './auth.js';
 
 type Sql = NeonQueryFunction<false, false>;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -92,6 +93,17 @@ export async function businessDirectory(request: Request, url: URL, sql: Sql) {
   return json({ items: rows.slice(0, limit), next: rows.length > limit ? rows[limit - 1].username : null });
 }
 
+export async function publicProfileShare(sql: Sql, username: string) {
+  const [row] = await sql`
+    SELECT coalesce(b.business_name, n.username) AS name, coalesce(a.bio, '') AS bio,
+      a.avatar_path, a.cover_path, coalesce(a.revision, 0) AS revision
+    ${publicUsers(sql)}
+    LEFT JOIN public.market_profile_appearance a ON a.user_id=u.id
+    WHERE n.username=${username} AND ${available(sql)}
+  ` as { name: string; bio: string; avatar_path: string | null; cover_path: string | null; revision: number }[];
+  return row;
+}
+
 export async function publicProfile(request: Request, url: URL, sql: Sql) {
   if (request.method !== 'GET') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const username = (url.searchParams.get('username') ?? '').toLowerCase();
@@ -146,7 +158,9 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
       )
       ORDER BY lower(c.name), c.id
     ` : [],
-    storeTraffic(sql, row.owner_id),
+    url.searchParams.get('ownerTraffic') === '1'
+      ? currentUser(request).then(user => user?.id === row.owner_id ? storeTraffic(sql, row.owner_id) : null).catch(() => null)
+      : null,
   ]);
   return json({
     username: row.username, district: row.district, business: row.business, contact_listing: row.contact_listing,

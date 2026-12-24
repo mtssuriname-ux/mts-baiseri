@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Beheerders kunnen webpush voor nieuwe aanmeldingen inschakelen en testen. Bij een tijdelijke storing probeert SukuFeni de melding opnieuw te versturen.',
+    'Open Beheer direct vanuit je profiel. Deel je openbare winkel of profiel met een korte link en een voorbeeld van je logo en omslag.',
   ],
 };
 
