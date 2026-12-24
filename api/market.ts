@@ -342,8 +342,7 @@ export default {
         `, recentSiteTraffic(sql)]);
         return Response.json({ ...counts, traffic }, {
           headers: {
-            'cache-control': 'public, max-age=0, must-revalidate',
-            'vercel-cdn-cache-control': 'public, s-maxage=60, stale-while-revalidate=120',
+            'cache-control': 'no-store',
           },
         });
       }

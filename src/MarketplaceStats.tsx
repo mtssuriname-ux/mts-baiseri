@@ -15,18 +15,18 @@ export function MarketplaceStats() {
 
   useEffect(() => {
     const controller = new AbortController();
-    let busy = false;
+    let request: AbortController | undefined;
 
     async function refresh() {
-      if (busy || document.hidden || !navigator.onLine) return;
-      busy = true;
+      if (document.hidden || !navigator.onLine) return;
+      request?.abort();
+      request = new AbortController();
+      const signal = request.signal;
       try {
-        const result = await call<Counts>('marketplace-stats', { signal: controller.signal });
-        if (!controller.signal.aborted) setCounts(result);
+        const result = await call<Counts>('marketplace-stats', { signal, cache: 'no-store' });
+        if (!signal.aborted) setCounts(result);
       } catch {
         // Keep the last available counts during a connection interruption.
-      } finally {
-        busy = false;
       }
     }
 
@@ -34,9 +34,11 @@ export function MarketplaceStats() {
     void refresh();
     window.addEventListener('online', refresh, options);
     document.addEventListener('visibilitychange', refresh, options);
-    const timer = window.setInterval(refresh, 120_000);
+    window.addEventListener('sukufeni:account-registered', refresh, options);
+    const timer = window.setInterval(refresh, 30_000);
     return () => {
       controller.abort();
+      request?.abort();
       window.clearInterval(timer);
     };
   }, []);

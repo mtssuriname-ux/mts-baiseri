@@ -187,6 +187,7 @@ function Account({ onUser, startRegister = false, rafflePromo }: {
       if (register) {
         await call('register', post({ ...account, referral: pendingReferral(), ...(businessAccount && { business: { ...business, enable_whatsapp: !!business.whatsapp_enabled, confirmed } }) }));
         clearReferral();
+        window.dispatchEvent(new Event('sukufeni:account-registered'));
       }
       else await call('login', post(details));
       const { user } = await call<{ user: User | null }>('session');
