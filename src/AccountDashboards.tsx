@@ -8,11 +8,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ChevronRight, ShieldCheck, Tag } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
+import { AdminNotificationStatus, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
 import { VerificationReminderButton } from './AdminVerificationReminder';
 
 type Metrics = { active: number; sold: number; total: number; views: number };
 type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
-type Account = { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean };
+type Account = { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; reminder?: ReminderStatus | null };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
 type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
 type AccountDetail = { account: Account & { registered: string; extra: number; capacity: number; business: boolean }; metrics: Metrics; traffic?: TrafficTotals | null;
@@ -104,10 +105,10 @@ function SiteVisitors() {
 }
 
 type RegistrationNotice = {
-  id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean; verified?: boolean; blocked?: boolean;
+  id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean; verified?: boolean; blocked?: boolean; reminder?: ReminderStatus | null;
 };
 
-function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
+function AdminRegistrations({ unreadCount, revision, onUpdate }: { unreadCount: number; revision: number; onUpdate: () => void }) {
   const [page, setPage] = useState(0);
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{ items: RegistrationNotice[]; more: boolean }>();
@@ -119,7 +120,7 @@ function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
       .then(data => { if (!controller.signal.aborted) setResult(data); })
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  }, [page, version, unreadCount]);
+  }, [page, version, unreadCount, revision]);
   const unread = result?.items.filter(item => item.unread).map(item => item.id) ?? [];
 
   async function markRead() {
@@ -147,7 +148,8 @@ function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
           {item.unread && <span className="unread">Nieuw</span>}
           {item.verified !== undefined && <small>{item.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}</small>}
           <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
-          {item.verified === false && !item.blocked && <VerificationReminderButton id={item.id} name={item.name} />}
+          <ReminderSummary reminder={item.reminder} verified={item.verified} />
+          {item.verified === false && !item.blocked && <VerificationReminderButton id={item.id} name={item.name} reminder={item.reminder} onUpdate={onUpdate} />}
         </li>)}
       </ul>
       {!!unread.length && <button className="secondary admin-registration-read" type="button" onClick={() => void markRead()} disabled={busy}>Markeer getoonde meldingen als gelezen</button>}
@@ -299,13 +301,15 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
 
   const notice = <>{error && <p className="error" role="alert">{error}</p>}{status && <p className="success" role="status">{status}</p>}</>;
   const { account, metrics } = detail ?? {};
+  const refreshAccounts = () => setVersion(value => value + 1);
   return selected ? <section className="admin-dashboard" data-guide="admin-user">
     <button type="button" className="text-button back" onClick={() => select()} disabled={busy}><ArrowLeft size={19} aria-hidden /> Gebruikers</button>
     {notice}
     {detail && account && metrics ? <>
       <h1>{account.name}</h1>
       <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.admin && ' · Beheerder'}</p>
-      {!account.verified && !account.blocked && <VerificationReminderButton id={account.id} name={account.name} />}
+      {!account.verified && !account.blocked && <VerificationReminderButton id={account.id} name={account.name} reminder={account.reminder} onUpdate={refreshAccounts} />}
+      <AdminNotificationStatus key={account.id} id={account.id} />
       <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
       {detail.traffic && <VisitorCounts scope={account.business ? "Winkel" : "Openbaar profiel"} traffic={detail.traffic} />}
       <section className="dashboard-panel">
@@ -355,7 +359,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
     {notice}
     {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Niet geverifieerd',list.stats.users - list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
       [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertenties bekeken',list.stats.views ]]} />}
-    {list && <AdminRegistrations unreadCount={unreadRegistrations} />}
+    {list && <AdminRegistrations unreadCount={unreadRegistrations} revision={version} onUpdate={refreshAccounts} />}
     {!android && <SiteVisitors />}
     {list && <details className="admin-seller-modules" open={showModules} onToggle={event => setShowModules(event.currentTarget.open)}>
       <summary>Moduleaanvragen</summary>
@@ -390,7 +394,10 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
         {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
         <span><strong>{person.name}</strong><small>{person.email} · {person.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}{person.blocked && ' · Geblokkeerd'}</small></span>
         <ChevronRight size={18} aria-hidden />
-      </button>{!person.verified && !person.blocked && <VerificationReminderButton id={person.id} name={person.name} />}</li>)}
+      </button>
+        {!person.verified && !person.blocked && <VerificationReminderButton id={person.id} name={person.name} reminder={person.reminder} onUpdate={refreshAccounts} />}
+        <ReminderSummary reminder={person.reminder} verified={person.verified} />
+      </li>)}
     </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}
     {list && <Pages page={page} more={list.more} go={setPage} />}
   </section>;

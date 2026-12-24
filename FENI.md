@@ -234,18 +234,24 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 8. Bij Nieuwe registraties zie je wie zich heeft aangemeld, of het e-mailadres is bevestigd en wat het totaal aantal accounts bij de melding was. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
 9. Voor webpush open je Profiel → Pushmeldingen. Vink Nieuwe aanmeldingen aan en kies Voorkeuren opslaan. Gebruik Test aanmeldingsmelding om te controleren of de melding op dit apparaat aankomt.
 10. Open Moduleaanvragen. Kies Markeer als bekeken als je de aanvraag al hebt gezien maar nog wilt beslissen. Kies Goedkeuren om toegang voor die module toe te kennen of Afwijzen om de aanvraag af te sluiten. Feni meldt nieuwe aanvragen en de verkoper krijgt een modulemelding bij je besluit.
-11. Kies Herinnering sturen bij een onbevestigd account onder Gebruikers of Nieuwe registraties. Controleer het voorbeeld voordat je de e-mail verstuurt.
+11. Kies Herinnering sturen bij een onbevestigd account onder Gebruikers of Nieuwe registraties. De accountregel toont de verzendstatus en wanneer opnieuw sturen mogelijk is.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status van de gebruiker, hoe vaak advertenties zijn bekeken en het bezoek aan diens openbare profiel of winkel.
 2. Vul bij Extra advertentieplaatsen het gewenste totale aantal extra plaatsen in en kies Plaatsen opslaan.
 3. Kies Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
 4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
+5. Open Meldingsstatus voor de e-mailherinnering en recente pushmeldingen van dit account.
 
 ## E-mailherinnering sturen <!-- admin-reminder -->
 1. Kies Herinnering sturen naast een gebruiker met een onbevestigd e-mailadres. Controleer Aan, Onderwerp en de tekst van het bericht.
 2. Kies Verstuur herinnering om de welkomstmail en de link naar e-mailbevestiging te sturen. Tijdens een open uitnodigingsactie staan ook de spelregels in het bericht voor accounts die mogen meedoen.
-3. Na bevestigde verzending zie je het tijdstip in Suriname. Je kunt na 24 uur opnieuw een herinnering sturen. Sluit het venster en open het opnieuw als de gegevens intussen zijn gewijzigd.
+3. Na acceptatie door de maildienst zie je het tijdstip in Suriname. Met Herinnering bekijken kun je de status tijdens de wachttijd bekijken. Na 24 uur kun je opnieuw herinneren als het e-mailadres nog onbevestigd is. Sluit het venster en open het opnieuw als de gegevens intussen zijn gewijzigd.
+
+## Meldingsstatus per gebruiker <!-- admin-notification-status -->
+1. Open een gebruiker in het Beheerdashboard en klap Meldingsstatus uit. Kies Status vernieuwen om de gegevens opnieuw op te halen.
+2. Bij E-mailherinnering zie je de verzendstatus, of er daarna een code is aangevraagd en of het e-mailadres is bevestigd. Bezorg- en opensignalen verschijnen als de maildienst die beschikbaar stelt. Een opensignaal vertelt niet of de gebruiker de mail heeft gelezen.
+3. Bij Recente pushmeldingen zie je de reden voor de melding en de verzendstatus per apparaat in de wachtrijgeschiedenis van de afgelopen 14 dagen. Een leesstatus verschijnt als SukuFeni die voor dit type melding bijhoudt. De pushdienst kan een melding accepteren zonder dat het toestel de ontvangst bevestigt.
 
 ## Profiel bewerken <!-- profile-edit -->
 1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Je officiële naam en e-mailadres blijven privé.

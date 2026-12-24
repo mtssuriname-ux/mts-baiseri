@@ -55,6 +55,7 @@ export default {
       typeof type!=='string' || typeof code!=='string') return reply(400);
     const message=authEmail(type,code);
     if (!message) return reply(400);
-    return reply(await sendSukuFeniMail(email, message, 'sukufeni-auth/'+id) ? 200 : 502);
+    const result = await sendSukuFeniMail(email, message, 'sukufeni-auth/'+id);
+    return reply(result.accepted ? 200 : 502);
   },
 };

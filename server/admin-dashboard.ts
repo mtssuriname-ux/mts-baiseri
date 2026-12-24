@@ -8,6 +8,7 @@ import { isRegistrationAdmin, markRegistrationsRead, registrationPage } from './
 import { siteTraffic, storeTraffic } from './site-traffic.js';
 import { manualCmeRate, saveCmeRate } from './exchange-rate.js';
 import { cleanPhotos } from './accounts.js';
+import { accountNotificationStatus } from './admin-notification-status.js';
 import { verificationReminder } from './verification-reminders.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -110,14 +111,20 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     return id && uuid.test(id) ? verificationReminder(sql, id) : fail('Account niet gevonden.', 404);
   if (url.searchParams.get('section') === 'seller-modules') return respond(await pendingSellerModules(sql));
   if (url.searchParams.get('section') === 'registrations') return respond(await registrationPage(sql, user.id, page));
+  if (url.searchParams.get('section') === 'notification-status') {
+    if (!id || !uuid.test(id)) return fail('Account niet gevonden.', 404);
+    const status = await accountNotificationStatus(sql, id);
+    return status ? respond(status) : fail('Account niet gevonden.', 404);
+  }
   if (id !== null) {
     if (!uuid.test(id)) return fail('Account niet gevonden.', 404);
     const [account] = await sql`
       SELECT u.id, u.name, u.email, u."emailVerified" AS verified, coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
-        u."createdAt" AS registered, a.user_id IS NOT NULL AS admin, coalesce(c.extra,0) AS extra, s.capacity,
+        u."createdAt" AS registered, a.user_id IS NOT NULL AS admin, coalesce(c.extra,0) AS extra, s.capacity, r.reminder,
         EXISTS (SELECT 1 FROM public.market_business_profiles b WHERE b.user_id=u.id) AS business
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
       LEFT JOIN public.seller_capacity c ON c.owner_id=u.id::text
+      LEFT JOIN public.market_verification_reminder_status r ON r.user_id=u.id
       CROSS JOIN LATERAL public.seller_slots(u.id::text) s WHERE u.id=${id}::uuid
     `;
     if (!account) return fail('Account niet gevonden.', 404);
@@ -143,8 +150,9 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
       (SELECT coalesce(sum(view_count),0)::float8 FROM public.listings WHERE status<>'removed' AND NOT is_example) AS views`,
     sql`SELECT u.id,u.name,u.email,u."emailVerified" AS verified,
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires">now()),false) AS blocked,
-      a.user_id IS NOT NULL AS admin
+      a.user_id IS NOT NULL AS admin, r.reminder
       FROM neon_auth."user" u LEFT JOIN public.market_admins a ON a.user_id=u.id
+      LEFT JOIN public.market_verification_reminder_status r ON r.user_id=u.id
       WHERE (strpos(lower(concat_ws(' ',u.name,u.email)),lower(${query}))>0 OR ${query}='')
         AND CASE ${filter}::text
           WHEN 'blocked' THEN u.banned AND (u."banExpires" IS NULL OR u."banExpires">now())

@@ -46,13 +46,15 @@ export async function verificationReminder(sql: Sql, id: string, confirmation?: 
     SELECT u.email, u.name, u."emailVerified" AS verified,
       coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false) AS blocked,
       r.sent_at::text AS "sentAt", coalesce(r.sent_at > now() - interval '24 hours', false) AS cooldown,
+      coalesce(r.locked_until > now(), false) AS locked, v.reminder,
       (SELECT c.closes_at::text FROM public.market_referral_campaigns c
         WHERE c.code = ${referralCampaign} AND c.approved_at <= now() AND c.starts_at <= now()
           AND c.closes_at > now() AND c.finalized_at IS NULL
           AND NOT EXISTS (SELECT FROM public.market_referral_exclusions e WHERE e.campaign = c.code AND e.account = u.id)) AS "closesAt"
     FROM neon_auth."user" u LEFT JOIN public.market_verification_reminders r ON r.user_id = u.id
+    LEFT JOIN public.market_verification_reminder_status v ON v.user_id = u.id
     WHERE u.id = ${id}::uuid
-  ` as { name: string; email: string; verified: boolean; blocked: boolean; sentAt: string | null; cooldown: boolean; closesAt: string | null }[];
+  ` as { name: string; email: string; verified: boolean; blocked: boolean; sentAt: string | null; cooldown: boolean; locked: boolean; reminder: unknown; closesAt: string | null }[];
   if (!account) return fail('Account niet gevonden.', 404);
   if (account.verified) return fail('Dit e-mailadres is al bevestigd.', 409);
   if (account.blocked) return fail('Dit account is geblokkeerd.', 409);
@@ -65,7 +67,7 @@ export async function verificationReminder(sql: Sql, id: string, confirmation?: 
   const configured = sukufeniMailConfigured();
   if (confirmation === undefined)
     return reply({ email, subject: message.subject, text: message.text, contentKey,
-      sentAt: account.sentAt, canSend: configured && !account.cooldown });
+      sentAt: account.sentAt, canSend: configured && !account.cooldown && !account.locked, reminder: account.reminder });
   if (confirmation !== contentKey) return fail('Het bericht of e-mailadres is gewijzigd. Open de herinnering opnieuw.', 409);
   if (!configured) return fail('E-mail verzenden is hier niet beschikbaar.', 503);
   if (account.cooldown) return fail('Er is in de afgelopen 24 uur al een herinnering verstuurd.', 429);
@@ -83,14 +85,19 @@ export async function verificationReminder(sql: Sql, id: string, confirmation?: 
                CASE WHEN reuse THEN r.attempt_started_at ELSE excluded.attempt_started_at END
         FROM (SELECT r.content_key = excluded.content_key AND r.attempt_started_at > now() - interval '23 hours'
           AND (r.sent_at IS NULL OR r.sent_at < r.attempt_started_at) AS reuse) prior
-      ), content_key = excluded.content_key, locked_until = excluded.locked_until
+      ), content_key = excluded.content_key, locked_until = excluded.locked_until, send_status = NULL
     WHERE r.locked_until <= now() AND (r.sent_at IS NULL OR r.sent_at <= now() - interval '24 hours')
     RETURNING attempt_id
   `;
   if (!attempt) return fail('De accountstatus is gewijzigd of er loopt al een verzendpoging. Open de herinnering opnieuw.', 409);
-  if (!await sendSukuFeniMail(email, message, 'sukufeni-verification-reminder/' + attempt.attempt_id))
-    return fail('De verzending is nog niet bevestigd. Wacht 30 seconden en probeer opnieuw.', 502);
-  const [sent] = await sql`UPDATE public.market_verification_reminders SET sent_at = now()
+  const result = await sendSukuFeniMail(email, message, 'sukufeni-verification-reminder/' + attempt.attempt_id);
+  if (!result.accepted) {
+    await sql`UPDATE public.market_verification_reminders SET send_status = ${result.uncertain ? 'uncertain' : 'failed'}
+      WHERE user_id = ${id}::uuid AND attempt_id = ${attempt.attempt_id}::uuid`;
+    return fail(result.uncertain ? 'De verzending is nog niet bevestigd. Wacht 30 seconden en probeer opnieuw.'
+      : 'De maildienst heeft de verzending geweigerd. Probeer het later opnieuw.', 502);
+  }
+  const [sent] = await sql`UPDATE public.market_verification_reminders SET sent_at = now(), send_status = NULL, provider_id = ${result.providerId ?? null}
     WHERE user_id = ${id}::uuid AND attempt_id = ${attempt.attempt_id}::uuid RETURNING sent_at::text AS "sentAt"`;
   return reply({ sentAt: sent?.sentAt ?? new Date().toISOString() });
 }

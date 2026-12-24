@@ -3,24 +3,26 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { call, errorText, post } from './client';
 import { Guide } from './Guide';
+import { notificationDate, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
 
-type Preview = { email: string; subject: string; text: string; contentKey: string; sentAt: string | null; canSend: boolean };
-const sentTime = new Intl.DateTimeFormat('nl-SR', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Paramaribo',
-});
+type Preview = { email: string; subject: string; text: string; contentKey: string; sentAt: string | null; canSend: boolean; reminder?: ReminderStatus | null };
 
-export function VerificationReminderButton({ id, name }: { id: string; name: string }) {
+export function VerificationReminderButton({ id, name, reminder, onUpdate }: {
+  id: string; name: string; reminder?: ReminderStatus | null; onUpdate: () => void;
+}) {
   const [open, setOpen] = useState(false);
+  const label = reminder && Date.parse(reminder.availableAt) > Date.now()
+    ? 'Herinnering bekijken' : reminder?.sentAt ? 'Opnieuw herinneren' : 'Herinnering sturen';
   return <>
     <button type="button" className="secondary admin-reminder-open" aria-haspopup="dialog"
-      aria-label={'Herinnering sturen voor ' + name} onClick={() => setOpen(true)}>
-      <Mail size={17} aria-hidden /> Herinnering sturen
+      aria-label={label + ' voor ' + name} onClick={() => setOpen(true)}>
+      <Mail size={17} aria-hidden /> {label}
     </button>
-    {open && createPortal(<ReminderDialog id={id} close={() => setOpen(false)} />, document.body)}
+    {open && createPortal(<ReminderDialog id={id} onUpdate={onUpdate} close={() => setOpen(false)} />, document.body)}
   </>;
 }
 
-function ReminderDialog({ id, close }: { id: string; close: () => void }) {
+function ReminderDialog({ id, close, onUpdate }: { id: string; close: () => void; onUpdate: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [preview, setPreview] = useState<Preview>();
@@ -45,9 +47,12 @@ function ReminderDialog({ id, close }: { id: string; close: () => void }) {
       const result = await call<{ sentAt: string }>('admin-dashboard',
         post({ action: 'send-verification-reminder', id, contentKey: preview.contentKey }));
       setSent(true);
-      setPreview({ ...preview, sentAt: result.sentAt, canSend: false });
+      const availableAt = new Date(Date.parse(result.sentAt) + 24*60*60*1000).toISOString();
+      setPreview({ ...preview, sentAt: result.sentAt, canSend: false, reminder: {
+        state: 'sent', sentAt: result.sentAt, attemptAt: result.sentAt, availableAt, codeRequestedAt: null,
+      } });
     } catch (reason) { setError(errorText(reason)); }
-    finally { setBusy(false); }
+    finally { setBusy(false); onUpdate(); }
   }
 
   return <dialog ref={ref} className="storefront-category-sheet admin-reminder-sheet" data-guide="admin-reminder"
@@ -66,13 +71,11 @@ function ReminderDialog({ id, close }: { id: string; close: () => void }) {
         <dt>Onderwerp</dt><dd>{preview.subject}</dd>
       </dl>
       <div className="admin-reminder-text">{preview.text}</div>
-      {preview.sentAt && <p role={sent ? 'status' : undefined}>
-        {sent ? 'Herinnering verzonden. ' : 'Laatste herinnering verzonden op '}
-        <time dateTime={preview.sentAt}>{sentTime.format(new Date(preview.sentAt))}</time>
-      </p>}
+      {preview.reminder && <ReminderSummary reminder={preview.reminder} />}
+      {sent && preview.sentAt && <p role="status">Herinnering aangeboden aan de maildienst op {notificationDate(preview.sentAt)}.</p>}
       {preview.canSend ? <button type="button" className="primary admin-reminder-send" onClick={() => void send()} disabled={busy}>
         {busy ? 'Bezig met versturen…' : 'Verstuur herinnering'}
-      </button> : !sent && <p>{preview.sentAt ? 'Na 24 uur kun je opnieuw een herinnering sturen.' : 'E-mail verzenden is hier niet beschikbaar.'}</p>}
+      </button> : !preview.reminder && <p>E-mail verzenden is hier niet beschikbaar.</p>}
     </>}
     {error && <p role="alert" className="error">{error}</p>}
   </dialog>;
