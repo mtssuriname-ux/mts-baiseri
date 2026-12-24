@@ -21,3 +21,37 @@
 .pos-total, .pos-currency strong { font-size: 1.1rem; }
 .seller-pos .pos-success { padding: 8px 10px; background: #e9f3e8; color: var(--nav-green); border-radius: 8px; }
 .pos-cart-jump { position: sticky; bottom: 0; justify-self: end; z-index: 1; }
+
+.pos-workspace, .pos-catalog { min-width: 0; display: grid; gap: 12px; align-content: start; }
+.pos-product-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pos-tile { display: grid; width: 100%; height: 100%; min-height: 102px; position: relative; gap: 3px; align-content: start; text-align: left;
+  border: 1px solid #cad8cd; background: #fff; border-radius: 12px; color: #163e2a; padding: 10px; }
+.pos-tile:not(:disabled):active { background: #e6f0e7; }
+.pos-tile:disabled { cursor: default; }
+.pos-tile strong, .pos-tile span { min-width: 0; overflow-wrap: anywhere; line-height: 1.23; }
+.pos-tile span { font-size: .91rem; }
+.pos-tile small { color: #3c5346; font-size: .77rem; padding-right: 18px; }
+.pos-tile svg { position: absolute; right: 8px; bottom: 8px; }
+.pos-cart-empty { display: none; }
+.pos-feedback { display: flex; flex-wrap: wrap; gap: 8px; }
+.pos-feedback .pos-success { flex: 1 1 260px; }
+.pos-receipt-sheet { width: min(100%, 465px); }
+.pos-receipt-sheet iframe { display: block; width: 58mm; max-width: 100%; margin: 8px auto; border: 0; background: #fff; box-shadow: 0 0 0 1px #d7e0d6; }
+.pos-print-hint { color: #3c5346; font-size: .86rem; }
+.pos-receipt-sheet .pos-print { min-height: 48px; gap: 8px; }
+
+@media (min-width: 760px) {
+  .storefront-category-sheet.pos-sheet {
+    inset: 0; margin: auto; width: min(calc(100% - 40px), 1200px); height: min(90dvh, 880px);
+    padding: 20px; border-radius: 16px;
+  }
+  .pos-workspace.is-checkout { grid-template-columns: minmax(0, 1fr) minmax(290px, .68fr); gap: 20px; align-items: start; }
+  .pos-product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr)); }
+  .pos-tile { min-height: 112px; }
+  .pos-workspace .pos-cart-jump { display: none; }
+  .is-checkout > .pos-cart, .pos-cart-empty {
+    display: grid; min-width: 0; position: sticky; top: 0; max-height: calc(90dvh - 65px); overflow: auto; align-content: start;
+    border: 1px solid #cfdbd0; border-radius: 12px; padding: 14px; background: #fff;
+  }
+  .pos-cart-empty { gap: 8px; }
+}

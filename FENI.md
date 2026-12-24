@@ -184,10 +184,15 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Voorraad & kassa <!-- seller-pos -->
 1. Open op je eigen bedrijfsprofiel Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
 2. Kies Artikel toevoegen. Vul de naam, prijs, valuta en het aantal op voorraad in en kies Artikel opslaan. Met Bewerk pas je een artikel aan. Zet Beschikbaar in de kassa uit om het artikel te verbergen. Deze voorraadlijst is privé.
-3. Open Kassa, zoek een artikel en kies Toevoegen. Pas de aantallen aan in Huidige verkoop. Een verkoop gebruikt één valuta.
-4. Kies de betaalwijze die de klant heeft gebruikt en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
-5. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien.
+3. Open Kassa en tik op een artikeltegel. Op je telefoon open je de lijst via Bekijk verkoop. Op een breed tabletscherm staat Huidige verkoop naast de tegels. Een verkoop gebruikt één valuta.
+4. Kies de betaalwijze en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Tik daarna op Kassabon voor de bon. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
+5. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien of kies Kassabon om de bon opnieuw te openen.
 6. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
+
+## Kassabon · Papier van 58 mm <!-- pos-receipt -->
+1. Kies na Verkoop opslaan voor Kassabon. Je kunt ook een eerdere verkoop openen via Verkopen en daar Kassabon kiezen.
+2. Controleer de artikelen, het totaal en de betaalwijze in het voorbeeld. Tik op Kassabon afdrukken.
+3. Kies je printer en een papierformaat van 58 mm. Gebruik 100% schaal en schakel kop- en voetteksten uit als je afdrukvenster die opties aanbiedt. Op Android kies je een printer via de afdrukservice van je toestel.
 
 ## Berichten · Modulemeldingen <!-- module-notices -->
 1. Log in en kies Berichten → Modulemeldingen om nieuwe aanvragen en updates over je eigen aanvragen te zien.
