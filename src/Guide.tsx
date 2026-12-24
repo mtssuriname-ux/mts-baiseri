@@ -47,6 +47,7 @@ const targets: Record<string, string[]> = {
   'profile-listing-type': ['.profile-listing-choices button:first-child', '.profile-listing-choices button:nth-child(2)'],
   'seller-upgrade': ['.slot-panel progress', '.slot-request', '.seller-profile-sheet .secondary:not(.storefront-category-close)'],
   'module-notices': ['', '.module-notices-read', '.module-notices-admin'],
+  'pos-receipt': ['', '.pos-print'],
   'seller-pos': ['.pos-tabs button:nth-child(2)', '.pos-new-item', '.pos-search input', '.pos-checkout', '.pos-tabs button:nth-child(3)', '.pos-void'],
   'seller-modules': ['.seller-module-list button', '.seller-module-request', '.seller-module-detail .text-button'],
   'site-copy': ['', '', '.site-copy-save', '.site-copy-reset', '', ''],

@@ -1,7 +1,9 @@
+import { Plus, Printer } from 'lucide-react';
+import { PosReceipt } from './PosReceipt';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, endpoint, errorText, post } from './client';
 import { currencies, formatMoney, type Currency } from './currency';
-import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment } from './pos';
+import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment, type PosSale } from './pos';
 import './seller-pos.css';
 
 const tabs = ['Kassa', 'Voorraad', 'Verkopen'] as const;
@@ -32,7 +34,7 @@ function blankItem(): ItemEditor {
   return { id: crypto.randomUUID(), revision: null, active: true, currency: 'SRD', stock: 0, name: '', price: '' };
 }
 
-export function SellerPos({ ownerId }: { ownerId: string }) {
+export function SellerPos({ ownerId, businessName }: { ownerId: string; businessName: string }) {
   const [tab, setTab] = useState<PosTab>('Kassa');
   const storageKey = 'sukufeni:pos-draft:' + ownerId;
   const [draft, setDraft] = useState(() => readDraft(storageKey));
@@ -48,6 +50,8 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [status, setStatus] = useState('');
+  const [lastSale, setLastSale] = useState<PosSale>();
+  const [receipt, setReceipt] = useState<PosSale>();
   const checkoutForm = useRef<HTMLFormElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
 
@@ -143,6 +147,7 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
       }
       if (result.ok !== true) throw new Error('De verkoop kon niet worden bevestigd. Probeer dezelfde verkoop opnieuw.');
       saveDraft();
+      setLastSale(result.sale);
       setStatus('Verkoop opgeslagen. De voorraad is bijgewerkt.');
       reload();
     } catch (error) {
@@ -181,6 +186,7 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
     try {
       await call('seller-pos', post({ action: 'void', id }));
       setConfirmVoid(undefined);
+      setLastSale(current => current?.id === id ? undefined : current);
       setStatus('Verkoop geannuleerd. De voorraad is teruggezet.');
       reload();
     } catch (error) {
@@ -194,7 +200,12 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
     <nav className="pos-tabs" aria-label="Voorraad en kassa onderdelen">
       {tabs.map(name => <button type="button" key={name} aria-pressed={tab === name} disabled={busy} onClick={() => showTab(name)}>{name}</button>)}
     </nav>
-    {status && <p ref={feedback} className="pos-success" role="status">{status}</p>}
+    {status && <div className="pos-feedback">
+      <p ref={feedback} className="pos-success" role="status">{status}</p>
+      {tab === 'Kassa' && lastSale && !draft && <button className="secondary pos-receipt-open" type="button" onClick={() => setReceipt(lastSale)}>
+        <Printer size={18} aria-hidden /> Kassabon
+      </button>}
+    </div>}
     {actionError && <p ref={feedback} className="error" role="alert">{actionError}</p>}
     {loadError && <p role="alert">{loadError} <button type="button" className="text-button" onClick={reload}>Probeer opnieuw</button></p>}
 
@@ -216,23 +227,32 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
       <button type="button" className="text-button" disabled={busy} onClick={() => { setEditor(undefined); setActionError(''); reload(); }}>Terug naar voorraad</button>
     </form>}
 
-    {tab !== 'Verkopen' && !editor && <>
+    {tab !== 'Verkopen' && !editor && <div className={tab === 'Kassa' ? 'pos-workspace is-checkout' : 'pos-workspace'}>
+      <section className="pos-catalog" aria-label={tab === 'Kassa' ? 'Artikelen in de kassa' : 'Voorraadartikelen'}>
       {tab === 'Voorraad' && <button className="primary pos-new-item" type="button"
         onClick={() => { setStatus(''); setActionError(''); setEditor(blankItem()); }}>Artikel toevoegen</button>}
       <label className="pos-search">Zoek een artikel<input type="search" value={query} maxLength={100}
         onChange={event => { setQuery(event.target.value); setItems(undefined); setPage(0); }} /></label>
       {!items && !loadError && <p role="status">Artikelen laden…</p>}
-      {items && (items.items.length ? <ul className="pos-rows">
+      {items && (items.items.length ? (tab === 'Kassa' ? <ul className="pos-product-grid">
+        {items.items.map(item => <li key={item.id}>
+          <button className="pos-tile" type="button" disabled={!item.stock || busy || draft?.submitted}
+            aria-label={item.stock ? 'Voeg ' + item.name + ' toe' : item.name + ' is uitverkocht'} onClick={() => add(item)}>
+            <strong>{item.name}</strong>
+            <span>{money(item.price_cents, item.currency)}</span>
+            <small>{item.stock ? 'Voorraad ' + item.stock : 'Uitverkocht'}</small>
+            {item.stock > 0 && <Plus size={17} aria-hidden />}
+          </button>
+        </li>)}
+      </ul> : <ul className="pos-rows">
         {items.items.map(item => <li key={item.id} className="pos-item">
           <div><strong>{item.name}</strong><small>{money(item.price_cents, item.currency)} · Voorraad {item.stock}{!item.active && ' · Uitgeschakeld'}</small></div>
-          {tab === 'Kassa' ? <button className="secondary" type="button" disabled={!item.stock || busy || draft?.submitted}
-            aria-label={'Voeg ' + item.name + ' toe'} onClick={() => add(item)}>Toevoegen</button>
-            : <button className="secondary" type="button" aria-label={'Bewerk ' + item.name}
-              onClick={() => { setStatus(''); setActionError(''); setEditor({ ...item, price: (item.price_cents / 100).toFixed(2).replace('.', ',') }); }}>Bewerk</button>}
+          <button className="secondary" type="button" aria-label={'Bewerk ' + item.name}
+            onClick={() => { setStatus(''); setActionError(''); setEditor({ ...item, price: (item.price_cents / 100).toFixed(2).replace('.', ',') }); }}>Bewerk</button>
         </li>)}
-      </ul> : <p>{query ? 'Geen artikelen gevonden.' : tab === 'Kassa' ? 'Voeg eerst artikelen toe via Voorraad.' : 'Je voorraad is leeg.'}</p>)}
+      </ul>) : <p>{query ? 'Geen artikelen gevonden.' : tab === 'Kassa' ? 'Voeg eerst artikelen toe via Voorraad.' : 'Je voorraad is leeg.'}</p>)}
       {items && pageButtons(page, items.more, next => { setItems(undefined); setPage(next); })}
-    </>}
+      </section>
 
     {tab === 'Kassa' && draft && <button className="secondary pos-cart-jump" type="button" onClick={() => {
       checkoutForm.current?.focus();
@@ -262,6 +282,11 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
       <div className="pos-total"><strong>Totaal</strong><strong>{money(draft.lines.reduce((sum, line) => sum + line.price_cents * line.quantity, 0), draft.currency)}</strong></div>
       <button className="primary pos-checkout" disabled={busy}>{busy ? 'Opslaan…' : draft.submitted ? 'Opnieuw proberen' : 'Verkoop opslaan'}</button>
     </form>}
+    {tab === 'Kassa' && !draft && <aside className="pos-cart-empty">
+      <h3>Huidige verkoop</h3>
+      <p>Tik op een artikel om het toe te voegen.</p>
+    </aside>}
+    </div>}
 
     {tab === 'Verkopen' && <>
       <label>Verkoopdatum<input type="date" value={day} max={surinameDay()} min="2000-01-01"
@@ -286,6 +311,9 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
               <ul className="pos-sale-lines">{sale.lines.map(line => <li key={line.id}>
                 <span>{line.quantity} × {line.name}</span><strong>{money(line.quantity * line.price_cents, sale.currency)}</strong>
               </li>)}</ul>
+              <button type="button" className="secondary pos-receipt-open" onClick={() => setReceipt(sale)}>
+                <Printer size={18} aria-hidden /> Kassabon
+              </button>
               {!sale.voided_at && (confirmVoid === sale.id ? <div className="pos-confirm">
                 <p>De artikelen gaan terug op voorraad. De verkoop blijft zichtbaar als geannuleerd.</p>
                 <button className="secondary" type="button" disabled={busy} onClick={() => void voidSale(sale.id)}>Bevestig annulering</button>
@@ -299,5 +327,7 @@ export function SellerPos({ ownerId }: { ownerId: string }) {
         {pageButtons(page, sales.more, next => { setSales(undefined); setPage(next); })}
       </>}
     </>}
+
+    {receipt && <PosReceipt key={receipt.id} sale={receipt} businessName={businessName} close={() => setReceipt(undefined)} />}
   </div>;
 }

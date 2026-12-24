@@ -43,9 +43,10 @@ function ProfileActionRow({ icon: Icon, title, detail, copyId, onClick }: {
     : <button type="button" className="seller-profile-row" onClick={onClick}>{content}</button>;
 }
 
-export function SellerProfileActions({ business, username, ownerId, add }: {
-  business: boolean; username: string; ownerId: string; add: (kind: CatalogKind) => void;
+export function SellerProfileActions({ businessName, username, ownerId, add }: {
+  businessName?: string; username: string; ownerId: string; add: (kind: CatalogKind) => void;
 }) {
+  const business = !!businessName;
   const [sheet, setSheet] = useState<Sheet>();
   const slots = useSellerSlots();
   const close = () => setSheet(undefined);
@@ -76,7 +77,7 @@ export function SellerProfileActions({ business, username, ownerId, add }: {
       <SlotPanel {...slots} showStatus />
     </ProfileSheet>}
     {sheet === 'seller-pos' && <ProfileSheet topic={sheet} title="profile-pos" close={close}>
-      <SellerPos ownerId={ownerId} />
+      <SellerPos ownerId={ownerId} businessName={businessName ?? username} />
     </ProfileSheet>}
     {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title="profile-modules" close={close}><ModuleOptions openPos={() => setSheet('seller-pos')} /></ProfileSheet>}
   </div>;

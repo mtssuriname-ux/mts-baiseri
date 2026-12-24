@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Met de module Voorraad & kassa voeg je artikelen toe, boek je verkopen en bekijk je je dagtotalen.',
+    'De kassa heeft artikeltegels op je telefoon en een verkoopkolom op tablet. Je kunt kassabonnen afdrukken op papier van 58 mm.',
   ],
 };
 

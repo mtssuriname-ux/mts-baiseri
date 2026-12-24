@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
         registerPlugin(PhoneAlerts.class);
+        registerPlugin(ReceiptPrint.class);
         super.onCreate(state);
         getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
             @Override

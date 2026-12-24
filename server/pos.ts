@@ -86,7 +86,11 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     if (new Set(lines.map(line => line.id)).size !== lines.length) return fail('Elk artikel mag één keer voorkomen.', 400);
     const [result] = await sql`SELECT public.market_pos_checkout(${seller}::uuid,${input.id}::uuid,
       ${input.payment},${input.currency},${JSON.stringify(lines)}::jsonb) AS status`;
-    if (result.status === 'ok') return reply({ ok: true });
+    if (result.status === 'ok') {
+      const [sale] = await sql`SELECT id,created_at,voided_at,payment,currency,total_cents,lines
+        FROM public.market_pos_sales WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid`;
+      return reply({ ok: true, sale });
+    }
     const messages: Record<string, string> = {
       stock: 'Onvoldoende voorraad. Controleer het aantal in de verkoop.',
       unavailable: 'Een artikel is niet meer beschikbaar. Verwijder het uit de verkoop.',
