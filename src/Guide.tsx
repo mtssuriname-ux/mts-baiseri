@@ -62,7 +62,8 @@ const targets: Record<string, string[]> = {
   'profile-appearance': ['.profile-file-button', 'textarea', 'form .primary'],
   'profile-crop': ['.profile-crop-window', 'input[type=range]', '.profile-crop-dialog > .primary'],
   'admin-users': ['', '.admin-rate', '.admin-dashboard input[type=search]', '.admin-filters label:last-child select', '.admin-users-list button', '.admin-traffic select', '.admin-traffic-days summary', '.admin-registration-read', '.admin-registrations h2', '.admin-seller-modules summary'],
-  'admin-user': ['', '.save-extra', '.admin-actions .secondary', '.admin-delete'], 'profile-edit': ['form input','form select'],
+  'admin-user': ['', '.save-extra', '.admin-actions .secondary', '.admin-delete', '.admin-notification-status summary'], 'profile-edit': ['form input','form select'],
+  'admin-notification-status': ['.admin-notification-status summary', '.admin-notification-refresh', '.admin-push-history'],
   'admin-reminder': ['.admin-reminder-address', '.admin-reminder-send', '.admin-reminder-text'],
   mine: ['button.listing'], seller: ['button.listing','.breadcrumb button'],
   requests: ['.listing-list li .primary', '.listing-actions .secondary', '.requests-create', '.request-entry input[type=checkbox]'],
@@ -94,8 +95,8 @@ export function Guide({ screen, moderator = false, navigation = false, feedback 
   const [query, setQuery] = useState('');
   const entry = topics.find(item => item.id === topic);
   const available = topics.filter(item => (item.id !== 'moderation' || moderator || start === 'moderation') &&
-    (!['site-copy', 'site-layout', 'referrals', 'referral-admin', 'admin-block', 'referral-payment', 'admin-cme-rate', 'admin-reminder'].includes(item.id) || start === item.id ||
-      (['referrals','referral-admin','admin-block','referral-payment','admin-cme-rate','admin-reminder'].includes(item.id) && !!document.querySelector('[data-guide="'+item.id+'"]'))) &&
+    (!['site-copy', 'site-layout', 'referrals', 'referral-admin', 'admin-block', 'referral-payment', 'admin-cme-rate', 'admin-reminder', 'admin-notification-status'].includes(item.id) || start === item.id ||
+      (['referrals','referral-admin','admin-block','referral-payment','admin-cme-rate','admin-reminder','admin-notification-status'].includes(item.id) && !!document.querySelector('[data-guide="'+item.id+'"]'))) &&
     [item.title,...item.steps].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   function choose(id: string) {
     setTopic(id);

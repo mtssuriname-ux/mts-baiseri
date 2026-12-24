@@ -96,20 +96,19 @@ async function drain(sql: Sql) {
           AND NOT EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.seller_id = d.owner_id AND s.request_id = r.id)
         )))
     `;
-    if (job.kind === 'registration' && (!device || !validEndpoint(job.endpoint))) {
-      await sql`UPDATE public.push_queue SET attempts=4 WHERE id=${job.id}`;
+    if (!device || !(job.endpoint.startsWith('fcm:') || validEndpoint(job.endpoint))) {
+      await sql`UPDATE public.push_queue SET attempts=4, outcome='skipped' WHERE id=${job.id}`;
       return;
     }
-    if (device && job.endpoint.startsWith('fcm:')) {
-      if (process.env.FCM_SERVICE_ACCOUNT_JSON) {
-        try {
-          if (!await wakeAndroid(job.endpoint.slice(4))) {
-            await sql`DELETE FROM public.push_devices WHERE endpoint=${job.endpoint} AND owner_id=${job.owner_id}`;
-            return;
-          }
-        } catch { console.error('Android delivery will retry'); return; }
-      }
-    } else if (device && validEndpoint(job.endpoint)) {
+    if (job.endpoint.startsWith('fcm:')) {
+      if (!process.env.FCM_SERVICE_ACCOUNT_JSON) return;
+      try {
+        if (!await wakeAndroid(job.endpoint.slice(4))) {
+          await sql`DELETE FROM public.push_devices WHERE endpoint=${job.endpoint} AND owner_id=${job.owner_id}`;
+          return;
+        }
+      } catch { console.error('Android delivery will retry'); return; }
+    } else {
       try {
         if (job.kind === 'registration') {
           const count = new Intl.NumberFormat('nl-SR').format(device.total_users);
@@ -129,7 +128,7 @@ async function drain(sql: Sql) {
         return;
       }
     }
-    await sql`UPDATE public.push_queue SET delivered_at = now() WHERE id = ${job.id}`;
+    await sql`UPDATE public.push_queue SET delivered_at = now(), outcome = 'accepted' WHERE id = ${job.id}`;
   }));
 }
 

@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Beheerders kunnen een welkomstherinnering bekijken en sturen naar gebruikers met een onbevestigd e-mailadres.',
+    'Beheerders zien bij elke gebruiker de status van e-mailherinneringen en recente pushmeldingen.',
   ],
 };
 

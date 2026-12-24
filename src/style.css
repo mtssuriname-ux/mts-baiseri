@@ -1274,3 +1274,12 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .admin-reminder-address dd { margin: 0; overflow-wrap: anywhere; }
 .admin-reminder-text { padding: 14px; border: 1px solid #d1e0d6; border-radius: 12px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-reminder-send { margin-top: 12px; min-height: 44px; }
+.admin-reminder-status { display: block; color: #365344; line-height: 1.4; }
+.admin-reminder-status span { display: block; }
+.admin-users-list > li > .admin-reminder-status { flex-basis: 100%; padding-inline: 10px; }
+.admin-reminder-sheet .admin-reminder-status { margin-block: 10px; }
+.admin-notification-status summary { font-weight: 700; cursor: pointer; }
+.admin-notification-refresh { margin-top: 10px; }
+.admin-push-history { padding: 0; list-style: none; }
+.admin-push-history li { padding: 8px 0; border-bottom: 1px solid #dce7dc; }
+.admin-push-history small { display: block; }
