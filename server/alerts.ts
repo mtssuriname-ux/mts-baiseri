@@ -14,7 +14,7 @@ export const labels:Record<string,string>={
   test:'Pushmeldingen werken op dit apparaat.'
 };
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
-export async function alerts(request:Request,sql:NeonQueryFunction<false,false>){
+export async function alerts(request:Request,sql:NeonQueryFunction<false,false>, registrationPending?: () => void){
   const user=await currentUser(request);
   if(!user)return json({message:'Log eerst in.'},401);
   if(request.method==='POST'){
@@ -78,6 +78,7 @@ export async function alerts(request:Request,sql:NeonQueryFunction<false,false>)
       AND c.status='published' AND public.market_raffle_is_approved(c)` : [],
 
   ]);
+  if (registration) registrationPending?.();
   const items = rows.map(({sender_name,subject,excerpt,...row})=>({
     ...row,text:labels[row.kind],
     ...(preview ? {sender:sender_name,subject,excerpt} : {})

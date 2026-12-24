@@ -230,7 +230,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 6. Kies op de website bij Websitebezoek de laatste 7 of 30 dagen. Je ziet Bezoekers (geschat) en Pagina’s bekeken. De bezoekersschatting is gebaseerd op unieke browsers.
 7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
 8. Bij Nieuwe registraties zie je wie zich heeft aangemeld, of het e-mailadres is bevestigd en wat het totaal aantal accounts bij de melding was. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
-9. Feni meldt nieuwe registraties op de website. Met ingeschakelde webpush kun je ook een melding ontvangen als de site dicht is.
+9. Voor webpush open je Profiel → Pushmeldingen. Vink Nieuwe aanmeldingen aan en kies Voorkeuren opslaan. Gebruik Test aanmeldingsmelding om te controleren of de melding op dit apparaat aankomt.
 10. Open Moduleaanvragen. Kies Markeer als bekeken als je de aanvraag al hebt gezien maar nog wilt beslissen. Kies Goedkeuren om toegang voor die module toe te kennen of Afwijzen om de aanvraag af te sluiten. Feni meldt nieuwe aanvragen en de verkoper krijgt een modulemelding bij je besluit.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
@@ -269,6 +269,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Kies berichten en biedingen, passende advertenties of verkoopkansen. Bij berichten horen ook deals en beoordelingen.
 2. Schakel de meldingen in en geef toestemming als je apparaat daarom vraagt.
 3. Tik op Stuur testmelding. De test controleert alleen de weergave op je telefoon. Android controleert ook periodiek op gemiste meldingen. Tik op een melding om de juiste rubriek te openen. Bij Android-meldingen kun je de afzender, advertentie en een kort berichtfragment zien. Op het vergrendelscherm blijft de melding algemeen.
+4. Beheerders kunnen op de website Nieuwe aanmeldingen inschakelen. Kies Voorkeuren opslaan en Test aanmeldingsmelding. Als je verbinding is verlopen, kies Schakel pushmeldingen in om die te herstellen.
 
 ## Moderatie · Meldingen beoordelen <!-- moderation -->
 1. Bekijk als moderator de advertentie, reden en toelichting.
