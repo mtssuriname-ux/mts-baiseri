@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De statistiekbalk ververst sneller na een registratie. In Beheerdashboard zie je ook accounts met een onbevestigd e-mailadres.',
+    'Met de module Voorraad & kassa voeg je artikelen toe, boek je verkopen en bekijk je je dagtotalen.',
   ],
 };
 

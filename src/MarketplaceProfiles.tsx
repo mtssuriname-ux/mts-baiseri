@@ -290,7 +290,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
       {shareStatus && <p role="status">{shareStatus}</p>}
       {confirmEmail && ownsProfile && !emailVerified && accountEmail &&
         <EmailConfirmation email={accountEmail} done={() => { setConfirmEmail(false); setShareStatus('Je kunt je winkel of profiel nu delen.'); }} />}
-      {managing && ownerCatalog && <SellerProfileActions business={!!business} username={username} add={ownerCatalog.add} />}
+      {managing && ownerCatalog && userId && <SellerProfileActions business={!!business} username={username} ownerId={userId} add={ownerCatalog.add} />}
       {header.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
       {showLink && (!ownsProfile || emailVerified) && <label><EditableCopy id="store-link" inLabel /><input readOnly value={shareUrl} onFocus={event => event.target.select()} /></label>}
     </>}

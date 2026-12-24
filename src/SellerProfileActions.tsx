@@ -5,11 +5,12 @@ import { ArrowUp, ChevronRight, Grid2X2Plus, Package, Plus, Store, ShoppingBag, 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { call, errorText, post } from './client';
 import { Guide } from './Guide';
+import { SellerPos } from './SellerPos';
 import { publicProfilePath, type CatalogKind } from './marketplace';
 import { moduleStatusLabels, sellerModules, type ModuleRequests, type SellerModule } from './sellerModules';
 import { SlotPanel, useSellerSlots } from './Slots';
 
-type Sheet = 'profile-listing-type' | 'seller-upgrade' | 'seller-modules';
+type Sheet = 'profile-listing-type' | 'seller-upgrade' | 'seller-modules' | 'seller-pos';
 const moduleIcons = { customers: Users, inventory: Package, orders: ShoppingBag };
 const moduleKeys = ['customers', 'inventory', 'orders'] as const;
 
@@ -18,7 +19,7 @@ function ProfileSheet({ topic, title, children, close }: { topic: Sheet; title: 
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="storefront-category-sheet seller-profile-sheet" data-guide={topic}
+  return <dialog ref={dialog} className={'storefront-category-sheet seller-profile-sheet' + (topic === 'seller-pos' ? ' pos-sheet' : '')} data-guide={topic}
     aria-labelledby={heading} onClose={event => { if (event.target === event.currentTarget) close(); }}>
     <div className="storefront-category-header">
       <h2 id={heading}><EditableCopy id={title} /></h2>
@@ -42,8 +43,8 @@ function ProfileActionRow({ icon: Icon, title, detail, copyId, onClick }: {
     : <button type="button" className="seller-profile-row" onClick={onClick}>{content}</button>;
 }
 
-export function SellerProfileActions({ business, username, add }: {
-  business: boolean; username: string; add: (kind: CatalogKind) => void;
+export function SellerProfileActions({ business, username, ownerId, add }: {
+  business: boolean; username: string; ownerId: string; add: (kind: CatalogKind) => void;
 }) {
   const [sheet, setSheet] = useState<Sheet>();
   const slots = useSellerSlots();
@@ -74,11 +75,14 @@ export function SellerProfileActions({ business, username, add }: {
     {sheet === 'seller-upgrade' && <ProfileSheet topic={sheet} title="profile-upgrade" close={close}>
       <SlotPanel {...slots} showStatus />
     </ProfileSheet>}
-    {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title="profile-modules" close={close}><ModuleOptions /></ProfileSheet>}
+    {sheet === 'seller-pos' && <ProfileSheet topic={sheet} title="profile-pos" close={close}>
+      <SellerPos ownerId={ownerId} />
+    </ProfileSheet>}
+    {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title="profile-modules" close={close}><ModuleOptions openPos={() => setSheet('seller-pos')} /></ProfileSheet>}
   </div>;
 }
 
-function ModuleOptions() {
+function ModuleOptions({ openPos }: { openPos: () => void }) {
   const t = useT();
   const [requests, setRequests] = useState<ModuleRequests>();
   const [choice, setChoice] = useState<SellerModule>();
@@ -116,8 +120,10 @@ function ModuleOptions() {
     {requests && choice && <div className="seller-module-detail">
       <h3>{t(sellerModules[choice].label)}</h3>
       <p>{t(sellerModules[choice].description)}</p>
-      <p className="field-hint">Deze module is in voorbereiding. Bij goedkeuring krijg je toegang zodra de module beschikbaar is.</p>
-      {requests[choice] ? <p role="status">{t(moduleStatusLabels[requests[choice]])}</p> :
+      {choice !== 'inventory' && <p className="field-hint">Deze module is in voorbereiding. Bij goedkeuring krijg je toegang zodra de module beschikbaar is.</p>}
+      {choice === 'inventory' && requests[choice] === 'approved'
+        ? <button type="button" className="primary seller-pos-open" onClick={openPos}>Open Voorraad &amp; kassa</button>
+        : requests[choice] ? <p role="status">{t(moduleStatusLabels[requests[choice]])}</p> :
         <button type="button" className="primary seller-module-request" disabled={busy}
           onClick={() => void request(choice)}>{t(busy ? 'Versturen…' : 'Vraag module aan')}</button>}
       <button type="button" className="text-button" disabled={busy} onClick={() => { setError(''); setChoice(undefined); }}>
