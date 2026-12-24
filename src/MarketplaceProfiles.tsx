@@ -2,7 +2,8 @@ import { CopyAction, EditableCopy, LayoutHandle, useCopyText } from './SiteCopyE
 import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useSiteTraffic } from './siteTraffic';
 import { useT } from './Locale';
-import { SellerProfileActions } from './SellerProfileActions';
+import { SellerModuleSheet, SellerModuleShortcuts, SellerProfileActions, useSellerModuleAccess } from './SellerProfileActions';
+import type { SellerModule } from './sellerModules';
 import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
 import { StorefrontCategories } from './StorefrontCategories';
@@ -177,6 +178,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   const [condition, setCondition] = useState('');
   const [serviceCategory, setServiceCategory] = useState('');
   const [managingCategories, setManagingCategories] = useState(false);
+  const [openModule, setOpenModule] = useState<SellerModule>();
   const [showOwnerTools, setShowOwnerTools] = useState(ownerToolsInitiallyOpen);
   const ownerToolsId = useId();
   const [categoryRevision, setCategoryRevision] = useState(0);
@@ -216,6 +218,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   // Keep the profile visible while the first page of services loads.
   const data = preferServices ? undefined : result;
   const business = header?.business;
+  const moduleAccess = useSellerModuleAccess(managing && business ? userId : undefined);
   const whatsapp = business?.whatsapp_enabled ? businessWhatsAppNumber(business.phone) : '';
   useSiteTraffic(recordPublicShop && header && !ownsProfile ? 'shop:' + username : null, username);
   const name = business?.business_name ?? username;
@@ -263,15 +266,14 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
         {(!managing || emailVerified) && <small className="profile-public-url">{publicUrl.replace(/^https:\/\/(?:www\.)?/, '')}</small>}
         {header.appearance?.bio && <p>{header.appearance.bio}</p>}
       </div>
-      {managing && <div className="profile-view-actions">
+      {managing && <div className="profile-view-actions" role="group" aria-label="Profielacties">
         <a className="secondary view-public-profile" href={publicProfilePath(username)} data-public-profile>Openbaar profiel</a>
-        <div className="profile-view-controls">
-          {openAdmin && <button className="primary profile-admin-switch" type="button" onClick={openAdmin}><ShieldCheck size={18} aria-hidden /> Beheer</button>}
-          {ownerActions && <CopyAction copyId="profile-more" type="button" className="secondary owner-profile-more-toggle"
-            aria-expanded={showOwnerTools} aria-controls={ownerToolsId} onClick={() => setShowOwnerTools(value => !value)}>
-            <EditableCopy id="profile-more" insideAction /> <ChevronDown aria-hidden />
-          </CopyAction>}
-        </div>
+        {openAdmin && <button className="primary profile-admin-switch" type="button" onClick={openAdmin}><ShieldCheck size={18} aria-hidden /> Beheer</button>}
+        <SellerModuleShortcuts requests={moduleAccess.requests} open={setOpenModule} />
+        {ownerActions && <CopyAction copyId="profile-more" type="button" className="secondary owner-profile-more-toggle"
+          aria-expanded={showOwnerTools} aria-controls={ownerToolsId} onClick={() => setShowOwnerTools(value => !value)}>
+          <EditableCopy id="profile-more" insideAction /> <ChevronDown aria-hidden />
+        </CopyAction>}
       </div>}
       {managing && ownerCatalog && userId && ownerActions && <div id={ownerToolsId} className="owner-profile-more site-layout-profile-sections" hidden={!showOwnerTools}>
         {showOwnerTools && <>
@@ -280,7 +282,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
             {editProfile && <CopyAction copyId="profile-edit" type="button" className="secondary profile-pencil" onClick={editProfile}>
               <Pencil size={17} aria-hidden /><EditableCopy id="profile-edit" insideAction />
             </CopyAction>}
-            <SellerProfileActions businessName={business?.business_name} ownerId={userId} add={ownerCatalog.add} />
+            <SellerProfileActions business={!!business} access={moduleAccess} openModule={setOpenModule} add={ownerCatalog.add} />
             {business && <CopyAction copyId="store-manage-categories" type="button" className="secondary storefront-category-manage"
               onClick={() => setManagingCategories(true)}><EditableCopy id="store-manage-categories" insideAction /></CopyAction>}
             {header?.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
@@ -333,6 +335,8 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
     {data && !userId && registerSeller && <footer className="shared-storefront-footer">
       <CopyAction copyId="store-register" type="button" className="text-button" onClick={registerSeller}><EditableCopy id="store-register" insideAction /></CopyAction>
     </footer>}
+    {managing && business && userId && openModule && <SellerModuleSheet module={openModule} requests={moduleAccess.requests}
+      ownerId={userId} businessName={business.business_name} close={() => setOpenModule(undefined)} />}
     {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
       onChange={() => setCategoryRevision(value => value + 1)} />}
     {contact && userId && <Chat listingId={contact} sellerName={name} onClose={() => setContact(undefined)} />}

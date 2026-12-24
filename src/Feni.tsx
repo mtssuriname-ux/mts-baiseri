@@ -88,6 +88,8 @@ export function Feni({ userId, onCounts, open, openRegistrations, openModules, o
         for(const item of data.items){
           if (item.created_at <= (latest[item.tab] ?? '')) continue;
           if (document.querySelector('dialog[open]')) continue;
+          if (item.tab === 'module-notices' && (item.kind === 'approved' || item.kind === 'declined'))
+            window.dispatchEvent(new Event('seller-module-access-refresh'));
           const mood = Object.hasOwn(alertMoods, item.kind) ? alertMoods[item.kind] : undefined;
           const tab = item.tab === 'module-notices' && item.kind === 'requested' ? 'admin-modules' : item.tab;
           events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text: item.text, mood: mood ?? 'news', tab, id: item.id, thread: item.thread } }));

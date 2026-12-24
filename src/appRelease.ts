@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Zoek en filter direct op een profiel. Beheerders kunnen advertenties van leden openen vanuit het beheerdashboard.',
+    'Open beschikbare modules direct bovenaan je eigen profiel. Meer staat achteraan en bevat het volledige moduleoverzicht.',
   ],
 };
 

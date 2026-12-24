@@ -421,7 +421,9 @@ form.site-layout-sell-fields { gap: var(--site-spacing-sell-fields, 14px); }
 
 /* Keep the public storefront focused on the seller and the offer. */
 .profile-view-actions { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.profile-view-controls { display: flex; align-items: stretch; gap: 8px; }
+.profile-view-actions .owner-profile-more-toggle { margin-inline-start: auto; }
+.profile-view-actions .seller-module-shortcut { display: inline-flex; align-items: center; gap: 6px; }
+.seller-module-shortcut svg { flex: none; }
 .profile-view-actions .primary, .profile-view-actions .secondary { width: auto; min-height: 44px; font-size: .91rem; text-decoration: none; }
 .profile-public-url { color: var(--green) !important; overflow-wrap: anywhere; }
 .profile-contact-buttons .profile-icon-button {
