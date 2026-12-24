@@ -1,4 +1,54 @@
-# SukuFeni project handoff
+# SukuFeni — projecthandoff
+
+## Stand per 23 december 2026, Surinaamse tijd
+
+SukuFeni is de Nederlandstalige, mobile-first marktplaats voor Suriname van Millennial Tech Solutions. Bezoekers kunnen producten, diensten en verkopers bekijken. Met een account kun je adverteren, reageren, bieden en zoekvragen plaatsen.
+
+- Repository: https://github.com/mtssuriname-ux/mts-sukufeni. Oudere documentatie noemt `mts-baiseri`. Productiebranch: `main`.
+- Productie: https://www.sukufeni.com/. Vercel-project `mts-sukufeni`, ID `prj_85oPjvVfxrdzY9Z87AxEpV3WKBZN`.
+- Laatste geverifieerde applicatiecommit `07834ec14914d82d09a522c3b934de558399da76` (PR #80), web 0.10.34. Productiedeployment `dpl_CmksNaXFMP6S3cQU4ZR4ozy5hnUS` was READY met dezelfde commit. Release-API en publieke productzoekopdracht gaven HTTP 200. Bij de GitHub-check waren er geen open PR’s vóór deze documentatiewijziging.
+- Android: `SukuFeni-v0.10.34-beta.1.apk` staat in de Library, versiecode 62. App-ID `com.mtssuriname.baiseri`, bestaande handtekening geverifieerd. De APK bundelt de webinterface op de bestaande native shell. Het startschermlabel is nog BaiSeri. Fysieke installatie en de tweec-accounttest zijn nog open.
+- Werkmap `sukufeni-audit` was een scratch-kopie zonder eigen Git-metadata. Er stond ook een afzonderlijke, niet-schone werkmap `sukufeni-kerst`. Gebruik GitHub main als referentie en behoud bestaande lokale wijzigingen.
+
+## Architectuur en bronbestanden
+
+React, TypeScript, Vite, npm, Vercel Node-functies, Neon Auth en PostgreSQL, Vercel Blob voor privéfoto’s, Resend voor accountmail, Capacitor voor Android, Web Push en Firebase Cloud Messaging. Webbuild: `npm ci && npm run build`, uitvoer `dist`. Volg `AGENTS.md` en actualiseer `FENI.md` bij zichtbare wijzigingen. `src/appRelease.ts` bevat releasenotities.
+
+| Onderdeel | Bron |
+|---|---|
+| Navigatie, aanmelding en profielmenu | `src/main.tsx`, `src/ProfileQuickMenu.tsx`, `src/ProfileSettings.tsx`, `server/auth.ts` |
+| Zoeken, adverteren, delen | `server/discovery.ts`, `api/market.ts`, `src/Seller.tsx`, `api/share.ts` |
+| Beheerders, accountblokkade en registratiemeldingen | `server/admin-dashboard.ts`, `src/AccountDashboards.tsx`, `server/admin-registrations.ts`, `server/push.ts` |
+| Bevestigingsmail en verificatie | `api/auth-email.ts`, `server/verification.ts` |
+| Koers en omrekening | `server/exchange-rate.ts`, `src/Pricing.tsx`, `public.market_cme_cash_rate` |
+| Uitnodigingsactie | `server/referrals.ts`, `src/ReferralCampaign.tsx`, migraties 042 en 044 |
+| Capaciteit | Migratie 043, `public.seller_slots`, `public.seller_capacity` |
+
+Productiedatabase: Neon-project `lively-leaf-37072639`, branch `br-bold-rain-bbb9yhd8`, database `neondb`. Kernrecords staan in `neon_auth.user`, `public.listings`, `public.search_requests`, `public.listing_conversations`, `public.listing_messages`, profiel- en beheertabellen. Inspecteer eigenaarschapscontroles, RLS, constraints en triggers in `migrations/` voordat je schema of toegangsregels wijzigt. 043 en 044 zijn op productie bevestigd. Het koersrecord is één singleton en bewaart USD, EUR en het CME-brontijdstip. Prijsaantallen en statussen komen uit de database. Voor configuratie zie `vercel.json` en servercode. Serverconfiguratienamen omvatten `DATABASE_URL`, `NEON_AUTH_URL`, `BLOB_READ_WRITE_TOKEN`, `RESEND_API_KEY`, `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY`, `CRON_SECRET` en `FCM_SERVICE_ACCOUNT_JSON`. Bewaar configuratiewaarden en ondertekeningsgeheimen privé.
+
+## Implementatie en verificatie
+
+| Onderdeel | Stand |
+|---|---|
+| Profielmenu | Live in 0.10.34. Profiel bekijken, Profiel bewerken, Uitloggen. Bij 375 px getest met fictieve sessie, toetsenbordbediening en retry na een uitlogfout. |
+| Advertentieplaatsen | Live. 50 actieve plaatsen totaal voor producten en diensten, plus 25 voor e-mailbevestiging, 5 voor profielfoto of logo en 10 voor cover. Alle acht combinaties getest. Boven de nieuwe limiet blijven bestaande advertenties staan. Registranten kunnen publiceren vóór e-mailbevestiging. Voor het delen van de eigen winkel moet het adres bevestigd zijn. Tweedehands producten zijn toegestaan. |
+| Bevestigingsmail | SukuFeni-mail via Resend, afzender `auth@mail.sukufeni.com`. Productieherstelmail bezorgd en door de eigenaar bevestigd. Een volledige nieuwe registratie is nog niet live doorlopen in deze overdracht. |
+| Registratiemeldingen | Feni en beheerdashboard tonen naam en totaal. Een webpush-abonnement van het beheeraccount was in productie aanwezig. Ontvangst van een registratiepush op het toestel nog niet bevestigd. Dit specifieke meldingstype is nog niet geïmplementeerd als native Android-push. |
+| Uitnodigingsactie | Live geopend. Nieuwe, via de link geregistreerde accounts tellen mee na tijdige e-mailbevestiging. Drie gelieerde accounts uitgesloten. Sluit 31 januari 2027 om 23.59 uur Surinaamse tijd. Top 3 krijgt SRD 750/500/250. Bij gelijke stand wint wie het aantal eerst bereikte. Afronding getest met fictieve deelnemers, uitsluitingen en gelijke stand. Beheer kan de uitslag vastleggen en per prijs een betalingskenmerk opslaan. Er is geen echte proefuitbetaling gedaan. De oude kerstloting is geschrapt. |
+| Beheerblokkade | Kan actief aanbod optioneel pauzeren bij blokkeren. Deblokkeren heractiveert geen advertenties. Getest met fictieve records en op telefoonbreedte. |
+| Wisselkoers | Uitsluitend CME Cash Rate → We Sell voor USD en EUR. Vercel ontving HTTP 403 op automatische bronverzoeken. Handmatig bijwerken via Beheerdashboard is live, met controle van brontijdstip en bescherming tegen verouderde invoer. De ChatGPT-taak Werk CME-koers bij staat dagelijks om 08.00 uur Surinaamse tijd gepland. In deze chat is een uitvoering geslaagd: Neon én publieke API toonden 23 december 21.17 uur, USD SRD 37,55 en EUR SRD 40,30. De eerste geplande uitvoering moet nog worden bevestigd. |
+| Beveiliging | Blob SDK bijgewerkt, productie-dependenciescan zonder bekende bevindingen op het moment van testen. Webheaders toegevoegd, Neon Auth-time-out ingesteld. Publieke foto's en deelafbeelding geladen, anonieme toegang tot privé- en beheer-API’s geweigerd. |
+
+## Hervatten
+
+1. Controleer GitHub main, open PR’s, lokale wijzigingen en productie opnieuw. Test gericht wat het nieuwe verzoek raakt. Rapporteer apart wat gebouwd, getest en publiek bevestigd is.
+2. Eerstvolgende verificatie: Android-installatie met bestaande app, daarna twee geautoriseerde gebruikers op één toestel met aanmelding, chat, push en accountwissel. Test het toestelverkeer en de werkelijke ontvangst. Een browsermock is daarvan geen bewijs.
+3. Controleer de eerstvolgende geplande CME-run. Gebruik uitsluitend een aantoonbaar nieuwere, geldige CME-publicatie, schrijf alleen het koersrecord en verifieer de publieke API. Bij een onleesbare bron blijft de vorige koers staan. Laat de geplande taak intact tenzij de eigenaar iets anders vraagt.
+4. Behoud de Nederlandstalige, compacte mobiele bediening en bestaande productiegegevens. Werk via een gerichte PR, test en verifieer live na codewijzigingen. Voor Android: behoud app-ID en handtekening, verhoog versiecode, controleer pakket en handtekening. Laat grote roadmapfuncties (zoals echte checkout of POS) voor een expliciet verzoek.
+
+## Archief van eerdere snapshots
+
+De gegevens hieronder zijn historisch.
 
 ## Current application snapshot
 
