@@ -418,3 +418,25 @@ button.site-layout-handle svg { width: 18px; height: 18px; }
 .market-account form.site-layout-account-fields { gap: var(--site-spacing-account-fields, 10px); }
 form.site-layout-sell-fields { gap: var(--site-spacing-sell-fields, 14px); }
 .market-seller form.site-layout-sell-fields { gap: var(--site-spacing-sell-fields, 10px); }
+
+
+/* Keep the public storefront focused on the seller and the offer. */
+.profile-view-actions { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.profile-view-actions .primary, .profile-view-actions .secondary { width: auto; min-height: 44px; font-size: .91rem; text-decoration: none; }
+.profile-public-url { color: var(--green) !important; overflow-wrap: anywhere; }
+.profile-contact-buttons .profile-icon-button {
+  display: inline-flex; gap: 6px; width: auto; min-height: 42px; padding: 6px 9px; font-size: .83rem; text-decoration: none;
+}
+.shared-storefront .profile-storefront-message { width: auto; min-height: 44px; }
+.shared-storefront-footer { margin-top: 20px; border-top: 1px solid #d3ded2; padding-block: 4px; }
+.owner-storefront .owner-profile-more { margin-top: 26px; padding-block: 12px 20px; }
+.profile-owner-tools { display: grid; gap: 10px; margin: 10px 0 12px; padding-bottom: 10px; }
+.profile-owner-tools > button { justify-self: start; }
+.profile-owner-tools .seller-profile-primary { grid-template-columns: minmax(0, 1fr); }
+.admin-back-profile { margin-bottom: 12px; }
+.profile-share-card { margin-bottom: 12px; border: 1px solid #d3ded2; border-radius: 12px; overflow: hidden; background: white; }
+.profile-share-card img { display: block; width: 100%; max-height: 190px; aspect-ratio: 1200 / 630; object-fit: contain; background: #165d42; }
+.profile-share-card > div { padding: 10px 12px; overflow-wrap: anywhere; }
+.profile-share-card p { margin: 3px 0 0; color: #405c4c; font-size: .88rem; }
+.profile-share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.profile-share-actions > button { width: auto; min-height: 46px; flex: 1 1 140px; font-size: 1rem; }

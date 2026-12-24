@@ -159,13 +159,15 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
 ## Profiel · Mijn overzicht <!-- profile -->
-1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen. Ben je uitgelogd, dan staat rechtsboven Inloggen.
-2. Tik op het potlood op je omslag om je profiel te bewerken. Kies Meer voor je advertenties, activiteit en accountinstellingen.
-3. Tik op Delen op je omslag om je openbare link te delen. Als je browser niet kan delen of kopiëren, selecteer je de getoonde link.
-4. Kies Advertentie maken en daarna Product of Dienst om het formulier te openen.
-5. Kies Mijn winkel om je openbare winkel te zien. Als particulier heet die knop Openbaar profiel.
-6. Tik op Upgraden om te zien hoeveel actieve advertentieplaatsen je gebruikt.
-7. Tik als ondernemer op Modules om beschikbare aanvragen te bekijken.
+1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen.
+2. Kies Openbaar profiel om je pagina te zien zoals bezoekers die zien. De openbare link gebruikt je gebruikersnaam op sukufeni.com.
+3. Tik op Delen en kies Kopieer link of Delen via…. Bevestig eerst je e-mailadres als dat gevraagd wordt.
+4. Kies onder het aanbod voor Meer. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.
+5. Ben je beheerder? Tik boven je aanbod op Beheer of kies Beheerdashboard in het profielmenu rechtsboven. Vanuit het dashboard ga je met Mijn profiel terug.
+
+## Profiellink delen <!-- profile-share -->
+1. Controleer de naam, omschrijving en afbeelding van je profiel in het deelvenster.
+2. Kies Kopieer link om de URL zelf door te sturen. Kies Delen via… als je apparaat een deelmenu heeft. Deelapps bepalen zelf hoe zij het linkvoorbeeld tonen.
 
 ## Advertentie maken vanuit je profiel <!-- profile-listing-type -->
 1. Kies Product om een artikel aan te bieden.
@@ -177,12 +179,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Als plaatsen laden niet lukt, tik op Probeer opnieuw. Je kunt ook een bestaande advertentie pauzeren via Mijn advertenties.
 
 ## Modules · Voor je bedrijf <!-- seller-modules -->
-1. Open Modules op je eigen bedrijfsprofiel en kies Klanten, Voorraad & kassa of Online bestellingen.
+1. Open Meer onder het aanbod op je eigen bedrijfsprofiel en kies Modules. Kies Klanten, Voorraad & kassa of Online bestellingen.
 2. Tik op Vraag module aan. Aanvraag in behandeling betekent dat de aanvraag is ontvangen. Kies Terug naar modules om een andere module te bekijken.
 3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Is Voorraad & kassa goedgekeurd? Kies die module opnieuw en tik op Open Voorraad & kassa.
 
 ## Voorraad & kassa <!-- seller-pos -->
-1. Open op je eigen bedrijfsprofiel Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
+1. Open op je eigen bedrijfsprofiel Meer → Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
 2. Kies Artikel toevoegen om een product of dienst met een prijs en eventueel een foto op te slaan. Vul voor een product het aantal op voorraad in. Kies Bewerk om de foto of andere gegevens later aan te passen.
 3. Kies bij Zoeken in voor Mijn SukuFeni-aanbod. Filter op Producten of Diensten en zoek op naam. Tik op een resultaat om het aan je kassalijst toe te voegen. Een beschikbare advertentiefoto wordt direct getoond. Vul voor een product het aantal in je kassavoorraad in. Voor diensten is er geen voorraadafboeking.
 4. Tik in Kassa op een tegel. Op mobiel open je de verkoop via Bekijk verkoop. Pas het aantal met plus of min aan en gebruik de prullenbak om de hele regel te verwijderen. Een verkoop gebruikt één valuta.
@@ -222,7 +224,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Kies Standaardafstand herstellen om beide schermformaten terug te zetten. Sluit het venster om een voorbeeld te annuleren.
 
 ## Beheerdashboard · Gebruikers <!-- admin-users -->
-1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
+1. Log in met een geverifieerd beheerdersaccount. Kies Beheer op je eigen profiel of Beheerdashboard in het profielmenu rechtsboven.
 2. Bekijk de koers met bron en tijdstip in Suriname. Kies CME-koers handmatig bijwerken als de automatische koers achterloopt.
 3. Zoek op naam of e-mailadres. Kies bij Accountstatus bijvoorbeeld Geblokkeerd. Geen resultaat? Kies Alle gebruikers en wis de zoektekst.
 4. Bij Sorteren op staat Nieuwste eerst standaard aan. Kies Naam A–Z om op naam te sorteren. Je ziet per gebruiker of het e-mailadres is bevestigd. Kies bij Accountstatus Niet geverifieerd om alleen accounts met een onbevestigd adres te zien.
@@ -305,15 +307,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 2. Beschrijf wat er is gebeurd zonder privégegevens. Alleen de beheerder ziet je melding.
 3. Tik op Melding versturen. Om contact te stoppen kies je apart Blokkeer gebruiker in het gesprek.
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
-1. Open Profiel om je openbare profiel te zien. Op een advertentie kun je ook op de naam van de aanbieder tikken.
-2. Bij Producten en Diensten zie je hoeveel actieve advertenties er zijn, ook als je filtert. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Je kunt altijd wisselen, ook bij 0. Bij ondernemers zie je de ingevulde zakelijke contactgegevens.
-3. Typ in Zoek producten bij deze verkoper of Zoek diensten bij deze verkoper om binnen het profiel te zoeken. Wis zoekterm maakt het zoekveld leeg.
-4. Kies bij Producten voor Alles, Nieuw of Gebruikt. Bij Diensten kun je de categorieën van de verkoper kiezen. Veeg de rij opzij als er meer tabs zijn. Kies Alles om het filter te wissen.
-5. Tik op het deelicoon boven op de omslag om de profiellink te versturen. Bevestig je e-mailadres om je eigen winkel te delen. Ontvangers kunnen de winkel zonder SukuFeni-account bekijken.
-6. Kies Stuur bericht om in SukuFeni over een actieve advertentie contact op te nemen. Log in als daarom wordt gevraagd.
-7. Tik op een profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
-8. Kies Registreer gratis onder het aanbod om een eigen SukuFeni-account aan te maken. Na het inloggen opent je eigen Profiel.
-9. Onder de profielgegevens zie je hoe vaak de winkel of het openbare profiel in 30 dagen is bekeken en hoeveel bezoekers er naar schatting waren. Dit staat ook op je eigen profiel. Bij elke advertentie staat het eigen aantal Keer bekeken.
+1. Open de korte profiellink, bijvoorbeeld sukufeni.com/gebruikersnaam. Je ziet de openbare naam, foto of logo, omslagfoto en de ingevulde omschrijving.
+2. Wissel bij Producten en Diensten tussen de actieve advertenties. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Open Zoeken en filters om een artikel of dienst te vinden.
+3. Bij ondernemers zie je het openbare telefoonnummer en de ingestelde knoppen voor WhatsApp, Facebook of Website. Kies Stuur bericht om over een actieve advertentie contact op te nemen.
+4. Tik op Delen op de omslag voor de openbare profiellink. Ontvangers kunnen de winkel zonder SukuFeni-account bekijken.
+5. Tik op de profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
+6. Kies Registreer gratis onder het aanbod om een eigen SukuFeni-account te maken.
 
 ## Dienstcategorieën op je profiel <!-- storefront-categories -->
 1. Log in, open je eigen Profiel en kies Diensten. Tik op Categorieën beheren.

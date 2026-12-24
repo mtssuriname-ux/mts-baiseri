@@ -9,7 +9,7 @@ import { Options } from './Seller';
 import { AccountType, BusinessFields } from './MarketplaceProfiles';
 import { blankBusiness, type BusinessInfo } from './marketplace';
 
-export type ProfileDetails = { name: string; username: string; district: string; business?: BusinessInfo | null };
+export type ProfileDetails = { owner_id?: string; admin?: boolean; name: string; username: string; district: string; business?: BusinessInfo | null };
 
 export function ProfileSettings({ profile, email, onSave, startAppearance = false, onAppearanceBack }: {
   startAppearance?: boolean; onAppearanceBack?: () => void;

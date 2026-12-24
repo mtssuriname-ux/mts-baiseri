@@ -15,7 +15,19 @@ export function businessWhatsAppNumber(phone: string) {
 }
 
 export const profileHandle = /^[a-z][a-z0-9_-]{1,22}[a-z0-9]$/;
-export const publicProfilePath = (username: string) => '/profiel/' + encodeURIComponent(username);
+const reservedProfilePaths = new Set(['api', 'assets', 'icons', 'media', 'profiel', 'promo', 'kerstloting', 'test-photos']);
+
+export function publicProfilePath(username: string) {
+  const handle = encodeURIComponent(username);
+  return reservedProfilePaths.has(username) ? '/profiel/' + handle : '/' + handle;
+}
+
+export function publicHandleFromPath(pathname: string) {
+  const legacy = /^\/profiel\/([^/]+)\/?$/.exec(pathname)?.[1];
+  const root = /^\/([^/]+)\/?$/.exec(pathname)?.[1];
+  const handle = legacy ?? (root && !reservedProfilePaths.has(root) ? root : '');
+  return profileHandle.test(handle) ? handle : undefined;
+}
 
 export const servicePriceModes = { fixed: 'Vaste prijs', from: 'Vanafprijs', quote: 'Op aanvraag' } as const;
 export type PriceMode = keyof typeof servicePriceModes;

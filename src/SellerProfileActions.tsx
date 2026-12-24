@@ -1,4 +1,4 @@
-import { CopyAction, CopyLink, EditableCopy, LayoutHandle } from './SiteCopyEditor';
+import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import type { CopyKey } from './siteCopy';
 import { useT } from './Locale';
 import { ArrowUp, ChevronRight, Grid2X2Plus, Package, Plus, Store, ShoppingBag, Users, X } from 'lucide-react';
@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { call, errorText, post } from './client';
 import { Guide } from './Guide';
 import { SellerPos } from './SellerPos';
-import { publicProfilePath, type CatalogKind } from './marketplace';
+import { type CatalogKind } from './marketplace';
 import { moduleStatusLabels, sellerModules, type ModuleRequests, type SellerModule } from './sellerModules';
 import { SlotPanel, useSellerSlots } from './Slots';
 
@@ -43,22 +43,18 @@ function ProfileActionRow({ icon: Icon, title, detail, copyId, onClick }: {
     : <button type="button" className="seller-profile-row" onClick={onClick}>{content}</button>;
 }
 
-export function SellerProfileActions({ businessName, username, ownerId, add }: {
-  businessName?: string; username: string; ownerId: string; add: (kind: CatalogKind) => void;
+export function SellerProfileActions({ businessName, ownerId, add }: {
+  businessName?: string; ownerId: string; add: (kind: CatalogKind) => void;
 }) {
   const business = !!businessName;
   const [sheet, setSheet] = useState<Sheet>();
   const slots = useSellerSlots();
   const close = () => setSheet(undefined);
-  const storeLabel = business ? 'profile-public-store' : 'profile-public-person';
   return <div className="seller-profile-actions">
     <div className="seller-profile-primary site-layout-profile-actions"><LayoutHandle region="profile-actions" />
       <CopyAction copyId="profile-create" type="button" className="primary seller-profile-add" onClick={() => setSheet('profile-listing-type')}>
         <Plus aria-hidden /> <EditableCopy id="profile-create" insideAction />
       </CopyAction>
-      <CopyLink copyId={storeLabel} className="secondary seller-profile-public" href={publicProfilePath(username)} data-public-profile>
-        <Store aria-hidden /> <EditableCopy id={storeLabel} insideAction />
-      </CopyLink>
     </div>
     <div className="seller-profile-rows">
       <ProfileActionRow icon={ArrowUp} copyId="profile-upgrade" detail={slots.slots
@@ -77,7 +73,7 @@ export function SellerProfileActions({ businessName, username, ownerId, add }: {
       <SlotPanel {...slots} showStatus />
     </ProfileSheet>}
     {sheet === 'seller-pos' && <ProfileSheet topic={sheet} title="profile-pos" close={close}>
-      <SellerPos ownerId={ownerId} businessName={businessName ?? username} />
+      <SellerPos ownerId={ownerId} businessName={businessName ?? 'SukuFeni'} />
     </ProfileSheet>}
     {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title="profile-modules" close={close}><ModuleOptions openPos={() => setSheet('seller-pos')} /></ProfileSheet>}
   </div>;

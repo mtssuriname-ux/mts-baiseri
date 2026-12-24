@@ -1,6 +1,7 @@
 import { next, rewrite } from '@vercel/functions';
+import { publicHandleFromPath } from './src/marketplace.js';
 
-export const config = { matcher: ['/', '/kerstloting', '/promo/kerst/:path*'] };
+export const config = { matcher: ['/', '/:slug', '/profiel/:username', '/kerstloting', '/promo/kerst/:path*'] };
 
 export default function middleware(request: Request) {
   const url = new URL(request.url);
@@ -11,6 +12,14 @@ export default function middleware(request: Request) {
     if (url.pathname.startsWith('/promo/kerst/')) {
       return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
+  }
+
+  const profile = publicHandleFromPath(url.pathname);
+  if (profile && (request.method === 'GET' || request.method === 'HEAD')) {
+    const preview = new URL('/api/share', url);
+    preview.searchParams.set('profile', profile);
+    if (url.searchParams.get('uitnodiging') === '1') preview.searchParams.set('uitnodiging', '1');
+    return rewrite(preview);
   }
 
   const id = url.searchParams.get('listing') ?? '';
