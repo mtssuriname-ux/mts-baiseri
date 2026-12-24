@@ -1,4 +1,4 @@
-import { CopyAction, CopySummary, EditableCopy, LayoutHandle, useCopyText } from './SiteCopyEditor';
+import { CopyAction, EditableCopy, LayoutHandle, useCopyText } from './SiteCopyEditor';
 import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './VisitorCounts';
 import { useSiteTraffic } from './siteTraffic';
 import { useT } from './Locale';
@@ -7,8 +7,8 @@ import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
 import { StorefrontCategories } from './StorefrontCategories';
 import { ProfileCover, ProfileImage, profilePhotoUrl } from './ProfileAppearance';
-import { Building2, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Search, Share2, ShieldCheck, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
+import { Building2, ChevronDown, ChevronRight, Globe2, MessageCircle, Pencil, Phone, Search, Share2, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useState, type ReactNode, type Ref } from 'react';
 import { conditions, type Listing } from './catalog';
 import { Chat } from './Chat';
 import { call, errorText } from './client';
@@ -164,10 +164,10 @@ function FacebookIcon() {
   </svg>;
 }
 
-export function PublicMarketplaceProfile({ username, ownUsername, userId, accountEmail, emailVerified, signIn, registerSeller, openListing, ownerActions, editProfile, openAdmin, ownerCatalog, recordPublicShop }: {
+export function PublicMarketplaceProfile({ username, ownUsername, userId, accountEmail, emailVerified, signIn, registerSeller, openListing, ownerActions, ownerToolsInitiallyOpen = false, editProfile, openAdmin, ownerCatalog, recordPublicShop }: {
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: (sellerTools: ReactNode) => ReactNode; editProfile?: () => void; openAdmin?: () => void;
   accountEmail?: string; emailVerified?: boolean;
-  recordPublicShop?: boolean;
+  recordPublicShop?: boolean; ownerToolsInitiallyOpen?: boolean;
   ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
 }) {
   const t = useT();
@@ -177,6 +177,8 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   const [condition, setCondition] = useState('');
   const [serviceCategory, setServiceCategory] = useState('');
   const [managingCategories, setManagingCategories] = useState(false);
+  const [showOwnerTools, setShowOwnerTools] = useState(ownerToolsInitiallyOpen);
+  const ownerToolsId = useId();
   const [categoryRevision, setCategoryRevision] = useState(0);
   const ownsProfile = !!userId && ownUsername === username;
   const managing = ownsProfile && !!ownerCatalog;
@@ -263,7 +265,27 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
       </div>
       {managing && <div className="profile-view-actions">
         <a className="secondary view-public-profile" href={publicProfilePath(username)} data-public-profile>Openbaar profiel</a>
-        {openAdmin && <button className="primary profile-admin-switch" type="button" onClick={openAdmin}><ShieldCheck size={18} aria-hidden /> Beheer</button>}
+        <div className="profile-view-controls">
+          {openAdmin && <button className="primary profile-admin-switch" type="button" onClick={openAdmin}><ShieldCheck size={18} aria-hidden /> Beheer</button>}
+          {ownerActions && <CopyAction copyId="profile-more" type="button" className="secondary owner-profile-more-toggle"
+            aria-expanded={showOwnerTools} aria-controls={ownerToolsId} onClick={() => setShowOwnerTools(value => !value)}>
+            <EditableCopy id="profile-more" insideAction /> <ChevronDown aria-hidden />
+          </CopyAction>}
+        </div>
+      </div>}
+      {managing && ownerCatalog && userId && ownerActions && <div id={ownerToolsId} className="owner-profile-more site-layout-profile-sections" hidden={!showOwnerTools}>
+        {showOwnerTools && <>
+          <LayoutHandle region="profile-sections" />
+          {ownerActions(<div className="profile-owner-tools">
+            {editProfile && <CopyAction copyId="profile-edit" type="button" className="secondary profile-pencil" onClick={editProfile}>
+              <Pencil size={17} aria-hidden /><EditableCopy id="profile-edit" insideAction />
+            </CopyAction>}
+            <SellerProfileActions businessName={business?.business_name} ownerId={userId} add={ownerCatalog.add} />
+            {business && <CopyAction copyId="store-manage-categories" type="button" className="secondary storefront-category-manage"
+              onClick={() => setManagingCategories(true)}><EditableCopy id="store-manage-categories" insideAction /></CopyAction>}
+            {header?.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
+          </div>)}
+        </>}
       </div>}
       {header.contact_listing && ownUsername !== username && <CopyAction copyId="store-message" type="button" className="primary profile-storefront-message"
         onClick={() => { setContact(header.contact_listing); if (!userId) signIn?.(); }}>
@@ -289,7 +311,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
     {header && <><div className="profile-storefront-tabs">
       <MarketplaceTabs value={kind} counts={header.counts} onChange={setKind} />
     </div>
-    <details className="seller-catalog-filters"><CopySummary copyId="store-catalog-filters"><EditableCopy id="store-catalog-filters" insideAction /></CopySummary>{catalogFilters}</details>
+    <div className="seller-catalog-filters">{catalogFilters}</div>
     {data && (filtered || !header.counts) && <p className="storefront-result-count" role="status">{data.total ?? data.items.length} {services
       ? (data.total ?? data.items.length) === 1 ? 'dienst' : 'diensten'
       : (data.total ?? data.items.length) === 1 ? 'product' : 'producten'}</p>}
@@ -311,15 +333,6 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
     {data && !userId && registerSeller && <footer className="shared-storefront-footer">
       <CopyAction copyId="store-register" type="button" className="text-button" onClick={registerSeller}><EditableCopy id="store-register" insideAction /></CopyAction>
     </footer>}
-    {managing && ownerCatalog && userId && ownerActions?.(<div className="profile-owner-tools">
-      {editProfile && <CopyAction copyId="profile-edit" type="button" className="secondary profile-pencil" onClick={editProfile}>
-        <Pencil size={17} aria-hidden /><EditableCopy id="profile-edit" insideAction />
-      </CopyAction>}
-      <SellerProfileActions businessName={business?.business_name} ownerId={userId} add={ownerCatalog.add} />
-      {business && <CopyAction copyId="store-manage-categories" type="button" className="secondary storefront-category-manage"
-        onClick={() => setManagingCategories(true)}><EditableCopy id="store-manage-categories" insideAction /></CopyAction>}
-      {header?.shopTraffic && <VisitorCounts scope={business ? "Winkel" : "Openbaar profiel"} traffic={header.shopTraffic} />}
-    </div>)}
     {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
       onChange={() => setCategoryRevision(value => value + 1)} />}
     {contact && userId && <Chat listingId={contact} sellerName={name} onClose={() => setContact(undefined)} />}

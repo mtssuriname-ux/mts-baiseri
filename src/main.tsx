@@ -1210,14 +1210,14 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     { label: 'Inloggen' },
   ];
   const openOwnListing = (id: string) => { go('mine'); setMineSelection(id); };
-  const profileManagement = (sellerTools?: ReactNode) => user && <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>
+  const profileManagement = (sellerTools?: ReactNode) => user && <>
     {sellerTools}
     {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} emailVerified={user.emailVerified===true} />}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
     <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
       openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
-  </ProfileMore>;
+  </>;
   return <SiteCopyProvider userId={user?.id}>
     <a className="skip" href="#inhoud">{t("Direct naar inhoud")}</a>
     <header className={publicUsername ? "top public-storefront-top" : compactMarketplace ? "top market-compact" : "top"}><div className="brand">
@@ -1416,13 +1416,14 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {!loaded ? <p role="status">{t("Profiel laden…")}</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
-                userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement}
+                userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement} ownerToolsInitiallyOpen={pushView === 'account'}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
                   add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); } }}
                 editProfile={() => go('profile-edit')} openAdmin={canManage ? () => go('admin-users') : undefined} openListing={item => openOwnListing(item.id)} />
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}
-                  <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>{profileManagement()}</>
+                  <CopyAction copyId="profile-edit" className="secondary" type="button" onClick={() => go('profile-edit')}><EditableCopy id="profile-edit" insideAction /></CopyAction>
+                  <ProfileMore key={user.id} initiallyOpen={pushView === 'account'}>{profileManagement()}</ProfileMore></>
           ) : <Account rafflePromo={showRafflePromo} startRegister={profileRegister} onUser={next => { setUser(next); setSessionError(''); }} />}
         </>}
       </div>

@@ -4,12 +4,14 @@ import { sellerModules, type SellerModule } from './sellerModules';
 import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate, useSaveExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, ChevronRight, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, ChevronRight, ExternalLink, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users, X } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
 import { AdminNotificationStatus, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
 import { VerificationReminderButton } from './AdminVerificationReminder';
+import { Guide } from './Guide';
+import { listingLink } from './listingLink';
 import './admin-dashboard.css';
 
 type Metrics = { active: number; sold: number; total: number; views: number };
@@ -17,8 +19,11 @@ type Item = ListingAmount & { id: string; title: string; status: ListingStatus; 
 type Account = { id: string; name: string; email: string; verified: boolean; blocked: boolean; admin: boolean; reminder?: ReminderStatus | null };
 type AdminStats = { users: number; verified: number; blocked: number; active: number; sold: number; views: number };
 type AccountList = { accounts: Account[]; stats: AdminStats; more: boolean };
+type MemberListing = Item & {
+  description: string; district: string; is_example: boolean; category: string; condition: string; payment: string; seller_note: string;
+};
 type AccountDetail = { account: Account & { registered: string; extra: number; capacity: number; business: boolean }; metrics: Metrics; traffic?: TrafficTotals | null;
-  listings: (Item & { description: string; district: string; is_example: boolean })[]; more: boolean };
+  listings: MemberListing[]; more: boolean };
 
 const number = new Intl.NumberFormat('nl-SR');
 const date = new Intl.DateTimeFormat('nl-SR', { dateStyle: 'medium', timeZone: 'America/Paramaribo' });
@@ -272,6 +277,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
   const [filter,setFilter] = useState('all');
   const [sort,setSort] = useState('new');
   const [selected,setSelected] = useState<string>();
+  const [openListing, setOpenListing] = useState<MemberListing>();
   const [page,setPage] = useState(0);
   const [listingPage,setListingPage] = useState(0);
   const [query,setQuery] = useState('');
@@ -314,6 +320,7 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
   function select(id?: string) {
     if (!id) focusSection.current = true;
     setSelected(id);
+    setOpenListing(undefined);
     setListingPage(0);
     setDetail(undefined);
     setConfirming(false);
@@ -405,12 +412,15 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
       </section>
       <h2>Advertenties van {account.name}</h2>
       {detail.listings.length ? <ul className="account-rows admin-listings">
-        {detail.listings.map(item => <li key={item.id}><details>
-          <summary><strong>{item.title}</strong><small>{item.is_example ? 'Voorbeeld' : listingStatusLabels[item.status]} · <DisplayPrice item={item} /></small></summary>
-          <p>{item.district} · {item.is_example ? 'Voorbeeld' : <ViewedCount count={item.view_count} />}</p>
-          {item.description && <p>{item.description}</p>}
-        </details></li>)}
+        {detail.listings.map(item => <li key={item.id}>
+          <button type="button" aria-haspopup="dialog" onClick={() => setOpenListing(item)}>
+            <Tag size={20} aria-hidden />
+            <span><strong>{item.title}</strong><small>{item.is_example ? 'Voorbeeld' : listingStatusLabels[item.status]} · <DisplayPrice item={item} /></small></span>
+            <ChevronRight size={18} aria-hidden />
+          </button>
+        </li>)}
       </ul> : <p>Dit account heeft geen advertenties.</p>}
+      {openListing && <AdminListingPreview key={openListing.id} item={openListing} close={() => setOpenListing(undefined)} />}
       <Pages page={listingPage} more={detail.more} go={setListingPage} />
     </> : !error && <p role="status">Account laden…</p>}
   </section> : <section className="admin-dashboard admin-hub" data-guide="admin-users">
@@ -507,6 +517,41 @@ export function AdminDashboard({ unreadRegistrations, initialSection, registrati
       </>}
     </section>
   </section>;
+}
+
+function AdminListingPreview({ item, close }: { item: MemberListing; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useId();
+  const [photoFailed, setPhotoFailed] = useState(false);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+
+  return <dialog ref={dialog} className="storefront-category-sheet admin-listing-preview"
+    data-guide="admin-listing" aria-labelledby={heading}
+    onClose={event => { if (event.target === event.currentTarget) close(); }}>
+    <div className="storefront-category-header admin-listing-preview-header">
+      <h2 id={heading}>{item.title}</h2>
+      <Guide screen="admin-listing" />
+      <button className="secondary storefront-category-close" aria-label="Advertentie sluiten" type="button"
+        onClick={() => dialog.current?.close()}><X aria-hidden /></button>
+    </div>
+    {photoFailed ? <p className="admin-listing-photo-fallback">Foto niet beschikbaar.</p> :
+      <img className="admin-listing-photo" src={endpoint('photo', { id: item.id, admin: '1' })} alt=""
+        decoding="async" onError={() => setPhotoFailed(true)} />}
+    <p className="admin-listing-price"><DisplayPrice item={item} /></p>
+    <dl>
+      <dt>Status</dt><dd>{item.is_example ? 'Voorbeeld' : listingStatusLabels[item.status]}</dd>
+      {item.category && <><dt>Categorie</dt><dd>{item.category}</dd></>}
+      {item.condition && item.category !== 'Diensten' && <><dt>Staat</dt><dd>{item.condition}</dd></>}
+      {item.district && <><dt>District</dt><dd>{item.district}</dd></>}
+      {item.payment && <><dt>Betaling</dt><dd>{item.payment}</dd></>}
+      {!item.is_example && <><dt>Weergaven</dt><dd><ViewedCount count={item.view_count} /></dd></>}
+    </dl>
+    {item.description && <><h3>Beschrijving</h3><p className="admin-listing-description">{item.description}</p></>}
+    {item.seller_note && <><h3>Notitie voor de koper</h3><p className="admin-listing-description">{item.seller_note}</p></>}
+    {item.status === 'active' && <a className="secondary admin-public-listing" href={listingLink(item.id)} target="_blank" rel="noopener noreferrer">
+      Bekijk openbare advertentie <ExternalLink size={17} aria-hidden />
+    </a>}
+  </dialog>;
 }
 
 function Pages({ page,more,go }: { page:number; more:boolean; go:(page:number)=>void }) {

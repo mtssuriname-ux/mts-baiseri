@@ -162,7 +162,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen.
 2. Kies Openbaar profiel om je pagina te zien zoals bezoekers die zien. De openbare link gebruikt je gebruikersnaam op sukufeni.com.
 3. Tik op Delen en kies Kopieer link of Delen via…. Bevestig eerst je e-mailadres als dat gevraagd wordt.
-4. Kies onder het aanbod voor Meer. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.
+4. Kies boven het aanbod voor Meer, naast Openbaar profiel of Beheer. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.
 5. Ben je beheerder? Tik boven je aanbod op Beheer of kies Beheerdashboard in het profielmenu rechtsboven. Vanuit het dashboard ga je met Mijn profiel terug.
 
 ## Profiellink delen <!-- profile-share -->
@@ -179,7 +179,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Als plaatsen laden niet lukt, tik op Probeer opnieuw. Je kunt ook een bestaande advertentie pauzeren via Mijn advertenties.
 
 ## Modules · Voor je bedrijf <!-- seller-modules -->
-1. Open Meer onder het aanbod op je eigen bedrijfsprofiel en kies Modules. Kies Klanten, Voorraad & kassa of Online bestellingen.
+1. Open Meer boven het aanbod op je eigen bedrijfsprofiel en kies Modules. Kies Klanten, Voorraad & kassa of Online bestellingen.
 2. Tik op Vraag module aan. Aanvraag in behandeling betekent dat de aanvraag is ontvangen. Kies Terug naar modules om een andere module te bekijken.
 3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Is Voorraad & kassa goedgekeurd? Kies die module opnieuw en tik op Open Voorraad & kassa.
 
@@ -243,6 +243,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
 4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
 5. Open Meldingsstatus voor de e-mailherinnering en recente pushmeldingen van dit account.
+6. Tik bij Advertenties op de titel om de foto en gegevens te bekijken.
+
+## Advertentie bekijken via beheer <!-- admin-listing -->
+1. Open in het Beheerdashboard een gebruiker en kies een advertentie. Je ziet de prijs, foto, beschrijving en status, ook als de advertentie is gepauzeerd of verkocht.
+2. Kies bij een actieve advertentie Bekijk openbare advertentie om de openbare pagina in een nieuw tabblad te openen. Kies Advertentie sluiten om terug te gaan naar het account.
 
 ## E-mailherinnering sturen <!-- admin-reminder -->
 1. Kies Herinnering sturen naast een gebruiker met een onbevestigd e-mailadres. Controleer Aan, Onderwerp en de tekst van het bericht.
@@ -321,7 +326,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Tik op Melding versturen. Om contact te stoppen kies je apart Blokkeer gebruiker in het gesprek.
 ## Openbaar profiel · Bekijken en delen <!-- public-profile -->
 1. Open de korte profiellink, bijvoorbeeld sukufeni.com/gebruikersnaam. Je ziet de openbare naam, foto of logo, omslagfoto en de ingevulde omschrijving.
-2. Wissel bij Producten en Diensten tussen de actieve advertenties. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Open Zoeken en filters om een artikel of dienst te vinden.
+2. Wissel bij Producten en Diensten tussen de actieve advertenties. Heeft de verkoper alleen diensten, dan opent Diensten automatisch. Gebruik het zoekveld en de filters onder Producten en Diensten om een artikel of dienst te vinden.
 3. Bij ondernemers zie je het openbare telefoonnummer en de ingestelde knoppen voor WhatsApp, Facebook of Website. Kies Stuur bericht om over een actieve advertentie contact op te nemen.
 4. Tik op Delen op de omslag voor de openbare profiellink. Ontvangers kunnen de winkel zonder SukuFeni-account bekijken.
 5. Tik op de profielfoto of omslagfoto om die te vergroten. Gebruik plus en min om te zoomen.
