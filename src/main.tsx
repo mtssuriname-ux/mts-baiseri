@@ -33,7 +33,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRound, Wallet } from 'lucide-react';
+import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -47,6 +47,7 @@ import { SearchFeed, type FeedAction } from './SearchFeed';
 import { DiscoveryHome, listingPhoto, rememberListing } from './Discovery';
 import { ListingPhoto } from './ListingPhoto';
 import { Notifications } from './Notifications';
+import { ProfileQuickMenu } from './ProfileQuickMenu';
 import { ProfileSettings, type ProfileDetails } from './ProfileSettings';
 import { disableCurrentPush, PushSettings } from './PushSettings';
 import { registerWebWorker, useOffline } from './offline';
@@ -1021,6 +1022,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     () => pushView === 'module-notices' ? 'module-notices' : pushView === 'opportunities' ? 'opportunities' : pushView === 'notifications' ? 'matches' : 'chats',
   );
   const [sessionError, setSessionError] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
   const [sessionRefresh, setSessionRefresh] = useState(0);
   useEffect(() => {
     const refresh = () => setSessionRefresh(previous => previous+1);
@@ -1141,15 +1143,21 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }
 
   async function logout() {
+    if (signingOut) return;
+    setSigningOut(true);
     setSessionError('');
     try {
-      await disableCurrentPush();
+      await disableCurrentPush().catch(() => {});
       await call('logout', post({}));
       setUser(undefined);
       setProfile(undefined);
       setProfileError('');
+      setCounts({});
+      go('home');
     } catch (error) {
       setSessionError(errorText(error));
+    } finally {
+      setSigningOut(false);
     }
   }
 
@@ -1208,16 +1216,14 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
       <CurrencySelector />
       <LanguageSelector />
       <ReleaseNotes showInstalledNotes={loaded && onHome && (!welcomeVisit || !!user)} offline={offline} />
-      <CopyAction copyId={user ? 'header-profile' : 'header-sign-in'} editWhole className="top-profile" type="button" onClick={() => go('profile')}
-        aria-current={active === 'profile' ? 'page' : undefined} labelSuffix={user && activityCount ? ', ' + activityCount : ''}>
-        <UserRound aria-hidden /><EditableCopy id={user ? 'header-profile' : 'header-sign-in'} insideAction />
-        {user && activityCount > 0 && <b className="profile-count top-profile-count" aria-hidden="true">{activityCount > 99 ? '99+' : activityCount}</b>}
-      </CopyAction>
+      <ProfileQuickMenu key={user?.id ?? 'guest'} signedIn={!!user} active={page === 'profile' && !publicUsername}
+        count={activityCount} signingOut={signingOut} view={() => go('profile')} edit={() => go('profile-edit')} logout={() => void logout()} />
       </div>
     </div></header>
     <ExchangeRateStrip />
     {!compactMarketplace && <MarketplaceStats />}
     <main onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
+      {sessionError && <p role="alert" className="error">{sessionError}</p>}
       {preview && <aside className="slot-panel raffle-preview-banner"><strong>Preview · fictieve gegevens</strong>
         <small>Gebruik een testnaam, testmailadres en testwachtwoord. Gegevens blijven in dit tabblad.</small>
         <a href={rafflePath+'?preview=beheer'}>Open oefenbeheer</a>
@@ -1384,7 +1390,6 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Moderation />
         </>}
         {page === 'profile' && <>
-          {sessionError && <p role="alert" className="error">{sessionError}</p>}
           {!loaded ? <p role="status">{t("Profiel laden…")}</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}

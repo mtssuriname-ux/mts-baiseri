@@ -688,6 +688,36 @@ textarea {
 }
 .top-profile svg { width: 1.05rem; height: 1.05rem; flex: none; color: var(--yellow); }
 .top-profile span { white-space: nowrap; }
+.profile-quick-menu { position: relative; }
+.profile-quick-options {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 0;
+  top: calc(100% + .45rem);
+  width: max-content;
+  min-width: 12rem;
+  max-width: calc(100vw - 24px);
+  padding: .3rem;
+  background: white;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #163c3040;
+}
+.brand .profile-quick-options button {
+  width: 100%;
+  min-height: 44px;
+  padding: .5rem .65rem;
+  gap: .55rem;
+  color: var(--green);
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-align: start;
+  border-radius: 8px;
+}
+.profile-quick-options button:hover,
+.profile-quick-options button[aria-current="page"] { background: #edf4ee; }
+.profile-quick-options button:focus-visible { outline-color: var(--green); }
+.profile-quick-options button svg { width: 1em; height: 1em; flex: none; }
 .brand .top-profile[aria-current="page"] { background-color: #ffffff30; }
 @media (max-width: 390px) {
   .top .brand { padding-inline: 12px; }

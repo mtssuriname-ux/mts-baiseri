@@ -22,8 +22,11 @@ export async function disableCurrentPush() {
   const registration = await navigator.serviceWorker.getRegistration('/');
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return;
-  await call('push', post({ operation: 'disable', endpoint: subscription.endpoint }));
-  await subscription.unsubscribe();
+  try {
+    await call('push', { ...post({ operation: 'disable', endpoint: subscription.endpoint }), signal: AbortSignal.timeout(4_000) });
+  } finally {
+    await subscription.unsubscribe();
+  }
 }
 
 export function PushSettings() {
