@@ -1,3 +1,7 @@
+import { get, put, del } from '@vercel/blob';
+import { waitUntil } from '@vercel/functions';
+import { cleanPhotos } from './accounts.js';
+import { isMarketPhoto, marketPhotoImage } from './market-image.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isCurrency } from '../src/currency.js';
 import { isPosPayment, posMaxLines, posPageSize, surinameDay } from '../src/pos.js';
@@ -26,13 +30,45 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
 
   if (request.method === 'GET') {
     const section = url.searchParams.get('section') ?? 'items';
+    if (section === 'photo') {
+      const id = url.searchParams.get('id');
+      if (!isId(id)) return fail('Foto niet gevonden.', 404);
+      const [item] = await sql`SELECT photo_path FROM public.market_pos_items WHERE owner_id=${seller}::uuid AND id=${id}::uuid`;
+      if (!item?.photo_path) return fail('Foto niet gevonden.', 404);
+      const blob = await get(item.photo_path, { access: 'private' });
+      if (!blob || blob.statusCode !== 200) return fail('Foto niet gevonden.', 404);
+      return new Response(blob.stream, { headers: { 'content-type': 'image/webp', 'cache-control': 'private, no-store',
+        'x-content-type-options': 'nosniff' } });
+    }
+    const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+    const filter = url.searchParams.get('kind');
+    const kind = filter === 'product' || filter === 'service' ? filter : null;
     if (section === 'items') {
-      const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
       const includeInactive = url.searchParams.get('inventory') === '1';
-      const rows = await sql`SELECT id,name,price_cents,currency,stock,active,revision FROM public.market_pos_items
-        WHERE owner_id=${seller}::uuid AND (${includeInactive} OR active)
-          AND strpos(lower(name),lower(${query}))>0
-        ORDER BY active DESC,lower(name),id LIMIT ${limit} OFFSET ${offset}`;
+      const rows = await sql`SELECT i.id,i.name,i.price_cents,i.currency,i.stock,i.active,i.revision,i.kind,i.source_listing_id,
+          i.photo_path IS NOT NULL AS has_photo, coalesce(l.photo_path LIKE 'listings/%',false) AS has_source_photo
+        FROM public.market_pos_items i LEFT JOIN public.listings l
+          ON l.id=i.source_listing_id AND l.owner_id=i.owner_id::text AND l.status<>'removed'
+        WHERE i.owner_id=${seller}::uuid AND (${includeInactive} OR i.active)
+          AND (${kind}::text IS NULL OR i.kind=${kind})
+          AND (strpos(lower(i.name),lower(${query}))>0 OR strpos(lower(l.title),lower(${query}))>0)
+        ORDER BY i.active DESC,lower(i.name),i.id LIMIT ${limit} OFFSET ${offset}`;
+      return reply({ items: rows.slice(0, posPageSize), more: rows.length > posPageSize });
+    }
+    if (section === 'catalog') {
+      const rows = await sql`
+        SELECT l.id,l.title AS name,l.currency,
+          CASE WHEN l.category='Diensten' THEN 'service' ELSE 'product' END AS kind,
+          CASE WHEN l.price_mode='fixed' AND l.price BETWEEN 0 AND 999999.99 THEN (l.price * 100)::int END AS price_cents,
+          l.photo_path LIKE 'listings/%' AS has_photo,
+          CASE WHEN i.id IS NOT NULL THEN jsonb_build_object('id',i.id,'name',i.name,'kind',i.kind,'currency',i.currency,
+            'price_cents',i.price_cents,'stock',i.stock,'active',i.active,'revision',i.revision,
+            'source_listing_id',i.source_listing_id,'has_photo',i.photo_path IS NOT NULL,'has_source_photo',l.photo_path LIKE 'listings/%') END AS item
+        FROM public.listings l LEFT JOIN public.market_pos_items i ON i.owner_id=${seller}::uuid AND i.source_listing_id=l.id
+        WHERE l.owner_id=${seller} AND l.status IN ('active','paused') AND NOT l.is_example
+          AND (${kind}::text IS NULL OR (l.category='Diensten')=(${kind}='service'))
+          AND (strpos(lower(l.title),lower(${query}))>0 OR strpos(lower(i.name),lower(${query}))>0)
+        ORDER BY lower(l.title),l.id LIMIT ${limit} OFFSET ${offset}`;
       return reply({ items: rows.slice(0, posPageSize), more: rows.length > posPageSize });
     }
     if (section === 'sales') {
@@ -55,23 +91,63 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
   }
   if (request.method !== 'POST') return fail('Ongeldige aanvraag.', 405);
 
-  const input = await request.json().catch(() => null);
+  const form = request.headers.get('content-type')?.startsWith('multipart/form-data')
+    ? await request.formData().catch(() => null) : null;
+  const input = form
+    ? await new Response(String(form.get('item') ?? '')).json().catch(() => null)
+    : await request.json().catch(() => null);
   if (!isId(input?.id)) return fail('Ongeldige aanvraag.', 400);
   if (input.action === 'save-item') {
     const name = typeof input.name === 'string' ? input.name.trim() : '';
+    const photo = form?.get('photo') ?? null;
+    const source = input.source_listing_id ?? null;
     if (!name || name.length > 100 || !integer(input.price_cents, 0, 99999999) || !isCurrency(input.currency)
       || !integer(input.stock, 0, 99999999) || typeof input.active !== 'boolean'
-      || (input.revision !== null && !integer(input.revision, 0, 2147483646)))
-      return fail('Controleer de naam, prijs en voorraad.', 400);
-    const result = input.revision === null
-      ? await sql`INSERT INTO public.market_pos_items (id,owner_id,name,price_cents,currency,stock,active)
-          VALUES (${input.id}::uuid,${seller}::uuid,${name},${input.price_cents},${input.currency},${input.stock},${input.active})
-          ON CONFLICT (id) DO NOTHING RETURNING id`
-      : await sql`UPDATE public.market_pos_items SET name=${name}, price_cents=${input.price_cents},
-          currency=${input.currency}, stock=${input.stock}, active=${input.active}, revision=revision+1
-          WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision} RETURNING id`;
-    if (!result.length) return fail('Dit artikel is intussen gewijzigd of opgeslagen. Open het opnieuw om de actuele voorraad te zien.', 409);
-    return reply({ ok: true });
+      || (input.revision !== null && !integer(input.revision, 0, 2147483646))
+      || (input.kind !== undefined && input.kind !== 'product' && input.kind !== 'service')
+      || (source !== null && !isId(source))) return fail('Controleer de naam, prijs en voorraad.', 400);
+    if (photo !== null && !isMarketPhoto(photo)) return fail('Kies een JPG-, PNG- of WebP-foto van maximaal 2,5 MB.', 400);
+
+    const [existing] = input.revision === null ? [] : await sql`SELECT kind FROM public.market_pos_items
+      WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision}`;
+    if (input.revision !== null && !existing) return fail('Dit artikel is intussen gewijzigd. Open het opnieuw.', 409);
+    const [listing] = source && !existing ? await sql`SELECT category FROM public.listings
+      WHERE id=${source}::uuid AND owner_id=${seller} AND status IN ('active','paused') AND NOT is_example` : [];
+    if (source && !existing && !listing) return fail('Deze advertentie staat niet meer in je aanbod.', 404);
+    const itemKind = existing?.kind ?? (listing ? listing.category === 'Diensten' ? 'service' : 'product' : input.kind ?? 'product');
+    const stock = itemKind === 'service' ? 0 : input.stock;
+
+    let path: string | null = null;
+    if (isMarketPhoto(photo)) {
+      const image = await marketPhotoImage(photo).catch(() => null);
+      if (!image) return fail('Deze foto kan niet worden geopend. Kies een andere foto.', 400);
+      path = (await put(`pos-items/${input.id}.webp`, image, { access: 'private', addRandomSuffix: true, contentType: 'image/webp' })).pathname;
+    }
+    const remove = input.remove_photo === true;
+    try {
+      const [saved] = input.revision === null
+        ? await sql`INSERT INTO public.market_pos_items (id,owner_id,name,price_cents,currency,stock,active,kind,source_listing_id,photo_path)
+            VALUES (${input.id}::uuid,${seller}::uuid,${name},${input.price_cents},${input.currency},${stock},${input.active},
+              ${itemKind},${source}::uuid,${path}) ON CONFLICT DO NOTHING RETURNING id`
+        : await sql`UPDATE public.market_pos_items SET name=${name},price_cents=${input.price_cents},currency=${input.currency},
+            stock=${stock},active=${input.active},revision=revision+1,
+            photo_path=CASE WHEN ${path}::text IS NOT NULL OR ${remove} THEN ${path} ELSE photo_path END
+            WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision} RETURNING id`;
+      if (!saved) {
+        if (path) await del(path).catch(() => console.error('Unused POS photo cleanup failed'));
+        return fail('Dit artikel is intussen gewijzigd of staat al in je kassalijst. Open het opnieuw.', 409);
+      }
+      if ((path || remove) && existing) waitUntil(cleanPhotos(sql).catch(() => console.error('POS photo cleanup queued for retry')));
+      return reply({ ok: true });
+    } catch (error) {
+      if (path) {
+        // A lost database reply can follow a successful save. Never delete a file that is still referenced.
+        const rows = await sql`SELECT photo_path FROM public.market_pos_items WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid`.catch(() => null);
+        if (rows && rows[0]?.photo_path === path) return reply({ ok: true });
+        if (rows) await del(path).catch(() => console.error('Unused POS photo cleanup failed'));
+      }
+      throw error;
+    }
   }
   if (input.action === 'checkout') {
     if (!isPosPayment(input.payment) || !isCurrency(input.currency) || !Array.isArray(input.lines)

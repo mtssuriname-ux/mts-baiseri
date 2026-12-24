@@ -2,7 +2,15 @@ import type { Currency } from './currency.js';
 
 export const posPayments = { cash: 'Contant', transfer: 'Overboeking', card: 'Kaart', other: 'Anders' } as const;
 export type PosPayment = keyof typeof posPayments;
-export type PosItem = { id: string; name: string; price_cents: number; currency: Currency; stock: number; active: boolean; revision: number };
+export type PosKind = 'product' | 'service';
+export type PosItem = {
+  id: string; name: string; price_cents: number; currency: Currency; stock: number; active: boolean; revision: number;
+  kind: PosKind; source_listing_id: string | null; has_photo: boolean; has_source_photo: boolean;
+};
+export type PosCatalogListing = {
+  id: string; name: string; kind: PosKind; price_cents: number | null; currency: Currency; has_photo: boolean;
+  item: PosItem | null;
+};
 export type PosLine = Pick<PosItem, 'id' | 'name' | 'price_cents'> & { quantity: number };
 export type PosSale = {
   id: string; created_at: string; voided_at: string | null; payment: PosPayment; currency: Currency;
