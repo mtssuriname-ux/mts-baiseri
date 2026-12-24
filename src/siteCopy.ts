@@ -64,6 +64,7 @@ export const siteCopy = {
   'profile-slots-used': { text: 'van', limit: 70 },
   'profile-slots-caption': { text: 'actieve plaatsen', limit: 140 },
   'profile-modules': { text: 'Modules', limit: 70 },
+  'profile-pos': { text: 'Voorraad & kassa', limit: 55 },
   'profile-modules-caption': { text: 'Klanten, voorraad en kassa', limit: 140 },
   'profile-choose-product': { text: 'Product', limit: 70 },
   'profile-choose-product-caption': { text: 'Verkoop een artikel', limit: 140 },

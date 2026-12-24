@@ -1,3 +1,4 @@
+import { sellerPos } from '../server/pos.js';
 import { raffleMedia } from '../src/raffle-media.js';
 import { siteCopyRequest } from '../server/site-copy.js';
 import { moduleNotifications, sellerModuleRequests } from '../server/seller-modules.js';
@@ -306,6 +307,7 @@ export default {
       }
       if (action === 'profile') return await profile(request, database());
       if (action === 'module-notices') return await moduleNotifications(request, database());
+      if (action === 'seller-pos') return await sellerPos(request, url, database());
       if (action === 'seller-modules') return await sellerModuleRequests(request, database());
       if (action === 'storefront-categories') return await storefrontCategories(request, database());
       if (action === 'profile-appearance') return await profileAppearance(request, database());

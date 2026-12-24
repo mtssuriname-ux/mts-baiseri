@@ -179,7 +179,15 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Modules · Voor je bedrijf <!-- seller-modules -->
 1. Open Modules op je eigen bedrijfsprofiel en kies Klanten, Voorraad & kassa of Online bestellingen.
 2. Tik op Vraag module aan. Aanvraag in behandeling betekent dat de aanvraag is ontvangen. Kies Terug naar modules om een andere module te bekijken.
-3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Bij Toegang toegekend kun je de module gebruiken zodra die beschikbaar is.
+3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Is Voorraad & kassa goedgekeurd? Kies die module opnieuw en tik op Open Voorraad & kassa.
+
+## Voorraad & kassa <!-- seller-pos -->
+1. Open op je eigen bedrijfsprofiel Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
+2. Kies Artikel toevoegen. Vul de naam, prijs, valuta en het aantal op voorraad in en kies Artikel opslaan. Met Bewerk pas je een artikel aan. Zet Beschikbaar in de kassa uit om het artikel te verbergen. Deze voorraadlijst is privé.
+3. Open Kassa, zoek een artikel en kies Toevoegen. Pas de aantallen aan in Huidige verkoop. Een verkoop gebruikt één valuta.
+4. Kies de betaalwijze die de klant heeft gebruikt en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
+5. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien.
+6. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
 
 ## Berichten · Modulemeldingen <!-- module-notices -->
 1. Log in en kies Berichten → Modulemeldingen om nieuwe aanvragen en updates over je eigen aanvragen te zien.
