@@ -223,18 +223,19 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Opslaan en publiceren. Afstanden gelden voor alle talen. Je bezoekers zien de aanpassing zonder versiemelding.
 4. Kies Standaardafstand herstellen om beide schermformaten terug te zetten. Sluit het venster om een voorbeeld te annuleren.
 
-## Beheerdashboard · Gebruikers <!-- admin-users -->
+## Beheerdashboard <!-- admin-users -->
 1. Log in met een geverifieerd beheerdersaccount. Kies Beheer op je eigen profiel of Beheerdashboard in het profielmenu rechtsboven.
-2. Bekijk de koers met bron en tijdstip in Suriname. Kies CME-koers handmatig bijwerken als de automatische koers achterloopt.
-3. Zoek op naam of e-mailadres. Kies bij Accountstatus bijvoorbeeld Geblokkeerd. Geen resultaat? Kies Alle gebruikers en wis de zoektekst.
-4. Bij Sorteren op staat Nieuwste eerst standaard aan. Kies Naam A–Z om op naam te sorteren. Je ziet per gebruiker of het e-mailadres is bevestigd. Kies bij Accountstatus Niet geverifieerd om alleen accounts met een onbevestigd adres te zien.
-5. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
-6. Kies op de website bij Websitebezoek de laatste 7 of 30 dagen. Je ziet Bezoekers (geschat) en Pagina’s bekeken. De bezoekersschatting is gebaseerd op unieke browsers.
-7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
-8. Bij Nieuwe registraties zie je wie zich heeft aangemeld, of het e-mailadres is bevestigd en wat het totaal aantal accounts bij de melding was. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
-9. Voor webpush open je Profiel → Pushmeldingen. Vink Nieuwe aanmeldingen aan en kies Voorkeuren opslaan. Gebruik Test aanmeldingsmelding om te controleren of de melding op dit apparaat aankomt.
-10. Open Moduleaanvragen. Kies Markeer als bekeken als je de aanvraag al hebt gezien maar nog wilt beslissen. Kies Goedkeuren om toegang voor die module toe te kennen of Afwijzen om de aanvraag af te sluiten. Feni meldt nieuwe aanvragen en de verkoper krijgt een modulemelding bij je besluit.
-11. Kies Herinnering sturen bij een onbevestigd account onder Gebruikers of Nieuwe registraties. De accountregel toont de verzendstatus en wanneer opnieuw sturen mogelijk is.
+2. In Overzicht zie je cijfers over accounts en advertenties. Kies Bekijk gebruikers of Bekijk onbevestigde accounts om meteen naar de juiste lijst te gaan.
+3. Kies Nieuwe registraties om aanmeldingen en herinneringen te bekijken. Vanuit een aanmeldingsmelding opent dit onderdeel direct.
+4. Kies Gebruikers om op naam of e-mailadres te zoeken. Gebruik Accountstatus of kies bij Sorteren op bijvoorbeeld Naam A–Z. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
+5. Kies Moduleaanvragen. Gebruik Markeer als bekeken, Goedkeuren of Afwijzen. Een melding over een nieuwe moduleaanvraag opent dit onderdeel.
+6. Kies op de website Websitebezoek en selecteer de laatste 7 of 30 dagen. Kies Bekijk per dag voor de cijfers per Surinaamse kalenderdag.
+7. Kies Instellingen voor de CME-koers en het beheer van de uitnodigingsactie.
+
+## Nieuwe registraties <!-- admin-registrations -->
+1. Tik op een melding over een nieuwe aanmelding of kies in het Beheerdashboard voor Nieuwe registraties.
+2. Bekijk de datum, e-mailstatus en eventuele herinnering. Kies de naam om het account te openen. Kies Herinnering sturen als je een onbevestigd account wilt herinneren.
+3. Kies Markeer getoonde meldingen als gelezen als je ze hebt bekeken. Voor webpush open je Profiel → Pushmeldingen, vink je Nieuwe aanmeldingen aan en kies je Voorkeuren opslaan.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status van de gebruiker, hoe vaak advertenties zijn bekeken en het bezoek aan diens openbare profiel of winkel.
@@ -349,7 +350,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Bekijk Mijn geldige aanmeldingen en de Ranglijst. Eén nieuw account telt één keer mee. De nieuwe gebruiker kiest de uitnodiging en registreert in dezelfde browser. Het e-mailadres moet vóór sluiting bevestigd zijn.
 
 ## CME-koers handmatig bijwerken <!-- admin-cme-rate -->
-1. Open Beheerdashboard en kies CME-koers handmatig bijwerken. Open CME en lees bij Cash Rate de verkoopkoersen onder We Sell.
+1. Open Beheerdashboard → Instellingen en kies CME-koers handmatig bijwerken. Open CME en lees bij Cash Rate de verkoopkoersen onder We Sell.
 2. Vul USD-verkoopkoers in SRD, EUR-verkoopkoers in SRD en Tijdstip bij CME (Surinaamse tijd) in. Neem het tijdstip van CME over.
 3. Kies CME-koers opslaan. Controleer het nieuwe tijdstip. Staat er al een nieuwere koers online, dan blijft die gelden.
 
@@ -359,7 +360,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Deblokkeren om toegang te herstellen. De verkoper kan gepauzeerde advertenties daarna zelf weer online zetten.
 
 ## Uitnodigingsactie beheren <!-- referral-admin -->
-1. Open Beheerdashboard en kies Uitnodigingsactie beheren. Controleer de Voorlopige ranglijst en de bevestigde aanmeldingen.
+1. Open Beheerdashboard → Instellingen en kies Uitnodigingsactie beheren. Controleer de Voorlopige ranglijst en de bevestigde aanmeldingen.
 2. Kies Uitsluiten, vul een Reden in en kies Uitsluiting opslaan als een aanmelding ongeldig is. Kies Herstellen om een uitsluiting vóór de definitieve uitslag terug te draaien.
 3. Controleer na sluiting de eindstand en kies Uitslag vastleggen. Na de betaling leg je per winnaar het betalingskenmerk vast.
 

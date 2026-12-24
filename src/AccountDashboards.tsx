@@ -4,12 +4,13 @@ import { sellerModules, type SellerModule } from './sellerModules';
 import { android } from './PhoneAlerts';
 import { DisplayPrice, useExchangeRate, useSaveExchangeRate } from './Pricing';
 import type { ListingAmount } from './marketplace';
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, ChevronRight, ShieldCheck, Tag } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, BadgeCheck, Ban, BarChart3, Boxes, ChevronRight, Eye, LayoutDashboard, Mail, Settings, ShieldCheck, Tag, UserRound, UserRoundPlus, Users } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
 import { AdminNotificationStatus, ReminderSummary, type ReminderStatus } from './AdminNotificationStatus';
 import { VerificationReminderButton } from './AdminVerificationReminder';
+import './admin-dashboard.css';
 
 type Metrics = { active: number; sold: number; total: number; views: number };
 type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
@@ -22,9 +23,13 @@ type AccountDetail = { account: Account & { registered: string; extra: number; c
 const number = new Intl.NumberFormat('nl-SR');
 const date = new Intl.DateTimeFormat('nl-SR', { dateStyle: 'medium', timeZone: 'America/Paramaribo' });
 
-function Figures({ rows }: { rows: [string, number][] }) {
+type Figure = [label: string, count: number, tone?: string, Icon?: typeof Users];
+function Figures({ rows }: { rows: Figure[] }) {
   return <dl className="account-figures">
-    {rows.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{number.format(value)}</dd></div>)}
+    {rows.map(([label, value, tone, Icon]) => <div key={label} data-tone={tone}>
+      {Icon && <Icon className="admin-stat-icon" size={19} aria-hidden />}
+      <dt>{label}</dt><dd>{number.format(value)}</dd>
+    </div>)}
   </dl>;
 }
 
@@ -76,8 +81,7 @@ function SiteVisitors() {
     return () => controller.abort();
   }, [days, retry]);
 
-  return <section className="admin-traffic" aria-labelledby="admin-traffic-title">
-    <h2 id="admin-traffic-title">Websitebezoek</h2>
+  return <div className="admin-traffic">
     <label>Periode<select value={days} onChange={event => {
       setTraffic(undefined); setError(''); setDays(event.target.value);
     }}>
@@ -101,14 +105,16 @@ function SiteVisitors() {
         </table>
       </details> : <p>Nog geen websitebezoek gemeten in deze periode.</p>}
     </> : <p role="status">Bezoekcijfers laden…</p>}
-  </section>;
+  </div>;
 }
 
 type RegistrationNotice = {
   id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean; verified?: boolean; blocked?: boolean; reminder?: ReminderStatus | null;
 };
 
-function AdminRegistrations({ unreadCount, revision, onUpdate }: { unreadCount: number; revision: number; onUpdate: () => void }) {
+function AdminRegistrations({ unreadCount, revision, onUpdate, openAccount, highlight }: {
+  unreadCount: number; revision: number; onUpdate: () => void; openAccount: (id: string) => void; highlight?: string;
+}) {
   const [page, setPage] = useState(0);
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{ items: RegistrationNotice[]; more: boolean }>();
@@ -134,20 +140,29 @@ function AdminRegistrations({ unreadCount, revision, onUpdate }: { unreadCount: 
     finally { setBusy(false); }
   }
 
-  return <section className="admin-registrations" aria-labelledby="admin-registrations-title">
-    <h2 id="admin-registrations-title">Nieuwe registraties</h2>
+  return <div className="admin-registrations">
     {error && <p role="alert">{error}</p>}
     {!result && !error && <p role="status">Registraties laden…</p>}
     {!result && error && <button className="secondary" type="button" onClick={() => {
       setError(''); setVersion(value => value + 1);
     }}>Opnieuw proberen</button>}
     {result && (result.items.length ? <>
-      <ul className="admin-registration-list">
-        {result.items.map(item => <li key={item.id}>
-          <strong>{item.name}</strong>{item.username && <span> @{item.username}</span>}
-          {item.unread && <span className="unread">Nieuw</span>}
-          {item.verified !== undefined && <small>{item.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}</small>}
-          <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
+      <ul className="admin-registration-list admin-registration-cards">
+        {result.items.map(item => <li key={item.id} className={item.id === highlight ? 'admin-registration-highlight' : undefined}>
+          <div className="admin-registration-header">
+            <button className="admin-registration-account" type="button" onClick={() => openAccount(item.id)}>
+              <span className="admin-registration-icon"><UserRound size={18} aria-hidden /></span>
+              <span><strong>{item.name}</strong>{item.username && <small>@{item.username}</small>}</span>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+            {item.unread && <span className="admin-pill" data-tone="green">Nieuw</span>}
+          </div>
+          <div className="admin-registration-meta">
+            {item.verified !== undefined && <span className="admin-pill" data-tone={item.verified ? 'green' : 'gold'}>
+              {item.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}
+            </span>}
+            <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
+          </div>
           <ReminderSummary reminder={item.reminder} verified={item.verified} />
           {item.verified === false && !item.blocked && <VerificationReminderButton id={item.id} name={item.name} reminder={item.reminder} onUpdate={onUpdate} />}
         </li>)}
@@ -155,7 +170,7 @@ function AdminRegistrations({ unreadCount, revision, onUpdate }: { unreadCount: 
       {!!unread.length && <button className="secondary admin-registration-read" type="button" onClick={() => void markRead()} disabled={busy}>Markeer getoonde meldingen als gelezen</button>}
       <Pages page={page} more={result.more} go={next => { setResult(undefined); setError(''); setPage(next); }} />
     </> : <p>Nog geen registratiemeldingen sinds deze functie beschikbaar is.</p>)}
-  </section>;
+  </div>;
 }
 
 type SellerModuleReview = { id: string; name: string; username: string | null; module: SellerModule; reviewed: boolean };
@@ -236,9 +251,24 @@ function ManualCmeRate() {
   </details>;
 }
 
-export function AdminDashboard({ unreadRegistrations, openModules }: { unreadRegistrations: number; openModules: boolean }) {
+const adminSections = [
+  { id: 'overview', label: 'Overzicht', Icon: LayoutDashboard },
+  { id: 'registrations', label: 'Nieuwe registraties', Icon: UserRoundPlus },
+  { id: 'users', label: 'Gebruikers', Icon: Users },
+  { id: 'modules', label: 'Moduleaanvragen', Icon: Boxes },
+  { id: 'traffic', label: 'Websitebezoek', Icon: BarChart3 },
+  { id: 'settings', label: 'Instellingen', Icon: Settings },
+] as const;
+export type AdminSection = typeof adminSections[number]['id'];
+
+export function AdminDashboard({ unreadRegistrations, initialSection, registrationId, openProfile, campaign }: {
+  unreadRegistrations: number; initialSection: AdminSection; registrationId?: string; openProfile: () => void; campaign?: ReactNode;
+}) {
   const rate = useExchangeRate();
-  const [showModules, setShowModules] = useState(openModules);
+  const [section, setSection] = useState(initialSection);
+  const sectionHeading = useRef<HTMLHeadingElement>(null);
+  const focusSection = useRef(initialSection !== 'overview');
+  const needsAccounts = section === 'users' || section === 'overview';
   const [filter,setFilter] = useState('all');
   const [sort,setSort] = useState('new');
   const [selected,setSelected] = useState<string>();
@@ -256,6 +286,17 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
   const [confirmBlock,setConfirmBlock] = useState(false);
 
   useEffect(() => {
+    if (!focusSection.current || selected) return;
+    const frame = requestAnimationFrame(() => {
+      focusSection.current = false;
+      sectionHeading.current?.scrollIntoView({ block: 'nearest' });
+      sectionHeading.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [section, selected]);
+
+  useEffect(() => {
+    if (!selected && !needsAccounts) return;
     const controller = new AbortController();
     const options = {signal:controller.signal};
     setError('');
@@ -268,9 +309,10 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
       });
     void load.catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  },[selected,page,listingPage,query,filter,sort,version,unreadRegistrations]);
+  },[selected,needsAccounts,page,listingPage,query,filter,sort,version,unreadRegistrations]);
 
   function select(id?: string) {
+    if (!id) focusSection.current = true;
     setSelected(id);
     setListingPage(0);
     setDetail(undefined);
@@ -279,6 +321,21 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
     setConfirmation('');
     setStatus('');
     window.scrollTo(0,0);
+  }
+
+  function openSection(next: AdminSection) {
+    if (section === next) return;
+    focusSection.current = true;
+    setSection(next);
+    setError('');
+    setStatus('');
+  }
+
+  function filterUsers(next: string) {
+    setFilter(next);
+    setQuery('');
+    setPage(0);
+    openSection('users');
   }
 
   async function change(action: 'set-extra'|'block'|'unblock'|'delete', extra?: number, pauseListings?: boolean) {
@@ -302,8 +359,10 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
   const notice = <>{error && <p className="error" role="alert">{error}</p>}{status && <p className="success" role="status">{status}</p>}</>;
   const { account, metrics } = detail ?? {};
   const refreshAccounts = () => setVersion(value => value + 1);
+  const sectionInfo = adminSections.find(item => item.id === section)!;
+  const SectionIcon = sectionInfo.Icon;
   return selected ? <section className="admin-dashboard" data-guide="admin-user">
-    <button type="button" className="text-button back" onClick={() => select()} disabled={busy}><ArrowLeft size={19} aria-hidden /> Gebruikers</button>
+    <button type="button" className="text-button back" onClick={() => select()} disabled={busy}><ArrowLeft size={19} aria-hidden /> {sectionInfo.label}</button>
     {notice}
     {detail && account && metrics ? <>
       <h1>{account.name}</h1>
@@ -354,52 +413,99 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
       </ul> : <p>Dit account heeft geen advertenties.</p>}
       <Pages page={listingPage} more={detail.more} go={setListingPage} />
     </> : !error && <p role="status">Account laden…</p>}
-  </section> : <section className="admin-dashboard" data-guide="admin-users">
-    <h1>Beheerdashboard</h1>
-    {notice}
-    {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Niet geverifieerd',list.stats.users - list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
-      [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertenties bekeken',list.stats.views ]]} />}
-    {list && <AdminRegistrations unreadCount={unreadRegistrations} revision={version} onUpdate={refreshAccounts} />}
-    {!android && <SiteVisitors />}
-    {list && <details className="admin-seller-modules" open={showModules} onToggle={event => setShowModules(event.currentTarget.open)}>
-      <summary>Moduleaanvragen</summary>
-      {showModules && <SellerModuleQueue />}
-    </details>}
-    <div className="admin-rate">
-      <strong>{rate ? rate.labels.join(' · ') : 'Geen koers beschikbaar'}</strong>
-      {rate && <span>{rate.source} · <time dateTime={rate.observedAt}>{new Date(rate.observedAt).toLocaleString('nl-NL', {
-        timeZone: 'America/Paramaribo', dateStyle: 'medium', timeStyle: 'short',
-      })}</time> (Suriname)</span>}
-    </div>
-    {list && <ManualCmeRate />}
-    <h2>Gebruikers</h2>
-    <label>Zoek op naam of e-mailadres<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
-    <div className="admin-filters">
-      <label>Accountstatus<select value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
-        <option value="all">Alle gebruikers</option>
-        <option value="blocked">Geblokkeerd</option>
-        <option value="verified">Geverifieerd</option>
-        <option value="unverified">Niet geverifieerd</option>
-        <option value="admin">Beheerders</option>
-      </select></label>
-      <label>Sorteren op<select value={sort} onChange={event => { setSort(event.target.value); setPage(0); }}>
-        <option value="default">Beheerders eerst</option>
-        <option value="new">Nieuwste eerst</option>
-        <option value="old">Oudste eerst</option>
-        <option value="name">Naam A–Z</option>
-      </select></label>
-    </div>
-    {list ? (list.accounts.length ? <ul className="account-rows admin-users-list">
-      {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
-        {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
-        <span><strong>{person.name}</strong><small>{person.email} · {person.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}{person.blocked && ' · Geblokkeerd'}</small></span>
-        <ChevronRight size={18} aria-hidden />
-      </button>
-        {!person.verified && !person.blocked && <VerificationReminderButton id={person.id} name={person.name} reminder={person.reminder} onUpdate={refreshAccounts} />}
-        <ReminderSummary reminder={person.reminder} verified={person.verified} />
-      </li>)}
-    </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}
-    {list && <Pages page={page} more={list.more} go={setPage} />}
+  </section> : <section className="admin-dashboard admin-hub" data-guide="admin-users">
+    <header className="admin-hero">
+      <div className="admin-hero-brand"><ShieldCheck size={25} aria-hidden /><h1>Beheerdashboard</h1></div>
+      <button className="secondary admin-back-profile" type="button" onClick={openProfile}><UserRound size={17} aria-hidden /> Mijn profiel</button>
+    </header>
+    <nav className="admin-sections" aria-label="Beheeronderdelen">
+      {adminSections.filter(item => item.id !== 'traffic' || !android).map(({ id, label, Icon }) =>
+        <button key={id} type="button" data-admin-section={id} aria-current={section === id ? 'page' : undefined} onClick={() => openSection(id)}>
+          <Icon size={19} aria-hidden /><span>{label}</span>
+          {id === 'registrations' && unreadRegistrations > 0 && <b className="admin-section-count"
+            aria-label={unreadRegistrations + ' ongelezen'}>{unreadRegistrations > 99 ? '99+' : unreadRegistrations}</b>}
+        </button>)}
+    </nav>
+    <section className="admin-surface" aria-labelledby="admin-section-title" data-section={section} data-guide={section === 'registrations' ? 'admin-registrations' : undefined}>
+      <div className="admin-surface-title">
+        <span className="admin-surface-icon"><SectionIcon size={23} aria-hidden /></span>
+        <h2 id="admin-section-title" tabIndex={-1} ref={sectionHeading}>{sectionInfo.label}</h2>
+      </div>
+      {notice}
+      {section === 'overview' && (list ? <>
+        <div className="admin-overview-grid">
+          <section className="admin-metric-group" aria-labelledby="admin-accounts-metrics">
+            <div className="admin-metric-title"><h3 id="admin-accounts-metrics">Accounts</h3>
+              <button className="text-button" type="button" onClick={() => filterUsers('all')}>Bekijk gebruikers <ChevronRight size={16} aria-hidden /></button>
+            </div>
+            <Figures rows={[
+              ['Gebruikers', list.stats.users, 'blue', Users],
+              ['Geverifieerd', list.stats.verified, 'green', BadgeCheck],
+              ['Niet geverifieerd', list.stats.users - list.stats.verified, 'gold', Mail],
+              ['Geblokkeerd', list.stats.blocked, 'rose', Ban],
+            ]} />
+          </section>
+          <section className="admin-metric-group" aria-labelledby="admin-listing-metrics">
+            <div className="admin-metric-title"><h3 id="admin-listing-metrics">Advertenties</h3></div>
+            <Figures rows={[
+              ['Actief', list.stats.active, 'green', Tag],
+              ['Verkocht', list.stats.sold, 'gold', BadgeCheck],
+              ['Bekeken', list.stats.views, 'blue', Eye],
+            ]} />
+          </section>
+        </div>
+        <div className="admin-overview-actions">
+          <button className="secondary" type="button" onClick={() => openSection('registrations')}>Bekijk nieuwe registraties <ChevronRight size={17} aria-hidden /></button>
+          <button className="secondary" type="button" onClick={() => filterUsers('unverified')}>Bekijk onbevestigde accounts <ChevronRight size={17} aria-hidden /></button>
+        </div>
+      </> : !error && <p role="status">Overzicht laden…</p>)}
+      {section === 'registrations' && <AdminRegistrations unreadCount={unreadRegistrations} revision={version} onUpdate={refreshAccounts}
+        openAccount={select} highlight={registrationId} />}
+      {section === 'traffic' && !android && <SiteVisitors />}
+      {section === 'modules' && <div className="admin-seller-modules"><SellerModuleQueue /></div>}
+      {section === 'settings' && <div className="admin-settings-grid">
+        <section className="admin-metric-group">
+          <h3>CME-koers</h3>
+          <div className="admin-rate">
+            <strong>{rate ? rate.labels.join(' · ') : 'Geen koers beschikbaar'}</strong>
+            {rate && <span>{rate.source} · <time dateTime={rate.observedAt}>{new Date(rate.observedAt).toLocaleString('nl-NL', {
+              timeZone: 'America/Paramaribo', dateStyle: 'medium', timeStyle: 'short',
+            })}</time> (Suriname)</span>}
+          </div>
+          <ManualCmeRate />
+        </section>
+        {campaign && <section className="admin-metric-group"><h3>Acties</h3>{campaign}</section>}
+      </div>}
+      {section === 'users' && <>
+        <label>Zoek op naam of e-mailadres<input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
+        <div className="admin-filters">
+          <label>Accountstatus<select value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
+            <option value="all">Alle gebruikers</option>
+            <option value="blocked">Geblokkeerd</option>
+            <option value="verified">Geverifieerd</option>
+            <option value="unverified">Niet geverifieerd</option>
+            <option value="admin">Beheerders</option>
+          </select></label>
+          <label>Sorteren op<select value={sort} onChange={event => { setSort(event.target.value); setPage(0); }}>
+            <option value="default">Beheerders eerst</option>
+            <option value="new">Nieuwste eerst</option>
+            <option value="old">Oudste eerst</option>
+            <option value="name">Naam A–Z</option>
+          </select></label>
+        </div>
+        {list ? (list.accounts.length ? <ul className="account-rows admin-users-list">
+          {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
+            {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
+            <span><strong>{person.name}</strong><small>{person.email} · {person.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}{person.blocked && ' · Geblokkeerd'}</small></span>
+            <ChevronRight size={18} aria-hidden />
+          </button>
+            {!person.verified && !person.blocked && <VerificationReminderButton id={person.id} name={person.name} reminder={person.reminder} onUpdate={refreshAccounts} />}
+            <ReminderSummary reminder={person.reminder} verified={person.verified} />
+          </li>)}
+        </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}
+        {list && <Pages page={page} more={list.more} go={setPage} />}
+      </>}
+    </section>
   </section>;
 }
 

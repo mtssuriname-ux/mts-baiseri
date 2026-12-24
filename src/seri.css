@@ -28,7 +28,8 @@
   color:var(--green); font-weight:700; pointer-events:auto;
 }
 .seri .seri-msg button:focus-visible { outline:2px solid var(--green); outline-offset:-3px; }
-.seri .seri-link { text-decoration:underline; }
+.seri .seri-msg .seri-open { display:block; width:100%; text-align:start; color:inherit; font-weight:400; }
+.seri .seri-link { display:block; margin-top:5px; text-decoration:underline; color:var(--green); font-weight:700; }
 .seri .seri-close { position:absolute; top:0; right:0; width:44px; }
 .seri .seri-close svg { width:18px; height:18px; }
 .seri-face { display:block; width:60px; flex:none; filter:drop-shadow(0 4px 5px #123c2930); transform-origin:50% 80%; }

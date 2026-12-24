@@ -8,8 +8,8 @@ import { android } from './PhoneAlerts';
 import './seri.css';
 
 type Inbox = 'chats' | 'matches' | 'opportunities' | 'module-notices';
-type AlertDestination = Inbox | 'registrations' | 'raffle';
-type Note = { text: string; mood: FeniMood; tab?: AlertDestination };
+type AlertDestination = Inbox | 'registrations' | 'raffle' | 'admin-modules';
+type Note = { text: string; mood: FeniMood; tab?: AlertDestination; id?: string; thread?: string };
 const alertMoods: Partial<Record<string, FeniMood>> = {
   offer: 'happy',
   counter: 'happy',
@@ -34,8 +34,8 @@ export function say(text: string, mood: FeniMood = 'happy', tab?: AlertDestinati
   events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text, mood, tab } }));
 }
 
-export function Feni({ userId, onCounts, open, openRegistrations, openRaffle, moderator }: {
-  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox) => void; openRegistrations: () => void; openRaffle: () => void; moderator: boolean;
+export function Feni({ userId, onCounts, open, openRegistrations, openModules, openRaffle, moderator }: {
+  userId?: string; onCounts:(counts:Record<string,number>)=>void; open: (tab: Inbox, thread?: string) => void; openRegistrations: (id?: string) => void; openModules: () => void; openRaffle: () => void; moderator: boolean;
 }) {
   const [queue, setQueue] = useState<Note[]>([]);
   const note = queue[0];
@@ -82,14 +82,15 @@ export function Feni({ userId, onCounts, open, openRegistrations, openRaffle, mo
       if (busy) {pending=true;return}
       busy=true;
       try {
-        const data=await call<{owner:string;items:{tab:AlertDestination;kind:string;text:string;created_at:string;total:number}[]}>('alerts',options, { moduleNotices: '1', raffleNotices:'1', ...(!android && { adminRegistrations: '1' }) });
+        const data=await call<{owner:string;items:{tab:AlertDestination;kind:string;text:string;id?:string;thread?:string;created_at:string;total:number}[]}>('alerts',options, { moduleNotices: '1', raffleNotices:'1', ...(!android && { adminRegistrations: '1' }) });
         if(controller.signal.aborted||data.owner!==userId)return;
         onCounts(Object.fromEntries(data.items.map(item=>[item.tab,item.total])));
         for(const item of data.items){
           if (item.created_at <= (latest[item.tab] ?? '')) continue;
           if (document.querySelector('dialog[open]')) continue;
           const mood = Object.hasOwn(alertMoods, item.kind) ? alertMoods[item.kind] : undefined;
-          say(item.text, mood ?? 'news', item.tab);
+          const tab = item.tab === 'module-notices' && item.kind === 'requested' ? 'admin-modules' : item.tab;
+          events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text: item.text, mood: mood ?? 'news', tab, id: item.id, thread: item.thread } }));
           latest[item.tab] = item.created_at;
         }
       } catch { /* Keep previous counts during a connection interruption. */ }
@@ -119,13 +120,22 @@ export function Feni({ userId, onCounts, open, openRegistrations, openRaffle, mo
       } as CSSProperties} />)}
     </div>}
     <div className="seri-msg">
-      <div role="status"><strong>Feni</strong>{note.text}</div>
-      {note.tab && <button type="button" className="seri-link" onClick={() => {
-        dismiss();
-        if (note.tab === 'registrations') openRegistrations();
-        else if (note.tab === 'raffle') openRaffle();
-        else if (note.tab) open(note.tab);
-      }}>Bekijk {note.tab === 'chats' ? 'gesprekken' : note.tab === 'opportunities' ? 'verkoopkansen' : note.tab === 'registrations' ? 'registraties' : note.tab === 'module-notices' ? 'modulemeldingen' : note.tab === 'raffle' ? 'je lotingsuitslag' : 'matches'}</button>}
+      {note.tab ? <>
+        <span role="status" className="sr-only">{note.text}</span>
+        <button type="button" className="seri-open" onClick={() => {
+          dismiss();
+          if (note.tab === 'registrations') openRegistrations(note.id);
+          else if (note.tab === 'admin-modules') openModules();
+          else if (note.tab === 'raffle') openRaffle();
+          else if (note.tab) open(note.tab, note.thread);
+        }}><strong>Feni</strong><span>{note.text}</span>
+          <span className="seri-link">{({
+            chats: 'Open gesprek', opportunities: 'Bekijk verkoopkansen', registrations: 'Bekijk registraties',
+            'module-notices': 'Bekijk modulemeldingen', 'admin-modules': 'Open moduleaanvragen',
+            raffle: 'Bekijk je lotingsuitslag', matches: 'Bekijk matches',
+          })[note.tab]}</span>
+        </button>
+      </> : <div role="status"><strong>Feni</strong>{note.text}</div>}
       <button type="button" className="seri-close" aria-label="Sluit melding" onClick={dismiss}><X size={18} aria-hidden /></button>
     </div>
     {host && <Mascot mood={note.mood} speaking />}
