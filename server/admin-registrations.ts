@@ -31,7 +31,8 @@ export function recoverRegistrations(sql: Sql) {
 
 export async function registrationPage(sql: Sql, admin: string, page: number) {
   const rows = await sql`
-    SELECT e.user_id AS id, u.name, p.username, e.total_users, e.created_at, u."emailVerified" AS verified, r.admin_id IS NULL AS unread
+    SELECT e.user_id AS id, u.name, p.username, e.total_users, e.created_at, u."emailVerified" AS verified,
+      coalesce(u.banned AND (u."banExpires" IS NULL OR u."banExpires" > now()), false) AS blocked, r.admin_id IS NULL AS unread
     FROM public.market_admin_registrations e
     JOIN neon_auth."user" u ON u.id = e.user_id
     LEFT JOIN public.market_public_names p ON p.owner_id = e.user_id::text

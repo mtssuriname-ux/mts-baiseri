@@ -1264,3 +1264,13 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .admin-registration-list li { padding: 8px 0; border-bottom: 1px solid #dce7dc; overflow-wrap: anywhere; }
 .admin-registration-list small { display: block; color: #365344; }
 .admin-registration-list .unread { margin-inline-start: 8px; color: var(--green); font-weight: 700; }
+.admin-reminder-open { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; }
+.admin-registration-list .admin-reminder-open { margin-top: 6px; }
+.admin-users-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; padding-bottom: 6px; }
+.admin-users-list > li > button:first-child { flex: 1 1 270px; }
+.admin-users-list > li > .admin-reminder-open { width: auto; background: #eef5ef; color: var(--green); }
+.admin-reminder-address { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
+.admin-reminder-address dt { font-weight: 700; }
+.admin-reminder-address dd { margin: 0; overflow-wrap: anywhere; }
+.admin-reminder-text { padding: 14px; border: 1px solid #d1e0d6; border-radius: 12px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-reminder-send { margin-top: 12px; min-height: 44px; }

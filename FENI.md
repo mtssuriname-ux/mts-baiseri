@@ -90,7 +90,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 4. Beheer de advertentie onder Mijn advertenties. Kies Bewaar als concept als je later verder wilt.
 
 ## E-mailadres bevestigen <!-- email-confirmation -->
-1. Open Account bevestigen in je profiel of tik op de deelknop van je eigen winkel. Als je e-mailadres nog onbevestigd is, zie je het formulier.
+1. Open Bevestig je e-mailadres vanuit de welkomstherinnering, open Account bevestigen in je profiel of tik op de deelknop van je eigen winkel. Log in als daarom wordt gevraagd.
 2. Kies Stuur code per e-mail. Vul de ontvangen code in en kies Code bevestigen. Geen mail ontvangen? Kijk bij spam of kies Nieuwe code aanvragen.
 3. Zodra je e-mailadres is bevestigd, krijg je 25 extra advertentieplaatsen en kun je je eigen winkel delen. Houd de bevestigingscode privé.
 
@@ -234,12 +234,18 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 8. Bij Nieuwe registraties zie je wie zich heeft aangemeld, of het e-mailadres is bevestigd en wat het totaal aantal accounts bij de melding was. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
 9. Voor webpush open je Profiel → Pushmeldingen. Vink Nieuwe aanmeldingen aan en kies Voorkeuren opslaan. Gebruik Test aanmeldingsmelding om te controleren of de melding op dit apparaat aankomt.
 10. Open Moduleaanvragen. Kies Markeer als bekeken als je de aanvraag al hebt gezien maar nog wilt beslissen. Kies Goedkeuren om toegang voor die module toe te kennen of Afwijzen om de aanvraag af te sluiten. Feni meldt nieuwe aanvragen en de verkoper krijgt een modulemelding bij je besluit.
+11. Kies Herinnering sturen bij een onbevestigd account onder Gebruikers of Nieuwe registraties. Controleer het voorbeeld voordat je de e-mail verstuurt.
 
 ## Beheerdashboard · Account beheren <!-- admin-user -->
 1. Bekijk de status van de gebruiker, hoe vaak advertenties zijn bekeken en het bezoek aan diens openbare profiel of winkel.
 2. Vul bij Extra advertentieplaatsen het gewenste totale aantal extra plaatsen in en kies Plaatsen opslaan.
 3. Kies Blokkeren om het account af te sluiten of Deblokkeren om weer toegang te geven.
 4. Kies Account verwijderen, typ VERWIJDEREN en bevestig alleen als het account en de bijbehorende gegevens definitief weg mogen.
+
+## E-mailherinnering sturen <!-- admin-reminder -->
+1. Kies Herinnering sturen naast een gebruiker met een onbevestigd e-mailadres. Controleer Aan, Onderwerp en de tekst van het bericht.
+2. Kies Verstuur herinnering om de welkomstmail en de link naar e-mailbevestiging te sturen. Tijdens een open uitnodigingsactie staan ook de spelregels in het bericht voor accounts die mogen meedoen.
+3. Na bevestigde verzending zie je het tijdstip in Suriname. Je kunt na 24 uur opnieuw een herinnering sturen. Sluit het venster en open het opnieuw als de gegevens intussen zijn gewijzigd.
 
 ## Profiel bewerken <!-- profile-edit -->
 1. Kies een openbare gebruikersnaam die je echte naam niet verraadt. Je officiële naam en e-mailadres blijven privé.
@@ -332,9 +338,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Tik op Gebruik deze foto en daarna op Profiel opslaan om het resultaat te publiceren.
 
 ## SukuFeni Uitnodigingsactie <!-- referrals -->
-1. Open je eigen Profiel en kies SukuFeni Uitnodigingsactie zodra deze beschikbaar is. Lees Hoe telt een aanmelding? voor de voorwaarden.
+1. Open je eigen Profiel, kies Meer en open SukuFeni Uitnodigingsactie. Lees Hoe telt een aanmelding? voor de voorwaarden.
 2. Kies Deel mijn uitnodigingslink of deel een advertentie of winkel met de gewone deelknop. De aanmelding telt voor de eigenaar van de gedeelde advertentie of winkel.
-3. Bekijk Mijn geldige aanmeldingen en de Ranglijst. Een nieuwe gebruiker moet via de uitnodiging registreren en het e-mailadres vóór sluiting bevestigen.
+3. Bekijk Mijn geldige aanmeldingen en de Ranglijst. Eén nieuw account telt één keer mee. De nieuwe gebruiker kiest de uitnodiging en registreert in dezelfde browser. Het e-mailadres moet vóór sluiting bevestigd zijn.
 
 ## CME-koers handmatig bijwerken <!-- admin-cme-rate -->
 1. Open Beheerdashboard en kies CME-koers handmatig bijwerken. Open CME en lees bij Cash Rate de verkoopkoersen onder We Sell.
