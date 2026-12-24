@@ -8,7 +8,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Ik wil verkopen om een product of dienst aan te bieden.
 4. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
 5. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
-6. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk staan ook accounts en actieve advertenties.
+6. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk tellen alle geregistreerde accounts mee, ook met een onbevestigd e-mailadres. Het cijfer wordt na registratie op dit scherm ververst en op andere geopende schermen binnen ongeveer 30 seconden.
 7. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR, met het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
 8. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
 9. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
@@ -211,11 +211,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
 2. Bekijk de koers met bron en tijdstip in Suriname. Kies CME-koers handmatig bijwerken als de automatische koers achterloopt.
 3. Zoek op naam of e-mailadres. Kies bij Accountstatus bijvoorbeeld Geblokkeerd. Geen resultaat? Kies Alle gebruikers en wis de zoektekst.
-4. Kies bij Sorteren op bijvoorbeeld Nieuwste eerst of Naam A–Z.
+4. Bij Sorteren op staat Nieuwste eerst standaard aan. Kies Naam A–Z om op naam te sorteren. Je ziet per gebruiker of het e-mailadres is bevestigd. Kies bij Accountstatus Niet geverifieerd om alleen accounts met een onbevestigd adres te zien.
 5. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
 6. Kies op de website bij Websitebezoek de laatste 7 of 30 dagen. Je ziet Bezoekers (geschat) en Pagina’s bekeken. De bezoekersschatting is gebaseerd op unieke browsers.
 7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
-8. Bij Nieuwe registraties zie je wie zich heeft aangemeld en het totaal aantal accounts op dat moment. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
+8. Bij Nieuwe registraties zie je wie zich heeft aangemeld, of het e-mailadres is bevestigd en wat het totaal aantal accounts bij de melding was. Kies Markeer getoonde meldingen als gelezen nadat je ze hebt bekeken.
 9. Feni meldt nieuwe registraties op de website. Met ingeschakelde webpush kun je ook een melding ontvangen als de site dicht is.
 10. Open Moduleaanvragen. Kies Markeer als bekeken als je de aanvraag al hebt gezien maar nog wilt beslissen. Kies Goedkeuren om toegang voor die module toe te kennen of Afwijzen om de aanvraag af te sluiten. Feni meldt nieuwe aanvragen en de verkoper krijgt een modulemelding bij je besluit.
 

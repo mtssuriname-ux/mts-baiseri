@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Nieuw op SukuFeni? Tik op Home op Registreer gratis om direct een account te maken.',
+    'De statistiekbalk ververst sneller na een registratie. In Beheerdashboard zie je ook accounts met een onbevestigd e-mailadres.',
   ],
 };
 

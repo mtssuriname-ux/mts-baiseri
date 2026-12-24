@@ -103,7 +103,7 @@ function SiteVisitors() {
 }
 
 type RegistrationNotice = {
-  id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean;
+  id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean; verified?: boolean;
 };
 
 function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
@@ -144,6 +144,7 @@ function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
         {result.items.map(item => <li key={item.id}>
           <strong>{item.name}</strong>{item.username && <span> @{item.username}</span>}
           {item.unread && <span className="unread">Nieuw</span>}
+          {item.verified !== undefined && <small>{item.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}</small>}
           <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
         </li>)}
       </ul>
@@ -235,7 +236,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
   const rate = useExchangeRate();
   const [showModules, setShowModules] = useState(openModules);
   const [filter,setFilter] = useState('all');
-  const [sort,setSort] = useState('default');
+  const [sort,setSort] = useState('new');
   const [selected,setSelected] = useState<string>();
   const [page,setPage] = useState(0);
   const [listingPage,setListingPage] = useState(0);
@@ -263,7 +264,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
       });
     void load.catch(error => { if (!controller.signal.aborted) setError(errorText(error)); });
     return () => controller.abort();
-  },[selected,page,listingPage,query,filter,sort,version]);
+  },[selected,page,listingPage,query,filter,sort,version,unreadRegistrations]);
 
   function select(id?: string) {
     setSelected(id);
@@ -349,9 +350,9 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
   </section> : <section className="admin-dashboard" data-guide="admin-users">
     <h1>Beheerdashboard</h1>
     {notice}
-    {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
+    {list && <Figures rows={[[ 'Gebruikers',list.stats.users ],[ 'Geverifieerd',list.stats.verified ],[ 'Niet geverifieerd',list.stats.users - list.stats.verified ],[ 'Geblokkeerd',list.stats.blocked ],
       [ 'Actieve advertenties',list.stats.active ],[ 'Verkocht',list.stats.sold ],[ 'Advertenties bekeken',list.stats.views ]]} />}
-    {!android && list && <AdminRegistrations unreadCount={unreadRegistrations} />}
+    {list && <AdminRegistrations unreadCount={unreadRegistrations} />}
     {!android && <SiteVisitors />}
     {list && <details className="admin-seller-modules" open={showModules} onToggle={event => setShowModules(event.currentTarget.open)}>
       <summary>Moduleaanvragen</summary>
@@ -384,7 +385,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
     {list ? (list.accounts.length ? <ul className="account-rows admin-users-list">
       {list.accounts.map(person => <li key={person.id}><button type="button" onClick={() => select(person.id)}>
         {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
-        <span><strong>{person.name}</strong><small>{person.email}{person.blocked && ' · Geblokkeerd'}</small></span>
+        <span><strong>{person.name}</strong><small>{person.email} · {person.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}{person.blocked && ' · Geblokkeerd'}</small></span>
         <ChevronRight size={18} aria-hidden />
       </button></li>)}
     </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}
