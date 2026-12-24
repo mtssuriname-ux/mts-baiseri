@@ -8,6 +8,7 @@ import { isRegistrationAdmin, markRegistrationsRead, registrationPage } from './
 import { siteTraffic, storeTraffic } from './site-traffic.js';
 import { manualCmeRate, saveCmeRate } from './exchange-rate.js';
 import { cleanPhotos } from './accounts.js';
+import { verificationReminder } from './verification-reminders.js';
 
 type Sql = NeonQueryFunction<false, false>;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -48,6 +49,12 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
 
   if (request.method === 'POST') {
     const input = await request.json().catch(() => null);
+    if (input?.action === 'send-verification-reminder') {
+      if (typeof input.id !== 'string' || !uuid.test(input.id) ||
+          typeof input.contentKey !== 'string' || !/^[a-f0-9]{64}$/.test(input.contentKey))
+        return fail('Open eerst het voorbeeld van de herinnering.', 400);
+      return verificationReminder(sql, input.id, input.contentKey);
+    }
     if (input?.action === 'save-cme-rate') {
       const rate = manualCmeRate(input.usd, input.eur, input.observed);
       if (!rate) return fail('Controleer beide verkoopkoersen en het tijdstip van CME.', 400);
@@ -99,6 +106,8 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
   }
   const id = url.searchParams.get('id');
   const page = Math.min(100000, Math.max(0, Number.parseInt(url.searchParams.get('page') ?? '',10) || 0));
+  if (url.searchParams.get('section') === 'verification-reminder')
+    return id && uuid.test(id) ? verificationReminder(sql, id) : fail('Account niet gevonden.', 404);
   if (url.searchParams.get('section') === 'seller-modules') return respond(await pendingSellerModules(sql));
   if (url.searchParams.get('section') === 'registrations') return respond(await registrationPage(sql, user.id, page));
   if (id !== null) {

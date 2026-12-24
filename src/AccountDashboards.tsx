@@ -8,6 +8,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ChevronRight, ShieldCheck, Tag } from 'lucide-react';
 import { call, endpoint, errorText, post } from './client';
 import { listingStatusLabels, type ListingStatus } from './catalog';
+import { VerificationReminderButton } from './AdminVerificationReminder';
 
 type Metrics = { active: number; sold: number; total: number; views: number };
 type Item = ListingAmount & { id: string; title: string; status: ListingStatus; view_count: number };
@@ -103,7 +104,7 @@ function SiteVisitors() {
 }
 
 type RegistrationNotice = {
-  id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean; verified?: boolean;
+  id: string; name: string; username: string | null; total_users: number; created_at: string; unread: boolean; verified?: boolean; blocked?: boolean;
 };
 
 function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
@@ -146,6 +147,7 @@ function AdminRegistrations({ unreadCount }: { unreadCount: number }) {
           {item.unread && <span className="unread">Nieuw</span>}
           {item.verified !== undefined && <small>{item.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}</small>}
           <small><time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time> · Totaal bij melding: {number.format(item.total_users)} accounts</small>
+          {item.verified === false && !item.blocked && <VerificationReminderButton id={item.id} name={item.name} />}
         </li>)}
       </ul>
       {!!unread.length && <button className="secondary admin-registration-read" type="button" onClick={() => void markRead()} disabled={busy}>Markeer getoonde meldingen als gelezen</button>}
@@ -303,6 +305,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
     {detail && account && metrics ? <>
       <h1>{account.name}</h1>
       <p className="dashboard-account-info">{account.email}<br />Sinds {date.format(new Date(account.registered))} · {account.verified ? 'E-mail geverifieerd' : 'E-mail nog niet geverifieerd'}{account.admin && ' · Beheerder'}</p>
+      {!account.verified && !account.blocked && <VerificationReminderButton id={account.id} name={account.name} />}
       <Figures rows={[[ 'Actieve advertenties',metrics.active ],[ 'Verkocht',metrics.sold ],[ 'Advertenties totaal',metrics.total ],[ 'Advertenties bekeken',metrics.views ]]} />
       {detail.traffic && <VisitorCounts scope={account.business ? "Winkel" : "Openbaar profiel"} traffic={detail.traffic} />}
       <section className="dashboard-panel">
@@ -387,7 +390,7 @@ export function AdminDashboard({ unreadRegistrations, openModules }: { unreadReg
         {person.admin ? <ShieldCheck size={20} aria-hidden /> : <Tag size={20} aria-hidden />}
         <span><strong>{person.name}</strong><small>{person.email} · {person.verified ? 'E-mail bevestigd' : 'E-mail nog niet bevestigd'}{person.blocked && ' · Geblokkeerd'}</small></span>
         <ChevronRight size={18} aria-hidden />
-      </button></li>)}
+      </button>{!person.verified && !person.blocked && <VerificationReminderButton id={person.id} name={person.name} />}</li>)}
     </ul> : <p>Geen gebruikers gevonden.</p>) : !error && <p role="status">Gebruikers laden…</p>}
     {list && <Pages page={page} more={list.more} go={setPage} />}
   </section>;

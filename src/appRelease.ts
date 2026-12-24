@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Open Beheer direct vanuit je profiel. Deel je openbare winkel of profiel met een korte link en een voorbeeld van je logo en omslag.',
+    'Beheerders kunnen een welkomstherinnering bekijken en sturen naar gebruikers met een onbevestigd e-mailadres.',
   ],
 };
 

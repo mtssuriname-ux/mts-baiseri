@@ -23,7 +23,7 @@ import { MarketplaceStats } from './MarketplaceStats';
 import { ReleaseNotes } from './ReleaseNotes';
 import { UserReport } from './UserReport';
 import { CloseAccount, Policies, Recovery } from './AccountTools';
-import { Verification } from './Verification';
+import { EmailConfirmation, Verification } from './Verification';
 import { SellerSlots } from './Slots';
 import { Guide, FeniIntro } from './Guide';
 import { phone,android,AndroidAlerts } from './PhoneAlerts';
@@ -954,6 +954,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
 
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
+  const verifyEmailEntry = pushView === 'bevestig-email';
   const [publicUsername, setPublicUsername] = useState(activePublicProfile);
   const [profileListing, setProfileListing] = useState<Listing>();
   const [profileScroll, setProfileScroll] = useState(0);
@@ -982,7 +983,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => exampleProfile ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => exampleProfile || verifyEmailEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -1401,6 +1402,12 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Moderation />
         </>}
         {page === 'profile' && <>
+          {verifyEmailEntry && loaded && (user
+            ? user.emailVerified
+              ? <p className="slot-panel" role="status">Je e-mailadres is bevestigd.</p>
+              : <EmailConfirmation key={user.id} email={user.email}
+                done={() => setUser(current => current?.id === user.id ? { ...current, emailVerified: true } : current)} />
+            : <p className="slot-panel">Log in om je e-mailadres te bevestigen.</p>)}
           {!loaded ? <p role="status">{t("Profiel laden…")}</p> : user ? (
             profile?.username
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
