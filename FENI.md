@@ -162,8 +162,9 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Tik rechtsboven op Profiel en kies Profiel bekijken. Vanuit hetzelfde menu kun je ook Profiel bewerken of Uitloggen kiezen.
 2. Kies Openbaar profiel om je pagina te zien zoals bezoekers die zien. De openbare link gebruikt je gebruikersnaam op sukufeni.com.
 3. Tik op Delen en kies Kopieer link of Delen via…. Bevestig eerst je e-mailadres als dat gevraagd wordt.
-4. Kies boven het aanbod voor Meer, naast Openbaar profiel of Beheer. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.
-5. Ben je beheerder? Tik boven je aanbod op Beheer of kies Beheerdashboard in het profielmenu rechtsboven. Vanuit het dashboard ga je met Mijn profiel terug.
+4. Kies boven het aanbod voor Meer, rechts van de beschikbare modules. Daar staan Profiel bewerken, Advertentie maken, Modules, Upgraden en je overige instellingen.
+5. Ben je beheerder? Beheer staat naast Openbaar profiel. Je kunt ook Beheerdashboard in het profielmenu rechtsboven kiezen. Vanuit het dashboard ga je met Mijn profiel terug.
+6. Tik boven het aanbod op een beschikbare module om die direct te openen. Bij Meer → Modules kun je modules aanvragen en de status bekijken.
 
 ## Profiellink delen <!-- profile-share -->
 1. Controleer de naam, omschrijving en afbeelding van je profiel in het deelvenster.
@@ -181,10 +182,10 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Modules · Voor je bedrijf <!-- seller-modules -->
 1. Open Meer boven het aanbod op je eigen bedrijfsprofiel en kies Modules. Kies Klanten, Voorraad & kassa of Online bestellingen.
 2. Tik op Vraag module aan. Aanvraag in behandeling betekent dat de aanvraag is ontvangen. Kies Terug naar modules om een andere module te bekijken.
-3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Is Voorraad & kassa goedgekeurd? Kies die module opnieuw en tik op Open Voorraad & kassa.
+3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Is Voorraad & kassa goedgekeurd? Tik op Voorraad & kassa boven het aanbod op je eigen profiel of kies Open Voorraad & kassa via Meer → Modules.
 
 ## Voorraad & kassa <!-- seller-pos -->
-1. Open op je eigen bedrijfsprofiel Meer → Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
+1. Tik op Voorraad & kassa boven het aanbod op je eigen bedrijfsprofiel. Je kunt de module ook openen via Meer → Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
 2. Kies Artikel toevoegen om een product of dienst met een prijs en eventueel een foto op te slaan. Vul voor een product het aantal op voorraad in. Kies Bewerk om de foto of andere gegevens later aan te passen.
 3. Kies bij Zoeken in voor Mijn SukuFeni-aanbod. Filter op Producten of Diensten en zoek op naam. Tik op een resultaat om het aan je kassalijst toe te voegen. Een beschikbare advertentiefoto wordt direct getoond. Vul voor een product het aantal in je kassavoorraad in. Voor diensten is er geen voorraadafboeking.
 4. Tik in Kassa op een tegel. Op mobiel open je de verkoop via Bekijk verkoop. Pas het aantal met plus of min aan en gebruik de prullenbak om de hele regel te verwijderen. Een verkoop gebruikt één valuta.

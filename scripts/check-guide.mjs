@@ -25,3 +25,5 @@ assert(app.includes('<FeniIntro') && read('FENI.md').includes('Maak kennis met F
 for (const label of ['Accountstatus', 'Sorteren op', 'Naam A–Z']) {
   assert(read('FENI.md').includes(label) && read('src/AccountDashboards.tsx').includes(label));
 }
+
+assert(read('FENI.md').includes('beschikbare module') && read('src/MarketplaceProfiles.tsx').includes('<SellerModuleShortcuts'));

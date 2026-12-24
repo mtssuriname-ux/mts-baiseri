@@ -2,7 +2,7 @@ import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import type { CopyKey } from './siteCopy';
 import { useT } from './Locale';
 import { ArrowUp, ChevronRight, Grid2X2Plus, Package, Plus, Store, ShoppingBag, Users, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { call, errorText, post } from './client';
 import { Guide } from './Guide';
 import { SellerPos } from './SellerPos';
@@ -13,6 +13,77 @@ import { SlotPanel, useSellerSlots } from './Slots';
 type Sheet = 'profile-listing-type' | 'seller-upgrade' | 'seller-modules' | 'seller-pos';
 const moduleIcons = { customers: Users, inventory: Package, orders: ShoppingBag };
 const moduleKeys = ['customers', 'inventory', 'orders'] as const;
+
+type ModulePanelProps = { ownerId: string; businessName: string };
+const modulePanels: Partial<Record<SellerModule, { topic: Sheet; title: CopyKey; Panel: ComponentType<ModulePanelProps> }>> = {
+  inventory: { topic: 'seller-pos', title: 'profile-pos', Panel: SellerPos },
+};
+
+function moduleCanOpen(module: SellerModule, requests?: ModuleRequests) {
+  return !!modulePanels[module] && requests?.[module] === 'approved';
+}
+
+export function useSellerModuleAccess(ownerId?: string) {
+  const [result, setResult] = useState<{ ownerId: string; requests?: ModuleRequests; error?: string }>();
+  const [attempt, setAttempt] = useState(0);
+  const activeLoad = useRef<AbortController>(null);
+  useEffect(() => {
+    if (!ownerId) return;
+    function load() {
+      activeLoad.current?.abort();
+      const controller = new AbortController();
+      activeLoad.current = controller;
+      call<ModuleRequests>('seller-modules', { signal: controller.signal })
+        .then(requests => {
+          if (!controller.signal.aborted && ownerId) setResult({ ownerId, requests });
+        }).catch(reason => {
+          if (!controller.signal.aborted && ownerId) setResult(previous => ({ ownerId,
+            requests: previous?.ownerId === ownerId ? previous.requests : undefined, error: errorText(reason) }));
+        });
+    }
+    load();
+    window.addEventListener('focus', load);
+    window.addEventListener('seller-module-access-refresh', load);
+    return () => {
+      activeLoad.current?.abort();
+      window.removeEventListener('focus', load);
+      window.removeEventListener('seller-module-access-refresh', load);
+    };
+  }, [ownerId, attempt]);
+  const current = result?.ownerId === ownerId ? result : undefined;
+  return {
+    requests: current?.requests, error: current?.error,
+    retry: () => { setResult(undefined); setAttempt(value => value + 1); },
+    submit: async (module: SellerModule) => {
+      if (!ownerId) return;
+      activeLoad.current?.abort();
+      const requests = await call<ModuleRequests>('seller-modules', post({ module }));
+      setResult({ ownerId, requests });
+    },
+  };
+}
+type ModuleAccess = ReturnType<typeof useSellerModuleAccess>;
+
+export function SellerModuleShortcuts({ requests, open }: {
+  requests?: ModuleRequests; open: (module: SellerModule) => void;
+}) {
+  const t = useT();
+  return <>{moduleKeys.filter(module => moduleCanOpen(module, requests)).map(module => {
+    const Icon = moduleIcons[module];
+    return <button type="button" className="secondary seller-module-shortcut" key={module} aria-haspopup="dialog"
+      onClick={() => open(module)}><Icon size={18} aria-hidden /> {t(sellerModules[module].label)}</button>;
+  })}</>;
+}
+
+export function SellerModuleSheet({ ownerId, businessName, module, requests, close }: ModulePanelProps & {
+  module: SellerModule; requests?: ModuleRequests; close: () => void;
+}) {
+  const panel = modulePanels[module];
+  if (!panel || !moduleCanOpen(module, requests)) return null;
+  return <ProfileSheet topic={panel.topic} title={panel.title} close={close}>
+    <panel.Panel ownerId={ownerId} businessName={businessName} />
+  </ProfileSheet>;
+}
 
 function ProfileSheet({ topic, title, children, close }: { topic: Sheet; title: CopyKey; children: ReactNode; close: () => void }) {
   const t = useT();
@@ -43,10 +114,9 @@ function ProfileActionRow({ icon: Icon, title, detail, copyId, onClick }: {
     : <button type="button" className="seller-profile-row" onClick={onClick}>{content}</button>;
 }
 
-export function SellerProfileActions({ businessName, ownerId, add }: {
-  businessName?: string; ownerId: string; add: (kind: CatalogKind) => void;
+export function SellerProfileActions({ business, access, openModule, add }: {
+  business: boolean; access: ModuleAccess; openModule: (module: SellerModule) => void; add: (kind: CatalogKind) => void;
 }) {
-  const business = !!businessName;
   const [sheet, setSheet] = useState<Sheet>();
   const slots = useSellerSlots();
   const close = () => setSheet(undefined);
@@ -72,32 +142,24 @@ export function SellerProfileActions({ businessName, ownerId, add }: {
     {sheet === 'seller-upgrade' && <ProfileSheet topic={sheet} title="profile-upgrade" close={close}>
       <SlotPanel {...slots} showStatus />
     </ProfileSheet>}
-    {sheet === 'seller-pos' && <ProfileSheet topic={sheet} title="profile-pos" close={close}>
-      <SellerPos ownerId={ownerId} businessName={businessName ?? 'SukuFeni'} />
+    {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title="profile-modules" close={close}>
+      <ModuleOptions access={access} openModule={module => { close(); openModule(module); }} />
     </ProfileSheet>}
-    {sheet === 'seller-modules' && <ProfileSheet topic={sheet} title="profile-modules" close={close}><ModuleOptions openPos={() => setSheet('seller-pos')} /></ProfileSheet>}
   </div>;
 }
 
-function ModuleOptions({ openPos }: { openPos: () => void }) {
+function ModuleOptions({ access, openModule }: { access: ModuleAccess; openModule: (module: SellerModule) => void }) {
   const t = useT();
-  const [requests, setRequests] = useState<ModuleRequests>();
+  const { requests, error: loadError } = access;
   const [choice, setChoice] = useState<SellerModule>();
   const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    call<ModuleRequests>('seller-modules', { signal: controller.signal })
-      .then(setRequests).catch(reason => { if (!controller.signal.aborted) setError(errorText(reason)); });
-    return () => controller.abort();
-  }, [attempt]);
 
   async function request(module: SellerModule) {
     setBusy(true);
     setError('');
     try {
-      setRequests(await call<ModuleRequests>('seller-modules', post({ module })));
+      await access.submit(module);
       window.dispatchEvent(new Event('baiseri-refresh'));
     }
     catch (reason) { setError(errorText(reason)); }
@@ -105,11 +167,9 @@ function ModuleOptions({ openPos }: { openPos: () => void }) {
   }
 
   return <>
-    {!requests && !error && <p role="status">Modules laden…</p>}
-    {error && <p className="error" role="alert">{error}</p>}
-    {!requests && error && <button type="button" className="secondary" onClick={() => {
-      setError(''); setAttempt(value => value + 1);
-    }}>{t("Probeer opnieuw")}</button>}
+    {!requests && !loadError && <p role="status">Modules laden…</p>}
+    {(error || loadError) && <p className="error" role="alert">{error || loadError}</p>}
+    {!requests && loadError && <button type="button" className="secondary" onClick={access.retry}>{t("Probeer opnieuw")}</button>}
     {requests && !choice && <div className="seller-module-list">
       {moduleKeys.map(module => <ProfileActionRow key={module} icon={moduleIcons[module]} title={t(sellerModules[module].label)}
         detail={t(requests[module] ? moduleStatusLabels[requests[module]] : sellerModules[module].description)} onClick={() => { setError(''); setChoice(module); }} />)}
@@ -117,9 +177,9 @@ function ModuleOptions({ openPos }: { openPos: () => void }) {
     {requests && choice && <div className="seller-module-detail">
       <h3>{t(sellerModules[choice].label)}</h3>
       <p>{t(sellerModules[choice].description)}</p>
-      {choice !== 'inventory' && <p className="field-hint">Deze module is in voorbereiding. Bij goedkeuring krijg je toegang zodra de module beschikbaar is.</p>}
-      {choice === 'inventory' && requests[choice] === 'approved'
-        ? <button type="button" className="primary seller-pos-open" onClick={openPos}>Open Voorraad &amp; kassa</button>
+      {!modulePanels[choice] && <p className="field-hint">Deze module is in voorbereiding. Bij goedkeuring krijg je toegang zodra de module beschikbaar is.</p>}
+      {moduleCanOpen(choice, requests)
+        ? <button type="button" className="primary seller-pos-open" onClick={() => openModule(choice)}>Open {t(sellerModules[choice].label)}</button>
         : requests[choice] ? <p role="status">{t(moduleStatusLabels[requests[choice]])}</p> :
         <button type="button" className="primary seller-module-request" disabled={busy}
           onClick={() => void request(choice)}>{t(busy ? 'Versturen…' : 'Vraag module aan')}</button>}
