@@ -1,5 +1,5 @@
 import { moduleEventLabels, sellerModules, type ModuleEvent, type SellerModule } from '../src/sellerModules.js';
-import { recoverRegistrations } from './admin-registrations.js';
+import { isRegistrationAdmin, recoverRegistrations } from './admin-registrations.js';
 import { wakeAndroid } from './firebase.js';
 import { labels } from './alerts.js';
 import { cleanPhotos } from './accounts.js';
@@ -38,25 +38,6 @@ function send(endpoint: string, p256dh: string, auth: string, kind: string, tag:
   }), { vapidDetails: details, TTL: 3600, timeout: 4500 });
 }
 
-export function notifyRegistration(sql: Sql, userId: string, total: number) {
-  if (!config()) return;
-  waitUntil((async () => {
-    const devices = await sql`
-      SELECT d.endpoint, d.p256dh, d.auth_key, p.username
-      FROM public.market_admins a JOIN neon_auth."user" u ON u.id = a.user_id
-      JOIN public.push_devices d ON d.owner_id = a.user_id::text
-      LEFT JOIN public.market_public_names p ON p.owner_id = ${userId}
-      WHERE u."emailVerified" AND NOT coalesce(u.banned,false) AND d.endpoint LIKE 'https://%'
-    `;
-    const count = new Intl.NumberFormat('nl-SR').format(total);
-    await Promise.allSettled(devices.filter(device => validEndpoint(device.endpoint)).map(device => {
-      const body = device.username ? `Nieuw account: @${device.username}. Totaal: ${count} accounts.`
-        : `Nieuw account. Totaal: ${count} accounts.`;
-      return send(device.endpoint, device.p256dh, device.auth_key, 'registration', 'registration:' + userId, undefined, { body, target: 'registrations' });
-    }));
-  })().catch(() => console.error('Admin registration web push unavailable')));
-}
-
 export function notifyModuleEvent(sql: Sql, eventId: string, sellerId: string, module: SellerModule, kind: ModuleEvent) {
   if (!config()) return;
   waitUntil((async () => {
@@ -88,11 +69,20 @@ async function drain(sql: Sql) {
   `;
   await Promise.allSettled(jobs.map(async job => {
     const [device] = await sql`
-      SELECT d.p256dh, d.auth_key, coalesce(m.alert_type,m.offer_action,'message') AS event_type,m.conversation_id
+      SELECT d.p256dh, d.auth_key, coalesce(m.alert_type,m.offer_action,'message') AS event_type,m.conversation_id,
+        r.total_users, names.username
       FROM public.push_devices d
       LEFT JOIN public.listing_messages m ON m.id=${job.source_id} AND ${job.kind}='chat'
       LEFT JOIN public.listing_conversations c ON c.id=m.conversation_id
+      LEFT JOIN public.market_admin_registrations r ON ${job.kind}='registration' AND r.user_id=${job.source_id}
+      LEFT JOIN public.market_public_names names ON names.owner_id=r.user_id::text
       WHERE d.endpoint = ${job.endpoint} AND d.owner_id = ${job.owner_id} AND (
+        (${job.kind}='registration' AND d.registration_alerts AND r.user_id IS NOT NULL
+          AND d.endpoint LIKE 'https://%' AND r.created_at > now() - interval '1 day'
+          AND EXISTS (SELECT FROM public.market_admins a JOIN neon_auth."user" u ON u.id=a.user_id
+            WHERE a.user_id::text=d.owner_id AND u."emailVerified" AND NOT coalesce(u.banned,false))
+          AND NOT EXISTS (SELECT FROM public.market_admin_registration_reads seen
+            WHERE seen.registration_id=r.user_id AND seen.admin_id::text=d.owner_id)) OR
         (${job.kind}='chat' AND d.chat_alerts AND m.read_at IS NULL AND d.owner_id IN(c.buyer_id,c.seller_id)
           AND m.sender_id<>d.owner_id AND NOT public.market_chat_blocked(c.buyer_id,c.seller_id)) OR
         (${job.kind} = 'match' AND d.buyer_matches AND EXISTS (
@@ -106,6 +96,10 @@ async function drain(sql: Sql) {
           AND NOT EXISTS (SELECT 1 FROM public.opportunity_skips s WHERE s.seller_id = d.owner_id AND s.request_id = r.id)
         )))
     `;
+    if (job.kind === 'registration' && (!device || !validEndpoint(job.endpoint))) {
+      await sql`UPDATE public.push_queue SET attempts=4 WHERE id=${job.id}`;
+      return;
+    }
     if (device && job.endpoint.startsWith('fcm:')) {
       if (process.env.FCM_SERVICE_ACCOUNT_JSON) {
         try {
@@ -117,13 +111,21 @@ async function drain(sql: Sql) {
       }
     } else if (device && validEndpoint(job.endpoint)) {
       try {
-        await send(job.endpoint, device.p256dh, device.auth_key, job.kind === 'chat' ? device.event_type : job.kind, job.id, device.conversation_id);
+        if (job.kind === 'registration') {
+          const count = new Intl.NumberFormat('nl-SR').format(device.total_users);
+          const account = device.username ? 'Nieuw account: @' + device.username : 'Nieuw account';
+          await send(job.endpoint, device.p256dh, device.auth_key, job.kind, 'registration:' + job.source_id,
+            undefined, { body: account + '. Totaal: ' + count + ' accounts.', target: 'registrations' });
+        } else {
+          await send(job.endpoint, device.p256dh, device.auth_key, job.kind === 'chat' ? device.event_type : job.kind, job.id, device.conversation_id);
+        }
       } catch (error) {
         if (error instanceof webpush.WebPushError && [404, 410].includes(error.statusCode)) {
           await sql`DELETE FROM public.push_devices WHERE endpoint = ${job.endpoint} AND owner_id = ${job.owner_id}`;
           return;
         }
-        console.error('Push delivery will retry');
+        console.error(job.kind === 'registration' ? 'Registration web push will retry' : 'Push delivery will retry',
+          error instanceof webpush.WebPushError ? error.statusCode : 'connection');
         return;
       }
     }
@@ -147,8 +149,7 @@ export async function pushCron(request: Request, sql: Sql) {
   await sql`DELETE FROM public.account_throttle WHERE latest < now() - interval '1 day'`;
   await cleanPhotos(sql).catch(() => console.error("Photo cleanup will retry"));
   try {
-    const recovered = await recoverRegistrations(sql);
-    for (const event of recovered) notifyRegistration(sql, event.user_id, event.total_users);
+    await recoverRegistrations(sql);
   } catch { console.error('Admin registration recovery will retry'); }
   for (let batch = 0; batch < 4; batch++) await drain(sql);
   await sql`DELETE FROM public.push_queue WHERE created_at < now() - interval '14 days'`;
@@ -159,7 +160,10 @@ export async function pushSettings(request: Request, sql: Sql) {
   const user = await currentUser(request);
   if (!user) return json({ message: 'Log in om pushmeldingen in te stellen.' }, 401);
   const details = config();
-  if (request.method === 'GET') return json({ publicKey: details?.publicKey ?? null });
+  if (request.method === 'GET') return json({
+    publicKey: details?.publicKey ?? null,
+    registrationAccess: await isRegistrationAdmin(sql, user.id),
+  });
   if (request.method !== 'POST') return json({ message: 'Ongeldige aanvraag.' }, 405);
   const body = await request.json().catch(() => null);
   if (body?.operation==='android') {
@@ -184,12 +188,21 @@ export async function pushSettings(request: Request, sql: Sql) {
     await sql`DELETE FROM public.push_devices WHERE endpoint = ${endpoint} AND owner_id = ${user.id}`;
     return json({ enabled: false });
   }
-  if (body.operation === 'status' || body.operation === 'test') {
-    const [device] = await sql`SELECT p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories
+  const registrationAccess = await isRegistrationAdmin(sql, user.id);
+  if (body.operation === 'status' || body.operation === 'test' || body.operation === 'test-registration') {
+    const [device] = await sql`SELECT p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories, registration_alerts
       FROM public.push_devices WHERE endpoint = ${endpoint} AND owner_id = ${user.id}`;
-    if (body.operation === 'status') return json(device ? {
-      enabled: true, chatAlerts: device.chat_alerts, buyerMatches: device.buyer_matches, sellerOpportunities: device.seller_opportunities, categories: device.categories,
-    } : { enabled: false });
+    if (body.operation === 'status') {
+      if (device?.registration_alerts && registrationAccess) flushPush(sql);
+      return json(device ? {
+        enabled: true, chatAlerts: device.chat_alerts, buyerMatches: device.buyer_matches,
+        sellerOpportunities: device.seller_opportunities, categories: device.categories,
+        registrationAlerts: registrationAccess && device.registration_alerts,
+      } : { enabled: false });
+    }
+    if (body.operation === 'test-registration' && !registrationAccess) return json({ message: 'Je hebt geen toegang tot deze melding.' }, 403);
+    if (body.operation === 'test-registration' && device && !device.registration_alerts)
+      return json({ message: 'Vink Nieuwe aanmeldingen aan en sla je voorkeuren op.' }, 409);
     if (!device || !details) return json({ message: 'Schakel pushmeldingen eerst in.' }, 409);
     const [allowed] = await sql`
       UPDATE public.push_devices SET last_test_at = now()
@@ -199,7 +212,9 @@ export async function pushSettings(request: Request, sql: Sql) {
     `;
     if (!allowed) return json({ message: 'Wacht 30 seconden tussen testmeldingen.' }, 429);
     try {
-      await send(endpoint, device.p256dh, device.auth_key, 'test', 'baiseri-test');
+      const testRegistration = body.operation === 'test-registration';
+      await send(endpoint, device.p256dh, device.auth_key, 'test', testRegistration ? 'registration-test' : 'baiseri-test',
+        undefined, testRegistration ? { body: 'Testmelding voor nieuwe aanmeldingen.', target: 'registrations' } : undefined);
       return json({ accepted: true });
     } catch (error) {
       if (error instanceof webpush.WebPushError && [404, 410].includes(error.statusCode)) {
@@ -210,20 +225,29 @@ export async function pushSettings(request: Request, sql: Sql) {
     }
   }
 
-  const { keys, chatAlerts=false, buyerMatches, sellerOpportunities, categoryKeys } = body;
+  const { keys, chatAlerts=false, buyerMatches, sellerOpportunities, categoryKeys, registrationAlerts } = body;
+  const wantsRegistrations = registrationAccess && registrationAlerts !== false;
   if (body.operation !== 'enable' || !details || typeof buyerMatches !== 'boolean' || typeof sellerOpportunities !== 'boolean' ||
-      typeof chatAlerts !== 'boolean' || (!chatAlerts && !buyerMatches && !sellerOpportunities) || !Array.isArray(categoryKeys) || categoryKeys.length > Object.keys(categories).length ||
+      (registrationAlerts !== undefined && typeof registrationAlerts !== 'boolean') ||
+      typeof chatAlerts !== 'boolean' || (!chatAlerts && !buyerMatches && !sellerOpportunities && !wantsRegistrations) || !Array.isArray(categoryKeys) || categoryKeys.length > Object.keys(categories).length ||
       categoryKeys.some(key => typeof key !== 'string' || !Object.hasOwn(categories, key)) ||
       typeof keys?.p256dh !== 'string' || !/^B[A-Za-z0-9_-]{86}$/.test(keys.p256dh) ||
       typeof keys?.auth !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(keys.auth)) {
     return json({ message: 'Controleer je meldingsvoorkeuren en probeer opnieuw.' }, 400);
   }
-  await sql`
-    INSERT INTO public.push_devices (endpoint, owner_id, p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories)
-    VALUES (${endpoint}, ${user.id}, ${keys.p256dh}, ${keys.auth}, ${chatAlerts}, ${buyerMatches}, ${sellerOpportunities}, ${[...new Set(categoryKeys)]}::text[])
+  const [saved] = await sql`
+    INSERT INTO public.push_devices AS d (endpoint, owner_id, p256dh, auth_key, chat_alerts, buyer_matches, seller_opportunities, categories, registration_alerts)
+    VALUES (${endpoint}, ${user.id}, ${keys.p256dh}, ${keys.auth}, ${chatAlerts}, ${buyerMatches}, ${sellerOpportunities}, ${[...new Set(categoryKeys)]}::text[], ${wantsRegistrations})
     ON CONFLICT (endpoint) DO UPDATE SET owner_id = EXCLUDED.owner_id, p256dh = EXCLUDED.p256dh, auth_key = EXCLUDED.auth_key,
       chat_alerts = EXCLUDED.chat_alerts, buyer_matches = EXCLUDED.buyer_matches, seller_opportunities = EXCLUDED.seller_opportunities, categories = EXCLUDED.categories,
+      registration_alerts = CASE WHEN ${registrationAccess && registrationAlerts === undefined} AND d.owner_id=EXCLUDED.owner_id
+        THEN d.registration_alerts ELSE EXCLUDED.registration_alerts END,
       updated_at = now()
+    RETURNING registration_alerts
   `;
+  if (saved.registration_alerts) {
+    await sql`SELECT public.queue_registration_push(NULL,${endpoint})`;
+    flushPush(sql);
+  }
   return json({ enabled: true });
 }

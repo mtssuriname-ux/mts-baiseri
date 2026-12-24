@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De kassa toont artikelfoto’s en doorzoekt je eigen SukuFeni-producten en -diensten. Knoppen zakken in als je ze indrukt.',
+    'Beheerders kunnen webpush voor nieuwe aanmeldingen inschakelen en testen. Bij een tijdelijke storing probeert SukuFeni de melding opnieuw te versturen.',
   ],
 };
 

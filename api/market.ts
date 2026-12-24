@@ -26,7 +26,7 @@ import { chat } from '../server/chat.js';
 import { profile } from '../server/profile.js';
 import { recordRegistration } from '../server/admin-registrations.js';
 import { recordReferral, referralRequest } from '../server/referrals.js';
-import { flushPush, notifyRegistration, pushSettings } from '../server/push.js';
+import { flushPush, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
 import { isMarketPhoto, marketPhotoImage } from '../server/market-image.js';
@@ -255,7 +255,7 @@ export default {
               if (details?.referral) await recordReferral(sql, user.id, details.referral)
                 .catch(() => console.error('Registration referral could not be recorded'));
               const event = await recordRegistration(sql, user.id);
-              if (event) notifyRegistration(sql, event.user_id, event.total_users);
+              if (event) flushPush(sql);
             }
           } catch { console.error('Admin registration notification could not be recorded'); }
         }
@@ -294,7 +294,10 @@ export default {
       if (action === 'photo-market-check') return await photoMarket(request, url, database());
       if (action === 'profile-dashboard') return await profileDashboard(request, database());
       if (action === 'moderation') return await moderation(request, url, database());
-      if (action === 'alerts') return await alerts(request,database());
+      if (action === 'alerts') {
+        const sql = database();
+        return await alerts(request, sql, () => flushPush(sql));
+      }
       if (action === 'chat') {
         const response=await chat(request,url,database());
         if (response.ok && request.method==='POST') flushPush(database());
