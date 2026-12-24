@@ -130,7 +130,7 @@ export async function adminDashboard(request: Request, url: URL, sql: Sql) {
     if (!account) return fail('Account niet gevonden.', 404);
     const [metrics, listings, traffic] = await Promise.all([
       listingSummary(sql,id),
-      sql`SELECT id,title,description,status,price,currency,price_mode,district,view_count,is_example FROM public.listings
+      sql`SELECT id,title,description,status,price,currency,price_mode,district,view_count,is_example,category,condition,payment,seller_note FROM public.listings
            WHERE owner_id=${id} AND status<>'removed'
            ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ${page*20}`,
       storeTraffic(sql, id),

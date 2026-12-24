@@ -1207,8 +1207,6 @@ button.account-confirm { background:#922a26; border-color:#922a26; }
 .admin-confirm { margin-top: 14px; padding-top: 12px; border-top: 1px solid #d1e0d6; }
 .admin-confirm .delete-confirm { border: 0; border-radius: 10px; padding: 6px 10px; }
 .admin-delete { color: #a12520; }
-.admin-listings details { padding: 8px 12px; }
-.admin-listings summary { cursor: pointer; }
 .dashboard-account-info { overflow-wrap: anywhere; }
 .top-profile { position: relative; overflow: visible; }
 .profile-count, .profile-links .profile-count {

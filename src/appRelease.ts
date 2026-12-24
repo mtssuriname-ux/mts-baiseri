@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Het beheerdashboard heeft overzichtelijke kaarten en onderdelen. Meldingen over aanmeldingen en moduleaanvragen openen direct het juiste onderdeel.',
+    'Zoek en filter direct op een profiel. Beheerders kunnen advertenties van leden openen vanuit het beheerdashboard.',
   ],
 };
 

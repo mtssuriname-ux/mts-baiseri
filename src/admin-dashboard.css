@@ -56,16 +56,19 @@ main.admin-workspace { width: min(100%, 990px); }
 .admin-overview-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
 .admin-overview-actions button { text-align: start; }
 .admin-registration-cards { margin-top: 0; }
-.admin-registration-cards > li {
-  padding: 10px; border: 1px solid var(--admin-line); border-radius: 12px; background: #fff;
+.admin-registration-list.admin-registration-cards > li {
+  display: grid; gap: 8px; padding: 13px; border: 1px solid var(--admin-line); border-radius: 12px; background: #fff;
 }
-.admin-registration-cards > .admin-registration-highlight { border-color: #528466; box-shadow: inset 3px 0 #528466; }
+.admin-registration-list.admin-registration-cards > .admin-registration-highlight { border-color: #528466; box-shadow: inset 3px 0 #528466; }
 .admin-registration-header, .admin-registration-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.admin-registration-meta { margin-block: 6px; }
+.admin-registration-meta { align-items: flex-start; flex-direction: column; gap: 4px; }
+.admin-registration-cards .admin-reminder-open { justify-self: start; margin: 1px 0 2px; }
 .admin-registration-account {
   display: flex; flex: 1; align-items: center; gap: 9px; min-width: min(100%, 130px); min-height: 44px;
-  padding: 0; border: 0; background: transparent; text-align: start; color: #154731;
+  padding: 3px 5px; border: 0; border-radius: 8px; background: transparent; text-align: start; color: #154731;
 }
+.admin-registration-list .admin-registration-header .admin-registration-account { box-shadow: none; translate: none; }
+.admin-registration-account:hover { background: #f0f6f2; }
 .admin-registration-account > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .admin-registration-account > svg { flex: none; }
 .admin-pill {
@@ -88,3 +91,14 @@ main.admin-workspace { width: min(100%, 990px); }
   .admin-sections { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .admin-overview-grid > :last-child .account-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.admin-listing-preview { width: min(100%, 620px); }
+.admin-listing-preview-header { align-items: flex-start; }
+.admin-listing-preview-header h2 { min-width: 0; overflow-wrap: anywhere; }
+.admin-listing-photo { display: block; width: 100%; max-height: 340px; object-fit: contain; border-radius: 10px; background: #edf3ed; }
+.admin-listing-price { font-size: 1.25rem; font-weight: 700; color: var(--green); margin-block: 12px; }
+.admin-listing-preview dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
+.admin-listing-preview dd { margin: 0; }
+.admin-listing-preview dt { font-weight: 700; }
+.admin-listing-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-public-listing { display: inline-flex; align-items: center; gap: 8px; }
