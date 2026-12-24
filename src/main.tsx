@@ -15,7 +15,7 @@ import { AccountType, BusinessDirectory, BusinessFields, ListingRow, Marketplace
 import { blankBusiness, publicHandleFromPath, publicProfilePath, type CatalogKind, type SearchType } from './marketplace';
 import { PhotoScan } from './PhotoScan';
 import type { PhotoOffer } from './photo-market';
-import { AdminDashboard, ProfileOverview } from './AccountDashboards';
+import { AdminDashboard, ProfileOverview, type AdminSection } from './AccountDashboards';
 import { listingShareLink } from './listingLink';
 import { clearReferral, pendingReferral, rememberReferral } from './referrals';
 import { ReferralAdmin, ReferralPanel } from './ReferralCampaign';
@@ -943,6 +943,10 @@ function activePublicProfile() {
   return publicHandleFromPath(location.pathname);
 }
 
+function readUuid(value?: string | null) {
+  return value && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value.toLowerCase() : undefined;
+}
+
 const onRafflePath = () => location.pathname.replace(/\/$/,'') === rafflePath;
 const RafflePreview = lazy(() => import('./KerstlotingPreview').then(module => ({default:module.RafflePreview})));
 
@@ -955,6 +959,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const offline = useOffline();
   const [pushView] = useState(() => new URLSearchParams(window.location.search).get('view'));
   const verifyEmailEntry = pushView === 'bevestig-email';
+  const adminPushSection = pushView === 'registrations' ? 'registrations' : pushView === 'admin-modules' ? 'modules' : undefined;
   const [publicUsername, setPublicUsername] = useState(activePublicProfile);
   const [profileListing, setProfileListing] = useState<Listing>();
   const [profileScroll, setProfileScroll] = useState(0);
@@ -983,7 +988,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   });
   const sharedSelection = useMemo(() => sharedId ? { id: sharedId, kind: 'listing' as const } : undefined, [sharedId]);
   const [sharedRegister, setSharedRegister] = useState(false);
-  const [page, setPage] = useState<Page>(() => exampleProfile || verifyEmailEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : pushView === 'registrations' && !android ? 'admin-users' : 'home');
+  const [page, setPage] = useState<Page>(() => exampleProfile || verifyEmailEntry ? 'profile' : onRafflePath() ? 'kerstloting' : sharedId ? 'search' : pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'module-notices' ? 'notifications' : pushView === 'voorbeelden' ? 'search' : pushView === 'account' ? 'profile' : adminPushSection ? 'admin-users' : 'home');
   const [user, setUser] = useState<User>();
   const [profile, setProfile] = useState<ProfileDetails>();
   const [profileError, setProfileError] = useState('');
@@ -994,7 +999,9 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const [offerRafflePoster, setOfferRafflePoster] = useState(shouldOfferRafflePoster);
   const [profileRegister, setProfileRegister] = useState(false);
   const [authDialog, setAuthDialog] = useState(false);
-  const [adminModuleEntry, setAdminModuleEntry] = useState(false);
+  const [adminEntry, setAdminEntry] = useState<{ section: AdminSection; revision: number; registrationId?: string }>(() => ({
+    section: adminPushSection ?? 'overview', revision: 0, registrationId: readUuid(new URLSearchParams(location.search).get('registration')),
+  }));
   const [counts,setCounts]=useState<Record<string,number>>({});
   const [mineSelection,setMineSelection]=useState<string>();
   const activityCount = alertTabs.reduce((total,{id}) => total + (counts[id] ?? 0), counts.registrations ?? 0);
@@ -1003,15 +1010,14 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     if(!preview && android && user)void phone.reconnect({owner:user.id}).catch(()=>{});
   },[user?.id]);
   const badge=(n:number)=>user&&n>0?<b className="alert-count" aria-label={n+' ongelezen'}>{n>99?'99+':n}</b>:null;
-  const validThread=(value?:string|null)=>value&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)?value:undefined;
-  const [conversation, setConversation] = useState<string|undefined>(()=>pushView==='chats'?validThread(new URLSearchParams(location.search).get('thread')):undefined);
+  const [conversation, setConversation] = useState<string|undefined>(()=>pushView==='chats'?readUuid(new URLSearchParams(location.search).get('thread')):undefined);
   useEffect(()=>{
     if(!android || preview)return;
     const listener=phone.addListener('openAlert',({tab,thread})=>{
       if(!alertTabs.some(item=>item.id===tab))return;
       go('notifications');
       setAlertTab(tab);
-      if(tab==='chats')setConversation(validThread(thread));
+      if(tab==='chats')setConversation(readUuid(thread));
     });
     return ()=>{void listener.then(handle=>handle.remove())};
   },[]);
@@ -1059,21 +1065,22 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   }, [user?.id, user?.emailVerified]);
 
   useEffect(() => {
-    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || pushView === 'registrations' || pushView === 'module-notices') {
+    if (pushView === 'chats' || pushView === 'notifications' || pushView === 'opportunities' || pushView === 'account' || adminPushSection || pushView === 'module-notices') {
       const url = new URL(window.location.href);
       url.searchParams.delete('view');
       url.searchParams.delete('thread');
+      url.searchParams.delete('registration');
       window.history.replaceState(null, '', url);
     }
-  }, [pushView]);
+  }, [pushView, adminPushSection]);
 
-  function go(next: Page) {
+  function go(next: Page, section: AdminSection = 'overview', registrationId?: string) {
     if (next !== raffleReturn.current) raffleReturn.current=undefined;
     if (!publicUsername) {
       if (next==='kerstloting' && !onRafflePath()) history.pushState(null,'',rafflePath);
       if (next!=='kerstloting' && onRafflePath()) history.pushState(null,'','/');
     }
-    setAdminModuleEntry(false);
+    if (next === 'admin-users') setAdminEntry(current => ({ section, registrationId: readUuid(registrationId), revision: current.revision + 1 }));
     setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
     setProfileSellKind(undefined);
@@ -1139,9 +1146,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     requestAnimationFrame(() => window.scrollTo(0, homeScroll.current));
   }
 
-  function openAlerts(tab: typeof alertTabs[number]['id'] = 'chats') {
+  function openAlerts(tab: typeof alertTabs[number]['id'] = 'chats', thread?: string) {
     setAlertTab(tab);
     go('notifications');
+    if (tab === 'chats') setConversation(readUuid(thread));
   }
 
   async function logout() {
@@ -1182,7 +1190,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   const showAccountWelcome = guestOnHome && !showRafflePoster && welcomeVisit && !welcomeDismissed;
   useSiteTraffic(preview || android || page === 'kerstloting-beheer' || page === 'admin-users' || page === 'moderation' || sharedId || homeListing || profileListing ? null :
     publicUsername ? 'public-profile:' + publicUsername : page);
-  const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile';
+  const compactMarketplace = !!publicUsername || page === 'kerstloting' || page === 'kerstloting-beheer' || (page === 'search' && !sharedId) || page === 'sell' || page === 'profile' || page === 'admin-users';
   const active = publicUsername ? undefined : page === 'mine' || page === 'saved' || page === 'requests' || page === 'profile-edit' || page === 'push' || page === 'moderation' || page === 'admin-users' || page === 'kerstloting-beheer' ? 'profile' : page === 'sell' ? profileSellKind ? 'profile' : 'home' : page === 'photo-scan' || page === 'new-request' ? 'search' : page;
   const homeCrumb = { label: 'Home', onClick: () => go('home') };
   const profileCrumb = { label: 'Profiel', onClick: () => go('profile') };
@@ -1226,7 +1234,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     </div></header>
     {!publicUsername && <ExchangeRateStrip />}
     {!compactMarketplace && <MarketplaceStats />}
-    <main onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
+    <main className={page === 'admin-users' && canManage ? 'admin-workspace' : undefined} onClick={showPublicProfile} ref={main} id="inhoud" tabIndex={-1}>
       {sessionError && <p role="alert" className="error">{sessionError}</p>}
       {preview && <aside className="slot-panel raffle-preview-banner"><strong>Preview · fictieve gegevens</strong>
         <small>Gebruik een testnaam, testmailadres en testwachtwoord. Gegevens blijven in dit tabblad.</small>
@@ -1361,9 +1369,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           {alertTab === 'chats' && (user ? <ChatInbox key={user.id} open={setConversation} /> :
             <CopyAction copyId="messages-sign-in" className="secondary" onClick={() => go('profile')}><EditableCopy id="messages-sign-in" insideAction /></CopyAction>)}
           {alertTab === 'module-notices' && (user
-            ? <ModuleNotices key={user.id} count={counts['module-notices'] ?? 0} openAdmin={() => {
-              go('admin-users'); setAdminModuleEntry(true);
-            }} />
+            ? <ModuleNotices key={user.id} count={counts['module-notices'] ?? 0} openAdmin={() => go('admin-users', 'modules')} />
             : <button className="secondary" onClick={() => go('profile')}>Log in om modulemeldingen te bekijken</button>)}
           {alertTab === 'matches' && <Notifications userId={user?.id} signIn={() => go('profile')} openListing={id => {
             setMatchListing({ id, kind: 'listing' });
@@ -1392,10 +1398,9 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           : profileError ? <p role="alert">{profileError}</p> : <p role="status">Toegang controleren…</p>)}
         {page === 'admin-users' && canManage && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Beheerdashboard' }]} />
-          <button className="secondary admin-back-profile" type="button" onClick={() => go('profile')}><UserRoundPlus size={17} aria-hidden /> Mijn profiel</button>
-          <RaffleAdminLink open={()=>go('kerstloting-beheer')} />
-          {!preview && <ReferralAdmin />}
-          <AdminDashboard unreadRegistrations={counts.registrations ?? 0} openModules={adminModuleEntry} />
+          <AdminDashboard key={adminEntry.revision} initialSection={adminEntry.section} registrationId={adminEntry.registrationId}
+            unreadRegistrations={counts.registrations ?? 0} openProfile={() => go('profile')}
+            campaign={<><RaffleAdminLink open={() => go('kerstloting-beheer')} />{!preview && <ReferralAdmin />}</>} />
         </>}
         {page === 'moderation' && user && <>
           <Breadcrumb trail={[homeCrumb, profileCrumb, { label: 'Moderatie' }]} />
@@ -1432,7 +1437,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     {!publicUsername && <nav className="bottom" aria-label="Hoofdnavigatie"><div className="tab-track" style={{ '--active-tab': tabs.findIndex(tab => tab.page === active) } as CSSProperties}>{tabs.map(({ page, copyId, Icon }) => <CopyAction key={page} copyId={copyId} type="button" aria-current={active === page ? 'page' : undefined} onClick={() => page === 'notifications' ? openAlerts() : go(page)}>
       <span className="tab-icon"><Icon aria-hidden />{page==='notifications'&&badge((counts.chats ?? 0) + (counts['module-notices'] ?? 0) + (counts.raffle ?? 0))}</span><EditableCopy id={copyId} insideAction />
     </CopyAction>)}<Feni onCounts={setCounts} key={user?.id ?? 'guest'} userId={user?.id}
-      open={openAlerts} openRegistrations={() => go('admin-users')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>}
+      open={openAlerts} openRegistrations={id => go('admin-users', 'registrations', id)}
+      openModules={() => go('admin-users', 'modules')} openRaffle={()=>go('kerstloting')} moderator={page === 'moderation'} /></div></nav>}
   </SiteCopyProvider>;
 }
 

@@ -29,7 +29,7 @@ function config() {
   return publicKey && privateKey ? { publicKey, privateKey, subject: 'https://mts-baiseri.vercel.app' } : null;
 }
 
-function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' }) {
+function send(endpoint: string, p256dh: string, auth: string, kind: string, tag: string, thread?: string, extra?: { body: string; target: 'registrations' | 'module-notices' | 'admin-modules' }) {
   const details = config();
   if (!details) throw Error('Push configuration missing');
   const body = extra?.body ?? labels[kind] ?? labels.message;
@@ -51,7 +51,7 @@ export function notifyModuleEvent(sql: Sql, eventId: string, sellerId: string, m
     `;
     const body = moduleEventLabels[kind] + ' · ' + sellerModules[module].label;
     await Promise.allSettled(devices.filter(device => validEndpoint(device.endpoint)).map(device =>
-      send(device.endpoint, device.p256dh, device.auth_key, kind, 'module:' + eventId, undefined, { body, target: 'module-notices' })));
+      send(device.endpoint, device.p256dh, device.auth_key, kind, 'module:' + eventId, undefined, { body, target: kind === 'requested' ? 'admin-modules' : 'module-notices' })));
   })().catch(() => console.error('Module web push unavailable')));
 }
 

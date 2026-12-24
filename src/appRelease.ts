@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Beheerders zien bij elke gebruiker de status van e-mailherinneringen en recente pushmeldingen.',
+    'Het beheerdashboard heeft overzichtelijke kaarten en onderdelen. Meldingen over aanmeldingen en moduleaanvragen openen direct het juiste onderdeel.',
   ],
 };
 
