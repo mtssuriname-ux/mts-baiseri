@@ -211,7 +211,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Log in met een geverifieerd beheerdersaccount en open Beheerdashboard via Profiel.
 2. Bekijk de koers met bron en tijdstip in Suriname. Kies CME-koers handmatig bijwerken als de automatische koers achterloopt.
 3. Zoek op naam of e-mailadres. Kies bij Accountstatus bijvoorbeeld Geblokkeerd. Geen resultaat? Kies Alle gebruikers en wis de zoektekst.
-4. Gebruikers staan standaard op Nieuwste eerst. Je ziet per gebruiker of het e-mailadres is bevestigd. Kies bij Accountstatus Niet geverifieerd om alleen accounts met een onbevestigd adres te zien.
+4. Bij Sorteren op staat Nieuwste eerst standaard aan. Kies Naam A–Z om op naam te sorteren. Je ziet per gebruiker of het e-mailadres is bevestigd. Kies bij Accountstatus Niet geverifieerd om alleen accounts met een onbevestigd adres te zien.
 5. Tik op een gebruiker om de gegevens, cijfers en advertenties te bekijken.
 6. Kies op de website bij Websitebezoek de laatste 7 of 30 dagen. Je ziet Bezoekers (geschat) en Pagina’s bekeken. De bezoekersschatting is gebaseerd op unieke browsers.
 7. Kies Bekijk per dag voor dagen waarop bezoek is gemeten. De cijfers volgen de Surinaamse kalender.
