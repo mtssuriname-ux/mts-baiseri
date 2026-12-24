@@ -3,19 +3,20 @@
 Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. Via Alle onderwerpen kun je ook andere stappen opzoeken. Met Laat zien wijst Feni een beschikbare knop of een veld aan. Je voert de actie zelf uit.
 
 ## Home · Waar wil je beginnen? <!-- home -->
-1. Tik op Ik zoek iets om producten, diensten en bedrijven te zoeken. Vind je niets? Kies Plaats een zoekvraag als die knop bij je zoekresultaten verschijnt.
-2. Kies Ik wil verkopen om een product of dienst aan te bieden.
-3. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
-4. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
-5. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk staan ook accounts en actieve advertenties.
-6. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR, met het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
-7. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
-8. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
+1. Tik op Registreer gratis om het registratieformulier te openen. Heb je al een account? Kies in het formulier Ik heb al een account.
+2. Tik op Ik zoek iets om producten, diensten en bedrijven te zoeken. Vind je niets? Kies Plaats een zoekvraag als die knop bij je zoekresultaten verschijnt.
+3. Kies Ik wil verkopen om een product of dienst aan te bieden.
+4. Tik op Verdien met Verkoopkansen om te zien wat mensen zoeken.
+5. Veeg door de kaarten in een rij of tik op Bekijk alles. Bij Onder SRD 500 vind je artikelen onder die prijs.
+6. Bovenaan zie je hoe vaak de website is bekeken en hoeveel bezoekers er naar schatting waren in de afgelopen 30 dagen. In de statistiekbalk staan ook accounts en actieve advertenties.
+7. Kies bovenaan bij Valuta voor prijzen tussen SRD, USD en EUR. De balk onder de kop toont de contante verkoopkoers van CME voor USD en EUR, met het tijdstip van de bron. Bij ≈ zie je een omgerekend bedrag. Als de koers ontbreekt, zie je het originele bedrag.
+8. Kies Bekijk introductie om de uitlegvideo te openen. Met Later kun je meteen verder op Home.
+9. Kies naast Valuta voor prijzen bij Taal uit NED, ENG en SRT. Nederlands is standaard. De belangrijkste knoppen en schermteksten veranderen meteen; je keuze blijft op dit apparaat bewaard.
 
 ## Eerste keer openen · Maak een account <!-- account-welcome -->
 1. Open je de geïnstalleerde app voor het eerst als gast? Kies Maak een account om je gratis te registreren.
 2. Heb je al een account? Kies Ik heb al een account om in te loggen.
-3. Kies Eerst rondkijken om meteen advertenties te bekijken. Via Inloggen bovenaan kun je later alsnog een account aanmaken.
+3. Kies Eerst rondkijken om meteen advertenties te bekijken. Tik later op Home op Registreer gratis om alsnog een account aan te maken.
 
 ## Introductievideo · Zo werkt SukuFeni <!-- intro-video -->
 1. Tik op Home op Bekijk introductie. Je ziet voorbeelden met telefoons, auto-onderdelen, kleding en diensten. De video laat ook zien hoe je een zoekvraag plaatst. Zet het geluid zo nodig uit via de videoknoppen.

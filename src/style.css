@@ -812,6 +812,8 @@ textarea {
 .delete-confirm { background: #a12520; color: white; border: 2px solid #a12520; font-weight: 700; }
 
 .discovery-intro { margin: -10px 0 18px; color: #365344; }
+.home-register { width: auto; min-height: 48px; margin-bottom: 14px; background: var(--yellow); border-color: var(--yellow); color: #10251c; font-size: 1rem; }
+.home-register svg { flex: none; }
 .discovery-home { display: grid; margin-block: 26px 0; min-width: 0; }
 .discovery-home > :is(.discovery-shelf, .discovery-categories) {
   --band: #f3f8f3;

@@ -33,7 +33,7 @@ import { Moderation } from './Moderation';
 import { ListingReport } from './ListingReport';
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, Wallet } from 'lucide-react';
+import { Bell, Bookmark, Boxes, ChartNoAxesColumn, ScanLine, ChevronDown, ChevronRight, Heart, Home, LogOut, MapPin, MessageCircle, Pause, Pencil, Play, Search, Settings, Share2, ShieldCheck, SlidersHorizontal, Tag, Tags, Trash2, UserRoundPlus, Wallet } from 'lucide-react';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import { categories, districts, initialDiscovery, listingStatusLabels, type DiscoveryFilters, type DiscoveryPage, type DiscoverySort, type Listing, type ListingStatus } from './catalog';
@@ -1262,6 +1262,10 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           }} />}
           <h1><EditableCopy id="home-title" /></h1>
           <p className="discovery-intro"><EditableCopy id="home-intro" /></p>
+          {loaded && !user && !offline && <CopyAction copyId="home-register" className="primary home-register" type="button"
+            onClick={() => { go('profile'); setProfileRegister(true); }}>
+            <UserRoundPlus size={20} aria-hidden /><EditableCopy id="home-register" insideAction />
+          </CopyAction>}
           {!android && !offline && !homeListing && !authDialog && <HomeExplainer />}
           <div className="site-layout-home-actions">
             <LayoutHandle region="home-actions" />
