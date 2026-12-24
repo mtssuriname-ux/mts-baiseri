@@ -183,11 +183,12 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Voorraad & kassa <!-- seller-pos -->
 1. Open op je eigen bedrijfsprofiel Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
-2. Kies Artikel toevoegen. Vul de naam, prijs, valuta en het aantal op voorraad in en kies Artikel opslaan. Met Bewerk pas je een artikel aan. Zet Beschikbaar in de kassa uit om het artikel te verbergen. Deze voorraadlijst is privé.
-3. Open Kassa en tik op een artikeltegel. Op je telefoon open je de lijst via Bekijk verkoop. Op een breed tabletscherm staat Huidige verkoop naast de tegels. Een verkoop gebruikt één valuta.
-4. Kies de betaalwijze en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Tik daarna op Kassabon voor de bon. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
-5. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien of kies Kassabon om de bon opnieuw te openen.
-6. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
+2. Kies Artikel toevoegen om een product of dienst met een prijs en eventueel een foto op te slaan. Vul voor een product het aantal op voorraad in. Kies Bewerk om de foto of andere gegevens later aan te passen.
+3. Kies bij Zoeken in voor Mijn SukuFeni-aanbod. Filter op Producten of Diensten en zoek op naam. Tik op een resultaat om het aan je kassalijst toe te voegen. Een beschikbare advertentiefoto wordt direct getoond. Vul voor een product het aantal in je kassavoorraad in. Voor diensten is er geen voorraadafboeking.
+4. Tik in Kassa op een tegel. Op mobiel open je de verkoop via Bekijk verkoop. Pas het aantal met plus of min aan en gebruik de prullenbak om de hele regel te verwijderen. Een verkoop gebruikt één valuta.
+5. Kies de betaalwijze en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Tik daarna op Kassabon voor de bon. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
+6. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien of kies Kassabon om de bon opnieuw te openen.
+7. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
 
 ## Kassabon · Papier van 58 mm <!-- pos-receipt -->
 1. Kies na Verkoop opslaan voor Kassabon. Je kunt ook een eerdere verkoop openen via Verkopen en daar Kassabon kiezen.

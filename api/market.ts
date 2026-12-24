@@ -29,7 +29,7 @@ import { recordReferral, referralRequest } from '../server/referrals.js';
 import { flushPush, notifyRegistration, pushSettings } from '../server/push.js';
 import { neon } from '@neondatabase/serverless';
 import { del, get, put } from '@vercel/blob';
-import sharp from 'sharp';
+import { isMarketPhoto, marketPhotoImage } from '../server/market-image.js';
 import { auth, currentUser } from '../server/auth.js';
 import { opportunities } from '../server/opportunities.js';
 import { notifications } from '../server/notifications.js';
@@ -38,7 +38,6 @@ import { discovery } from '../server/discovery.js';
 import { saved } from '../server/saved.js';
 import { categories, conditions, districts, payments } from '../src/catalog.js';
 
-const maxPhotoBytes = 2_500_000;
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 const publicListingJson = (data: unknown) => Response.json(data, {
@@ -159,16 +158,12 @@ async function saveListing(request: Request, editing: boolean) {
     return winner?.owner_id === ownerId ? json({ id })
       : targetRequest ? fail(targetError, 409) : fail('Advertentie niet gevonden.', 404);
   }
-  if (!(photo instanceof File) || !photo.size || photo.size > maxPhotoBytes ||
-    !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) {
+  if (!isMarketPhoto(photo)) {
     return fail('Kies een JPG-, PNG- of WebP-foto van maximaal 2,5 MB.', 400);
   }
   let image: Buffer;
   try {
-    const pipeline = sharp(Buffer.from(await photo.arrayBuffer()), { limitInputPixels: 16_000_000 });
-    const { format } = await pipeline.metadata();
-    if (!format || !['jpeg', 'png', 'webp'].includes(format)) throw new Error('Invalid image');
-    image = await pipeline.rotate().resize(1280, 1280, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+    image = await marketPhotoImage(photo);
   } catch {
     return fail('Deze foto kan niet worden geopend. Kies een andere foto.', 400);
   }

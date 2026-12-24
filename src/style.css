@@ -105,10 +105,6 @@ legend { font-weight: 700; }
   transition: transform var(--motion-quick) var(--motion-ease),
     background-color var(--motion-quick) ease, border-color var(--motion-quick) ease;
 }
-.home-action:active, .opportunities:active, .primary:active:not(:disabled),
-.secondary:active, button.listing:active {
-  transform: scale(.985);
-}
 .home-action.buy {
   background: linear-gradient(135deg, var(--green), #104832);
   box-shadow: 0 4px 0 #0d4230;
@@ -244,8 +240,6 @@ legend { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-quick: 0ms; --motion-screen: 0ms; }
   .screen-enter, .results-enter, .step-enter, .success svg { animation: none; }
-  .home-action:active, .opportunities:active, .primary:active:not(:disabled),
-  .secondary:active, button.listing:active { transform: none; }
 }
 
 .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }

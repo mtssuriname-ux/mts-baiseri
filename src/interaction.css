@@ -1,0 +1,33 @@
+/* Depth uses shadows and translation without moving neighbouring controls or changing card layout. */
+:where(button, [role="button"], .primary, .secondary, .upload, a.market-row):not(:disabled):not([aria-disabled="true"]) {
+  box-shadow: 0 var(--control-depth, 3px) 0 var(--control-edge, #1048324d);
+  transition: translate 115ms ease-out, box-shadow 115ms ease-out, background-color 140ms ease;
+}
+:where(.primary, .home-action.buy) { --control-edge: #103d2d; }
+:where(.top button, .bottom button, .text-button, [aria-haspopup="menu"]) {
+  --control-depth: 2px;
+  --control-edge: color-mix(in srgb, var(--nav-green) 22%, transparent);
+}
+:where(.listing, .discovery-card, .market-row, .pos-tile, .home-action) {
+  --control-depth: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(button, [role="button"], .primary, .secondary, .upload, a.market-row):not(:disabled):not([aria-disabled="true"]):hover {
+    translate: 0 -1px;
+    box-shadow: 0 calc(var(--control-depth, 3px) + 1px) 0 var(--control-edge, #1048324d);
+  }
+  :where(button.listing, button.discovery-card, .market-row, button.pos-tile, .home-action):not(:disabled):not([aria-disabled="true"]):hover {
+    translate: 0 -2px;
+    box-shadow: 0 calc(var(--control-depth, 3px) + 2px) 0 var(--control-edge, #1048324d), 0 8px 14px #10251c14;
+  }
+}
+:where(button, [role="button"], .primary, .secondary, .upload, a.market-row):not(:disabled):not([aria-disabled="true"]):active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--control-edge, #1048324d), inset 0 1px 2px #10251c21;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], .primary, .secondary, .upload, a.market-row):not(:disabled):not([aria-disabled="true"]) {
+    transition: none;
+    translate: none !important;
+  }
+}

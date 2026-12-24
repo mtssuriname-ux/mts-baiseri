@@ -53,6 +53,7 @@ import { disableCurrentPush, PushSettings } from './PushSettings';
 import { registerWebWorker, useOffline } from './offline';
 import './style.css';
 import './marketplace.css';
+import './interaction.css';
 
 type User = { id: string; name: string; email: string; emailVerified?: boolean };
 type Page = 'home' | 'search' | 'notifications' | 'profile' | 'sell' | 'mine' | 'saved' | 'requests' | 'new-request' | 'profile-edit' | 'push' | 'moderation' | 'admin-users' | 'photo-scan' | 'kerstloting' | 'kerstloting-beheer';

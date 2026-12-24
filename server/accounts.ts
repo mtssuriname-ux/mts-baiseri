@@ -21,7 +21,7 @@ async function allowed(sql:Sql,action:string,id:string,max:number,delay:number) 
 
 export async function cleanPhotos(sql:Sql) {
   const batch=await sql`SELECT path FROM public.photo_cleanup ORDER BY queued_at LIMIT 100`;
-  const paths=batch.map(row=>row.path).filter(path=>/^(?:listings|profiles)\/[\w-]+\.webp$/.test(path));
+  const paths=batch.map(row=>row.path).filter(path=>/^(?:listings|profiles|pos-items)\/[\w-]+\.webp$/.test(path));
   if (!paths.length) return;
   await del(paths);
   await sql`DELETE FROM public.photo_cleanup WHERE path=ANY(${paths}::text[])`;
