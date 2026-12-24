@@ -39,6 +39,7 @@ export const siteCopy = {
   'listing-offer': { text: 'Doe een bod', limit: 42 },
   'home-title': { text: 'Zoek je iets?', limit: 65 },
   'home-intro': { text: 'Vraag het op SukuFeni. Verkopers kunnen reageren.', limit: 220 },
+  'home-register': { text: 'Registreer gratis', limit: 55 },
   'home-categories': { text: 'Ontdek categorieën', limit: 65 },
   'home-popular': { text: 'Populair op SukuFeni', limit: 65 },
   'home-recent': { text: 'Nieuw binnen', limit: 65 },

@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Open rechtsboven het profielmenu om je profiel te bekijken, te bewerken of uit te loggen.',
+    'Nieuw op SukuFeni? Tik op Home op Registreer gratis om direct een account te maken.',
   ],
 };
 
