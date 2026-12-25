@@ -1,14 +1,22 @@
-import { Image as ImageIcon, Plus, Printer, Trash2 } from 'lucide-react';
+import { CalendarDays, Image as ImageIcon, Package, Plus, Printer, ReceiptText, ScanLine, ShoppingBag, Trash2, Volume2, VolumeOff } from 'lucide-react';
 import { PosReceipt } from './PosReceipt';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, endpoint, errorText, post, preparePhoto } from './client';
 import { currencies, formatMoney, type Currency } from './currency';
 import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment, type PosSale, type PosCatalogListing, type PosKind, type PosPublishItem } from './pos';
 import { announceStockChange, PickupOrders, StockToday } from './SharedStock';
+import { say } from './Feni';
+import { setSuccessSound, successSoundEnabled } from './successSound';
 import './seller-pos.css';
 
-const tabs = ['Kassa', 'Voorraad', 'Vandaag', 'Bestellingen', 'Verkopen'] as const;
-type PosTab = typeof tabs[number];
+const tabs = [
+  { name: 'Kassa', accent: 'checkout', Icon: ScanLine },
+  { name: 'Voorraad', accent: 'stock', Icon: Package },
+  { name: 'Vandaag', accent: 'today', Icon: CalendarDays },
+  { name: 'Bestellingen', accent: 'orders', Icon: ShoppingBag },
+  { name: 'Verkopen', accent: 'sales', Icon: ReceiptText },
+] as const;
+type PosTab = typeof tabs[number]['name'];
 type SearchRow = PosItem | PosCatalogListing;
 type ItemsPage = { items: SearchRow[]; more: boolean };
 type Source = 'items' | 'catalog';
@@ -71,6 +79,7 @@ function itemStatus(item: PosItem) {
 
 export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: string; businessName: string; publishItem?: (item: PosPublishItem) => void }) {
   const [tab, setTab] = useState<PosTab>('Kassa');
+  const [sound, setSound] = useState(successSoundEnabled);
   const storageKey = 'sukufeni:pos-draft:' + ownerId;
   const [draft, setDraft] = useState(() => readDraft(storageKey));
   const [items, setItems] = useState<ItemsPage>();
@@ -232,6 +241,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
       saveDraft();
       setLastSale(result.sale);
       setStatus('Verkoop opgeslagen. De voorraad is bijgewerkt.');
+      say('Verkoop afgerond!', 'win', undefined, 'sale');
       announceStockChange();
       reload();
     } catch (error) {
@@ -254,18 +264,23 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
     try {
       const item = { action: 'save-item', ...editor, shared: !!editor.source_listing_id, remove_photo: removePhoto,
         price_cents: Number(units) * 100 + Number(decimal.padEnd(2, '0')) };
+      let options = post(item);
       if (photo) {
         const data = new FormData();
         data.set('item', JSON.stringify(item));
         data.set('photo', photo);
-        await call('seller-pos', { method: 'POST', body: data });
-      } else await call('seller-pos', post(item));
+        options = { method: 'POST', body: data };
+      }
+      const result = await call<{ ok: boolean }>('seller-pos', options);
+      if (result.ok !== true) throw new Error('Opslaan kon niet worden bevestigd. Probeer opnieuw.');
       editItem();
       announceStockChange();
       if (tab === 'Kassa' && editor.revision === null && (editor.kind === 'service' || editor.stock > 0) && editor.active) {
         add({ ...editor, revision: 0, price_cents: item.price_cents });
       }
-      setStatus(editor.kind === 'service' ? 'Dienst opgeslagen.' : 'Artikel opgeslagen.');
+      const message = editor.kind === 'service' ? 'Dienst opgeslagen.' : 'Artikel opgeslagen.';
+      setStatus(message);
+      say(message, 'win');
       reload();
     } catch (error) {
       setActionError(errorText(error));
@@ -296,8 +311,17 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
 
   return <div className="seller-pos" data-guide="seller-pos">
     <nav className="pos-tabs" aria-label="Voorraad en kassa onderdelen">
-      {tabs.map(name => <button type="button" key={name} aria-pressed={tab === name} disabled={busy} onClick={() => showTab(name)}>{name}</button>)}
+      {tabs.map(({ name, accent, Icon }) => <button type="button" key={name} data-accent={accent}
+        aria-pressed={tab === name} disabled={busy} onClick={() => showTab(name)}>
+        <span className="pos-tab-icon"><Icon size={20} aria-hidden /></span>
+        {name}
+      </button>)}
     </nav>
+    <button type="button" className="pos-sound" aria-label="Succesgeluid" aria-pressed={sound}
+      onClick={() => { setSuccessSound(!sound); setSound(!sound); }}>
+      {sound ? <Volume2 size={18} aria-hidden /> : <VolumeOff size={18} aria-hidden />}
+      <span aria-hidden>Geluid {sound ? 'aan' : 'uit'}</span>
+    </button>
     {status && <div className="pos-feedback">
       <p ref={feedback} className="pos-success" role="status">{status}</p>
       {tab === 'Kassa' && lastSale && !draft && <button className="secondary pos-receipt-open" type="button" onClick={() => setReceipt(lastSale)}>

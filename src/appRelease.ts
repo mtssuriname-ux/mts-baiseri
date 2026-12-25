@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Voorraad & kassa deelt prijs en voorraad met je webshop. Voeg bereidingen toe, sluit de dag af en beheer afhaalbestellingen.',
+    'Herken elk onderdeel van Voorraad & kassa aan zijn eigen icoon en kleur. Feni viert bevestigde acties met confetti en een optioneel zacht geluid.',
   ],
 };
 
