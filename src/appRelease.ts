@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Herken elk onderdeel van Voorraad & kassa aan zijn eigen icoon en kleur. Feni viert bevestigde acties met confetti en een optioneel zacht geluid.',
+    'Werk schermvullend op tablet en desktop, combineer betaalwijzen en druk na het opslaan meteen een 58mm-kassabon af.',
   ],
 };
 

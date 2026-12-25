@@ -3,7 +3,7 @@ import { PosReceipt } from './PosReceipt';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, endpoint, errorText, post, preparePhoto } from './client';
 import { currencies, formatMoney, type Currency } from './currency';
-import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment, type PosSale, type PosCatalogListing, type PosKind, type PosPublishItem } from './pos';
+import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment, type PosPaymentPart, type PosSale, type PosCatalogListing, type PosKind, type PosPublishItem } from './pos';
 import { announceStockChange, PickupOrders, StockToday } from './SharedStock';
 import { say } from './Feni';
 import { setSuccessSound, successSoundEnabled } from './successSound';
@@ -20,17 +20,28 @@ type PosTab = typeof tabs[number]['name'];
 type SearchRow = PosItem | PosCatalogListing;
 type ItemsPage = { items: SearchRow[]; more: boolean };
 type Source = 'items' | 'catalog';
-type Draft = { id: string; currency: Currency; payment: PosPayment; lines: PosLine[]; submitted: boolean };
+type Draft = {
+  id: string; currency: Currency; payment: PosPayment | 'split'; lines: PosLine[]; submitted: boolean;
+  split?: Partial<Record<PosPayment, string>>;
+};
 type ItemEditor = Omit<PosItem, 'revision' | 'price_cents'> & { revision: number | null; price: string };
-const paymentOptions = Object.entries(posPayments);
+const paymentOptions = Object.keys(posPayments) as PosPayment[];
 const salesTime = new Intl.DateTimeFormat('nl-SR', { timeZone: 'America/Paramaribo', hour: '2-digit', minute: '2-digit' });
 const money = (cents: number | string, currency: Currency) => formatMoney(Number(cents) / 100, currency);
 
 function readDraft(key: string): Draft | undefined {
   try {
     const draft: Draft | null = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (draft?.lines?.length && isPosPayment(draft.payment) && currencies.includes(draft.currency)) return draft;
+    if (draft?.lines?.length && (isPosPayment(draft.payment) || draft.payment === 'split') && currencies.includes(draft.currency)) return draft;
   } catch { /* Storage may be unavailable. */ }
+}
+
+function amountCents(input: string) {
+  const value = input.trim();
+  if (!value) return 0;
+  if (!/^\d{1,12}([,.]\d{1,2})?$/.test(value)) return NaN;
+  const [whole, decimal = ''] = value.replace(',', '.').split('.');
+  return Number(whole) * 100 + Number(decimal.padEnd(2, '0'));
 }
 
 function pageButtons(page: number, more: boolean, navigate: (page: number) => void) {
@@ -103,7 +114,15 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
   const [actionError, setActionError] = useState('');
   const [status, setStatus] = useState('');
   const [lastSale, setLastSale] = useState<PosSale>();
-  const [receipt, setReceipt] = useState<PosSale>();
+  const [receipt, setReceipt] = useState<{ sale: PosSale; fresh?: boolean }>();
+  const total = draft?.lines.reduce((sum, line) => sum + line.price_cents * line.quantity, 0) ?? 0;
+  const parts: PosPaymentPart[] = draft?.payment === 'split'
+    ? paymentOptions.map(payment => ({ payment, amount_cents: amountCents(draft.split?.[payment] ?? '') }))
+    : [];
+  const validAmounts = parts.every(part => Number.isSafeInteger(part.amount_cents));
+  const payments = parts.filter(part => part.amount_cents > 0);
+  const remaining = total - payments.reduce((sum, part) => sum + part.amount_cents, 0);
+  const validSplit = validAmounts && payments.length >= 2 && remaining === 0;
   const checkoutForm = useRef<HTMLFormElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
 
@@ -224,13 +243,16 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
 
   async function checkout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft || busy) return;
+    if (!draft || busy || (draft.payment === 'split' && !validSplit)) return;
     setBusy(true);
     setActionError('');
     const pending = { ...draft, submitted: true };
     saveDraft(pending);
     try {
-      const response = await fetch(endpoint('seller-pos'), post({ action: 'checkout', ...pending }));
+      const response = await fetch(endpoint('seller-pos'), post({
+        action: 'checkout', id: pending.id, currency: pending.currency, payment: pending.payment, lines: pending.lines,
+        ...(pending.payment === 'split' && { payments }),
+      }));
       const result = await response.json();
       if (!response.ok) {
         // A known rejection allows edits. A lost reply can be retried with the same sale ID.
@@ -244,6 +266,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
       say('Verkoop afgerond!', 'win', undefined, 'sale');
       announceStockChange();
       reload();
+      setReceipt({ sale: result.sale, fresh: true });
     } catch (error) {
       setActionError(errorText(error));
     } finally {
@@ -310,21 +333,23 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
   const editorPhoto = editor && (photoPreview ?? itemPhoto(removePhoto ? { ...editor, has_photo: false } : editor));
 
   return <div className="seller-pos" data-guide="seller-pos">
-    <nav className="pos-tabs" aria-label="Voorraad en kassa onderdelen">
-      {tabs.map(({ name, accent, Icon }) => <button type="button" key={name} data-accent={accent}
-        aria-pressed={tab === name} disabled={busy} onClick={() => showTab(name)}>
-        <span className="pos-tab-icon"><Icon size={20} aria-hidden /></span>
-        {name}
-      </button>)}
-    </nav>
-    <button type="button" className="pos-sound" aria-label="Succesgeluid" aria-pressed={sound}
-      onClick={() => { setSuccessSound(!sound); setSound(!sound); }}>
-      {sound ? <Volume2 size={18} aria-hidden /> : <VolumeOff size={18} aria-hidden />}
-      <span aria-hidden>Geluid {sound ? 'aan' : 'uit'}</span>
-    </button>
+    <div className="pos-toolbar">
+      <nav className="pos-tabs" aria-label="Voorraad en kassa onderdelen">
+        {tabs.map(({ name, accent, Icon }) => <button type="button" key={name} data-accent={accent}
+          aria-pressed={tab === name} disabled={busy} onClick={() => showTab(name)}>
+          <span className="pos-tab-icon"><Icon size={20} aria-hidden /></span>
+          {name}
+        </button>)}
+      </nav>
+      <button type="button" className="pos-sound" aria-label="Succesgeluid" aria-pressed={sound}
+        onClick={() => { setSuccessSound(!sound); setSound(!sound); }}>
+        {sound ? <Volume2 size={18} aria-hidden /> : <VolumeOff size={18} aria-hidden />}
+        <span aria-hidden>Geluid {sound ? 'aan' : 'uit'}</span>
+      </button>
+    </div>
     {status && <div className="pos-feedback">
       <p ref={feedback} className="pos-success" role="status">{status}</p>
-      {tab === 'Kassa' && lastSale && !draft && <button className="secondary pos-receipt-open" type="button" onClick={() => setReceipt(lastSale)}>
+      {tab === 'Kassa' && lastSale && !draft && <button className="secondary pos-receipt-open" type="button" onClick={() => setReceipt({ sale: lastSale })}>
         <Printer size={18} aria-hidden /> Kassabon
       </button>}
     </div>}
@@ -451,11 +476,32 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
         </li>)}
       </ul>
       <label>Betaalwijze<select value={draft.payment} disabled={busy || draft.submitted}
-        onChange={event => { if (isPosPayment(event.target.value)) saveDraft({ ...draft, payment: event.target.value }); }}>
-        {paymentOptions.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        onChange={event => {
+          const payment = event.target.value;
+          if (isPosPayment(payment) || payment === 'split') saveDraft({ ...draft, payment });
+        }}>
+        {paymentOptions.map(key => <option key={key} value={key}>{posPayments[key]}</option>)}
+        <option value="split" disabled={total === 0 && draft.payment !== 'split'}>Meerdere betaalwijzen</option>
       </select></label>
-      <div className="pos-total"><strong>Totaal</strong><strong>{money(draft.lines.reduce((sum, line) => sum + line.price_cents * line.quantity, 0), draft.currency)}</strong></div>
-      <button className="primary pos-checkout" disabled={busy}>{busy ? 'Opslaan…' : draft.submitted ? 'Opnieuw proberen' : 'Verkoop opslaan'}</button>
+      {draft.payment === 'split' && <fieldset className="pos-split" disabled={busy || draft.submitted}>
+        <legend>Bedrag per betaalwijze ({draft.currency})</legend>
+        <div className="pos-fields">
+          {paymentOptions.map(payment => <label key={payment}>{posPayments[payment]}
+            <input inputMode="decimal" type="text" maxLength={15} placeholder="0,00" value={draft.split?.[payment] ?? ''}
+              onChange={event => saveDraft({ ...draft, split: { ...draft.split, [payment]: event.target.value } })} />
+          </label>)}
+        </div>
+        <p role="status" className={!validAmounts || remaining < 0 ? 'error' : undefined}>
+          {!validAmounts ? 'Vul bedragen in met maximaal twee decimalen.'
+            : remaining > 0 ? 'Nog te verdelen: ' + money(remaining, draft.currency)
+            : remaining < 0 ? 'Te veel ingevuld: ' + money(-remaining, draft.currency)
+            : payments.length < 2 ? 'Vul bedragen in voor minstens twee betaalwijzen.' : 'Het totale bedrag is verdeeld.'}
+        </p>
+      </fieldset>}
+      <div className="pos-total"><strong>Totaal</strong><strong>{money(total, draft.currency)}</strong></div>
+      <button className="primary pos-checkout" disabled={busy || (draft.payment === 'split' && !validSplit)}>
+        {busy ? 'Opslaan…' : draft.submitted ? 'Opnieuw proberen' : 'Verkoop opslaan'}
+      </button>
     </form>}
     {tab === 'Kassa' && !draft && <aside className="pos-cart-empty">
       <h3>Huidige verkoop</h3>
@@ -482,11 +528,12 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
         {sales.sales.length ? <ul className="pos-rows">
           {sales.sales.map(sale => <li key={sale.id}>
             <details className="pos-sale">
-              <summary><span><strong>{money(sale.total_cents, sale.currency)}</strong><small>{salesTime.format(new Date(sale.created_at))} · {posPayments[sale.payment]}{sale.voided_at && ' · Geannuleerd'}</small></span></summary>
+              <summary><span><strong>{money(sale.total_cents, sale.currency)}</strong><small>{salesTime.format(new Date(sale.created_at))} · {sale.payments?.length ? 'Meerdere betaalwijzen' : posPayments[sale.payment]}{sale.voided_at && ' · Geannuleerd'}</small></span></summary>
               <ul className="pos-sale-lines">{sale.lines.map(line => <li key={line.id}>
                 <span>{line.quantity} × {line.name}</span><strong>{money(line.quantity * line.price_cents, sale.currency)}</strong>
               </li>)}</ul>
-              <button type="button" className="secondary pos-receipt-open" onClick={() => setReceipt(sale)}>
+              {sale.payments?.map(part => <p key={part.payment}>{posPayments[part.payment]} · {money(part.amount_cents, sale.currency)}</p>)}
+              <button type="button" className="secondary pos-receipt-open" onClick={() => setReceipt({ sale })}>
                 <Printer size={18} aria-hidden /> Kassabon
               </button>
               {!sale.voided_at && (confirmVoid === sale.id ? <div className="pos-confirm">
@@ -503,7 +550,8 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
       </>}
     </>}
 
-    {receipt && <PosReceipt key={receipt.id} sale={receipt} businessName={businessName} close={() => setReceipt(undefined)} />}
+    {receipt && <PosReceipt key={receipt.sale.id} sale={receipt.sale} fresh={receipt.fresh}
+      businessName={businessName} close={() => setReceipt(undefined)} />}
   </div>;
 }
 

@@ -185,11 +185,11 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Onder Berichten → Modulemeldingen zie je wanneer de beheerder je aanvraag heeft bekeken, goedgekeurd of afgewezen. Is Voorraad & kassa goedgekeurd? Tik op Voorraad & kassa boven het aanbod op je eigen profiel of kies Open Voorraad & kassa via Meer → Modules.
 
 ## Voorraad & kassa <!-- seller-pos -->
-1. Tik op Voorraad & kassa boven het aanbod op je eigen bedrijfsprofiel. Je kunt de module ook openen via Meer → Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
+1. Tik op Voorraad & kassa boven het aanbod op je eigen bedrijfsprofiel. Je kunt de module ook openen via Meer → Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren. Op tablet en desktop vult de werkruimte het venster. De tabbladen en Sluiten blijven bovenaan beschikbaar.
 2. Kies Artikel toevoegen om een product of dienst met een prijs en eventueel een foto op te slaan. Vul voor een product het aantal op voorraad in. Kies Bewerk om de foto of andere gegevens later aan te passen.
 3. Kies bij Zoeken in voor Mijn SukuFeni-aanbod om een advertentie aan je kassa te koppelen. Bewerk een gekoppeld artikel om dezelfde prijs in je kassa en webshop te wijzigen. Voor diensten wordt geen voorraad afgeboekt.
 4. Tik in Kassa op een tegel. Op mobiel open je de verkoop via Bekijk verkoop. Pas het aantal met plus of min aan en gebruik de prullenbak om de hele regel te verwijderen. Een verkoop gebruikt één valuta.
-5. Kies de betaalwijze en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Tik daarna op Kassabon voor de bon. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
+5. Kies een Betaalwijze of kies Meerdere betaalwijzen. Vul per gebruikte betaalwijze het ontvangen bedrag in. Zodra de bedragen samen gelijk zijn aan het totaal, kun je Verkoop opslaan kiezen. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking. Na bevestiging wordt de voorraad bijgewerkt en opent het bonvoorbeeld automatisch.
 6. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien of kies Kassabon om de bon opnieuw te openen.
 7. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
 8. Herken Kassa, Voorraad, Vandaag, Bestellingen en Verkopen aan hun eigen kleur en icoon. Feni viert geslaagde acties met confetti als je apparaat beweging toestaat. Tik op Geluid uit om een kort succesgeluid aan te zetten. Tik op Geluid aan om het weer uit te zetten. Deze keuze geldt op dit apparaat ook voor succesmeldingen van Feni elders in SukuFeni.
@@ -215,8 +215,8 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 3. Kies Bestelling annuleren en Annulering bevestigen om eerder gereserveerde stuks weer beschikbaar te maken.
 
 ## Kassabon · Papier van 58 mm <!-- pos-receipt -->
-1. Kies na Verkoop opslaan voor Kassabon. Je kunt ook een eerdere verkoop openen via Verkopen en daar Kassabon kiezen.
-2. Controleer de artikelen, het totaal en de betaalwijze in het voorbeeld. Tik op Kassabon afdrukken.
+1. Na Verkoop opslaan opent Kassabon · 58 mm automatisch. Een eerder opgeslagen bon open je via Verkopen → Kassabon.
+2. Controleer de artikelen, het totaal en de bedragen per betaalwijze. Tik op Kassabon afdrukken. Na het afdrukvenster ga je terug naar de lege kassa. Kies Nieuwe verkoop om direct door te gaan of als je browser het bonvoorbeeld open laat staan.
 3. Kies je printer en een papierformaat van 58 mm. Gebruik 100% schaal en schakel kop- en voetteksten uit als je afdrukvenster die opties aanbiedt. Op Android kies je een printer via de afdrukservice van je toestel.
 
 ## Berichten · Modulemeldingen <!-- module-notices -->
