@@ -1,4 +1,4 @@
-import { CalendarDays, Image as ImageIcon, Package, Plus, Printer, ReceiptText, ScanLine, ShoppingBag, Trash2, Volume2, VolumeOff } from 'lucide-react';
+import { ArrowLeftRight, Banknote, CalendarDays, ChevronDown, CreditCard, Image as ImageIcon, Package, Plus, Printer, ReceiptText, ScanLine, ShoppingBag, Trash2, Volume2, VolumeOff, Wallet } from 'lucide-react';
 import { PosReceipt } from './PosReceipt';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, endpoint, errorText, post, preparePhoto } from './client';
@@ -27,6 +27,7 @@ type Draft = {
 };
 type ItemEditor = Omit<PosItem, 'revision' | 'price_cents'> & { revision: number | null; price: string };
 const paymentOptions = Object.keys(posPayments) as PosPayment[];
+const paymentIcons = { cash: Banknote, card: CreditCard, transfer: ArrowLeftRight, other: Wallet };
 const salesTime = new Intl.DateTimeFormat('nl-SR', { timeZone: 'America/Paramaribo', hour: '2-digit', minute: '2-digit' });
 const money = (cents: number | string, currency: Currency) => formatMoney(Number(cents) / 100, currency);
 
@@ -532,46 +533,85 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
     </aside>}
     </div>}
 
-    {tab === 'Verkopen' && <>
-      <label>Verkoopdatum<input type="date" value={day} max={surinameDay()} min="2000-01-01"
-        onChange={event => { if (event.target.value) { setDay(event.target.value); setPage(0); setSales(undefined); setConfirmVoid(undefined); } }} /></label>
+    {tab === 'Verkopen' && <section className="pos-sales">
+      <div className="pos-sales-header">
+        <h3>Dagtotaal</h3>
+        <label className="pos-sales-date">Verkoopdatum<input type="date" value={day} max={surinameDay()} min="2000-01-01"
+          onChange={event => { if (event.target.value) { setDay(event.target.value); setPage(0); setSales(undefined); setConfirmVoid(undefined); } }} /></label>
+      </div>
       {!sales && !loadError && <p role="status">Verkopen laden…</p>}
       {sales && <>
-        {sales.totals.length > 0 && <div className="pos-day">
-          <h3>Dagtotaal</h3>
-          {currencies.map(currency => {
-            const payments = sales.totals.filter(row => row.currency === currency);
-            if (!payments.length) return null;
-            return <div className="pos-currency" key={currency}>
-              <strong>{money(payments.reduce((sum, row) => sum + Number(row.total_cents), 0), currency)}</strong>
-              <small>{payments.map(row => posPayments[row.payment] + ' ' + money(row.total_cents, currency)).join(' · ')}</small>
-            </div>;
-          })}
-        </div>}
-        {sales.sales.length ? <ul className="pos-rows">
+        {sales.totals.length ? currencies.map(currency => {
+          const payments = sales.totals.filter(row => row.currency === currency);
+          if (!payments.length) return null;
+          const dayTotal = payments.reduce((sum, row) => sum + Number(row.total_cents), 0);
+          return <dl className="pos-sales-totals" aria-label={'Dagtotaal in ' + currency} key={currency}>
+            <div className="pos-sales-total-card is-total">
+              <dt><ReceiptText size={19} aria-hidden /> Totaal</dt>
+              <dd>{money(dayTotal, currency)}</dd>
+            </div>
+            {paymentOptions.map(payment => {
+              const row = payments.find(entry => entry.payment === payment);
+              if (!row) return null;
+              const Icon = paymentIcons[payment];
+              return <div className="pos-sales-total-card" data-payment={payment} key={payment}>
+                <dt><Icon size={19} aria-hidden /> {posPayments[payment]}</dt>
+                <dd>{money(row.total_cents, currency)}</dd>
+              </div>;
+            })}
+          </dl>;
+        }) : <p className="pos-sales-empty">Geen geboekte omzet op deze datum.</p>}
+
+        <h3>Transacties</h3>
+        {sales.sales.length ? <ul className="pos-sales-list">
           {sales.sales.map(sale => <li key={sale.id}>
             <details className="pos-sale">
-              <summary><span><strong>{money(sale.total_cents, sale.currency)}</strong><small>{salesTime.format(new Date(sale.created_at))} · {sale.payments?.length ? 'Meerdere betaalwijzen' : posPayments[sale.payment]}{sale.voided_at && ' · Geannuleerd'}</small></span></summary>
-              <ul className="pos-sale-lines">{sale.lines.map(line => <li key={line.id}>
-                <span>{line.quantity} × {line.name}</span><strong>{money(line.quantity * line.price_cents, sale.currency)}</strong>
-              </li>)}</ul>
-              {sale.payments?.map(part => <p key={part.payment}>{posPayments[part.payment]} · {money(part.amount_cents, sale.currency)}</p>)}
-              <button type="button" className="secondary pos-receipt-open" onClick={() => setReceipt({ sale })}>
-                <Printer size={18} aria-hidden /> Kassabon
-              </button>
-              {!sale.voided_at && (confirmVoid === sale.id ? <div className="pos-confirm">
-                <p>De artikelen gaan terug op voorraad. De verkoop blijft zichtbaar als geannuleerd.</p>
-                <button className="secondary" type="button" disabled={busy} onClick={() => void voidSale(sale.id)}>Bevestig annulering</button>
-                <button className="text-button" type="button" disabled={busy} onClick={() => setConfirmVoid(undefined)}>Terug</button>
-              </div> : <button type="button" className="text-button pos-void" disabled={busy} onClick={() => {
-                setActionError(''); setConfirmVoid(sale.id);
-              }}>Verkoop annuleren</button>)}
+              <summary>
+                <span className="pos-sale-icon"><ReceiptText size={21} aria-hidden /></span>
+                <span className="pos-sale-heading">
+                  <strong>{money(sale.total_cents, sale.currency)}</strong>
+                  <span className="pos-sale-meta">
+                    <time dateTime={sale.created_at}>{salesTime.format(new Date(sale.created_at))}</time>
+                    <span>{sale.payments?.length ? 'Meerdere betaalwijzen' : posPayments[sale.payment]}</span>
+                  </span>
+                  {sale.voided_at && <span className="pos-sale-voided">Geannuleerd</span>}
+                </span>
+                <ChevronDown className="pos-sale-chevron" size={20} aria-hidden />
+              </summary>
+              <div className="pos-sale-content">
+                <h4>Artikelen</h4>
+                <ul className="pos-sale-lines">{sale.lines.map(line => <li key={line.id}>
+                  <span>{line.quantity} × {line.name}</span><strong>{money(line.quantity * line.price_cents, sale.currency)}</strong>
+                </li>)}</ul>
+                {!!sale.payments?.length && <>
+                  <h4>Betalingen</h4>
+                  <dl className="pos-sale-payments">{sale.payments.map(part => <div key={part.payment} data-payment={part.payment}>
+                    <dt>{posPayments[part.payment]}</dt>
+                    <dd>{money(part.amount_cents, sale.currency)}</dd>
+                  </div>)}</dl>
+                </>}
+                <div className="pos-sale-actions">
+                  <button type="button" className="secondary pos-receipt-open" onClick={() => setReceipt({ sale })}>
+                    <Printer size={18} aria-hidden /> Kassabon
+                  </button>
+                  {!sale.voided_at && confirmVoid !== sale.id && <button type="button" className="text-button pos-void" disabled={busy} onClick={() => {
+                    setActionError(''); setConfirmVoid(sale.id);
+                  }}>Verkoop annuleren</button>}
+                </div>
+                {!sale.voided_at && confirmVoid === sale.id && <div className="pos-confirm">
+                  <p>De artikelen gaan terug op voorraad. De verkoop blijft zichtbaar als geannuleerd.</p>
+                  <div className="pos-sale-actions">
+                    <button className="secondary" type="button" disabled={busy} onClick={() => void voidSale(sale.id)}>Bevestig annulering</button>
+                    <button className="text-button" type="button" disabled={busy} onClick={() => setConfirmVoid(undefined)}>Terug</button>
+                  </div>
+                </div>}
+              </div>
             </details>
           </li>)}
-        </ul> : <p>Geen verkopen op deze datum.</p>}
+        </ul> : <p className="pos-sales-empty">Geen verkopen op deze datum.</p>}
         {pageButtons(page, sales.more, next => { setSales(undefined); setPage(next); })}
       </>}
-    </>}
+    </section>}
 
     {receipt && <PosReceipt key={receipt.sale.id} sale={receipt.sale} fresh={receipt.fresh} cashChange={receipt.cashChange}
       businessName={businessName} close={() => setReceipt(undefined)} />}
