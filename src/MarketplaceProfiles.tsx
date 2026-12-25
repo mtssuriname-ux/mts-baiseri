@@ -3,6 +3,7 @@ import { ListingViewedCount, VisitorCounts, type TrafficTotals } from './Visitor
 import { useSiteTraffic } from './siteTraffic';
 import { useT } from './Locale';
 import { SellerModuleSheet, SellerModuleShortcuts, SellerProfileActions, useSellerModuleAccess } from './SellerProfileActions';
+import type { PosPublishItem } from './pos';
 import type { SellerModule } from './sellerModules';
 import { DisplayPrice } from './Pricing';
 import { ListingCategoryBadge, storefrontCategoryTone } from './ListingCategoryBadge';
@@ -169,7 +170,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
   username: string; ownUsername?: string; userId?: string; signIn?: () => void; registerSeller?: () => void; openListing: (listing: Listing) => void; ownerActions?: (sellerTools: ReactNode) => ReactNode; editProfile?: () => void; openAdmin?: () => void;
   accountEmail?: string; emailVerified?: boolean;
   recordPublicShop?: boolean; ownerToolsInitiallyOpen?: boolean;
-  ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void };
+  ownerCatalog?: { kind?: CatalogKind; select: (kind: CatalogKind) => void; add: (kind: CatalogKind) => void; publishItem?: (item: PosPublishItem) => void };
 }) {
   const t = useT();
   const [localKind, setLocalKind] = useState<CatalogKind>();
@@ -326,7 +327,8 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
       <span><strong>{item.title}</strong><ListingCategoryBadge item={item}
         storefront={data.serviceCategories?.find(category => category.id === item.storefront_category_id)} />
       <span className="storefront-item-meta"><b><DisplayPrice item={item} /></b>
-        {!services && <small>{t(item.condition)}</small>}</span>{managing && <ListingViewedCount item={item} />}</span>
+        {!services && <small>{t(item.condition)}</small>}</span>
+        {typeof item.pickup_available === 'number' && <small>{item.pickup_available > 0 ? item.pickup_available + ' beschikbaar voor afhalen' : 'Uitverkocht'}</small>}{managing && <ListingViewedCount item={item} />}</span>
     </button>)}</div>}
     {header && message && <><p role="alert" className="error">{message}</p><button className="secondary" onClick={retry}>{t("Probeer opnieuw")}</button></>}
     {data?.next && !message && <CopyAction copyId="store-more" className="secondary market-more" onClick={more} disabled={loadingMore}>
@@ -336,7 +338,7 @@ export function PublicMarketplaceProfile({ username, ownUsername, userId, accoun
       <CopyAction copyId="store-register" type="button" className="text-button" onClick={registerSeller}><EditableCopy id="store-register" insideAction /></CopyAction>
     </footer>}
     {managing && business && userId && openModule && <SellerModuleSheet module={openModule} requests={moduleAccess.requests}
-      ownerId={userId} businessName={business.business_name} close={() => setOpenModule(undefined)} />}
+      ownerId={userId} businessName={business.business_name} publishItem={ownerCatalog?.publishItem} close={() => setOpenModule(undefined)} />}
     {managing && managingCategories && <StorefrontCategories close={() => setManagingCategories(false)}
       onChange={() => setCategoryRevision(value => value + 1)} />}
     {contact && userId && <Chat listingId={contact} sellerName={name} onClose={() => setContact(undefined)} />}

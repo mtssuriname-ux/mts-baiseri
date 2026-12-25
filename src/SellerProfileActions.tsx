@@ -1,3 +1,4 @@
+import type { PosPublishItem } from './pos';
 import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import type { CopyKey } from './siteCopy';
 import { useT } from './Locale';
@@ -14,7 +15,7 @@ type Sheet = 'profile-listing-type' | 'seller-upgrade' | 'seller-modules' | 'sel
 const moduleIcons = { customers: Users, inventory: Package, orders: ShoppingBag };
 const moduleKeys = ['customers', 'inventory', 'orders'] as const;
 
-type ModulePanelProps = { ownerId: string; businessName: string };
+type ModulePanelProps = { ownerId: string; businessName: string; publishItem?: (item: PosPublishItem) => void };
 const modulePanels: Partial<Record<SellerModule, { topic: Sheet; title: CopyKey; Panel: ComponentType<ModulePanelProps> }>> = {
   inventory: { topic: 'seller-pos', title: 'profile-pos', Panel: SellerPos },
 };
@@ -75,13 +76,13 @@ export function SellerModuleShortcuts({ requests, open }: {
   })}</>;
 }
 
-export function SellerModuleSheet({ ownerId, businessName, module, requests, close }: ModulePanelProps & {
+export function SellerModuleSheet({ ownerId, businessName, publishItem, module, requests, close }: ModulePanelProps & {
   module: SellerModule; requests?: ModuleRequests; close: () => void;
 }) {
   const panel = modulePanels[module];
   if (!panel || !moduleCanOpen(module, requests)) return null;
   return <ProfileSheet topic={panel.topic} title={panel.title} close={close}>
-    <panel.Panel ownerId={ownerId} businessName={businessName} />
+    <panel.Panel ownerId={ownerId} businessName={businessName} publishItem={publishItem} />
   </ProfileSheet>;
 }
 
@@ -177,6 +178,7 @@ function ModuleOptions({ access, openModule }: { access: ModuleAccess; openModul
     {requests && choice && <div className="seller-module-detail">
       <h3>{t(sellerModules[choice].label)}</h3>
       <p>{t(sellerModules[choice].description)}</p>
+      {choice === 'orders' && <p className="field-hint">Afhaalbestellingen zijn al beschikbaar via Voorraad &amp; kassa.</p>}
       {!modulePanels[choice] && <p className="field-hint">Deze module is in voorbereiding. Bij goedkeuring krijg je toegang zodra de module beschikbaar is.</p>}
       {moduleCanOpen(choice, requests)
         ? <button type="button" className="primary seller-pos-open" onClick={() => openModule(choice)}>Open {t(sellerModules[choice].label)}</button>

@@ -1,6 +1,6 @@
 export const sellerModules = {
   customers: { label: 'Klanten', description: 'Je eigen klantenlijst beheren.' },
-  inventory: { label: 'Voorraad & kassa', description: 'Voorraad bijhouden en verkopen aan de balie.' },
+  inventory: { label: 'Voorraad & kassa', description: 'Eén voorraad en prijs voor de kassa en webshop, met afhaalbestellingen.' },
   orders: { label: 'Online bestellingen', description: 'Bestellingen voor je winkel beheren.' },
 } as const;
 

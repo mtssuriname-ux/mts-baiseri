@@ -187,11 +187,31 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 ## Voorraad & kassa <!-- seller-pos -->
 1. Tik op Voorraad & kassa boven het aanbod op je eigen bedrijfsprofiel. Je kunt de module ook openen via Meer → Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren.
 2. Kies Artikel toevoegen om een product of dienst met een prijs en eventueel een foto op te slaan. Vul voor een product het aantal op voorraad in. Kies Bewerk om de foto of andere gegevens later aan te passen.
-3. Kies bij Zoeken in voor Mijn SukuFeni-aanbod. Filter op Producten of Diensten en zoek op naam. Tik op een resultaat om het aan je kassalijst toe te voegen. Een beschikbare advertentiefoto wordt direct getoond. Vul voor een product het aantal in je kassavoorraad in. Voor diensten is er geen voorraadafboeking.
+3. Kies bij Zoeken in voor Mijn SukuFeni-aanbod om een advertentie aan je kassa te koppelen. Bewerk een gekoppeld artikel om dezelfde prijs in je kassa en webshop te wijzigen. Voor diensten wordt geen voorraad afgeboekt.
 4. Tik in Kassa op een tegel. Op mobiel open je de verkoop via Bekijk verkoop. Pas het aantal met plus of min aan en gebruik de prullenbak om de hele regel te verwijderen. Een verkoop gebruikt één valuta.
 5. Kies de betaalwijze en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Tik daarna op Kassabon voor de bon. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
 6. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien of kies Kassabon om de bon opnieuw te openen.
 7. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
+
+## Advertentie koppelen aan voorraad <!-- stock-link -->
+1. Open Voorraad → Mijn SukuFeni-aanbod. Kies Koppel bestaand artikel voor iets dat al in je kassa staat of Nieuw artikel om het aan te maken. Kies Samenvoegen als een oudere koppeling nog aparte prijzen heeft.
+2. Kies het bestaande artikel bij Zoek in je kassalijst. Controleer de prijs en het werkelijke aantal op voorraad. Tik op Artikel opslaan. De aantallen worden niet opgeteld.
+3. Heb je alleen een kassa-artikel? Kies Plaats in webshop om de advertentie vanuit dat artikel te maken. Vul de advertentiegegevens aan. De voorraad blijft bij hetzelfde artikel.
+4. Vink bij het gekoppelde product Online bestellen voor afhalen aan om afhaalbestellingen mogelijk te maken. Zodra het vrije aantal nul is, staat er Uitverkocht.
+
+## Dagvoorraad en bereidingen <!-- stock-today -->
+1. Ga naar Voorraad → Bewerk en vul Stuks per bereiding in. Open Vandaag. Pas het aantal voor deze bereiding aan als het afwijkt en kies Bereiding toevoegen.
+2. Kies Meenemen naar morgen om de vrije voorraad te behouden. Kies Afboeken en Bevestig afboeking om de vrije stuks af te schrijven. Gereserveerde aantallen blijven voor de klant staan.
+3. Controleer het Voorraadlog van vandaag. Als aantallen ondertussen zijn gewijzigd, vernieuw dan het overzicht voordat je opnieuw afboekt.
+
+## Een artikel bestellen voor afhalen <!-- pickup-order -->
+1. Open een advertentie met Bestel voor afhalen. Log in, kies Aantal en tik op Reserveer voor afhalen. Gereserveerde stuks zijn niet meer beschikbaar voor een andere verkoop.
+2. Ga naar Profiel → Meer → Mijn bestellingen om je bestelling terug te vinden of te annuleren. Spreek het afhalen af met de verkoper en betaal bij het afhalen.
+
+## Afhaalbestellingen beheren <!-- pickup-sales -->
+1. Open Voorraad & kassa → Bestellingen. Kies Vernieuwen voor de nieuwste bestellingen.
+2. Bij afhalen kies je Afgehaald, de betaalwijze en Afhalen bevestigen. De verkoop verschijnt onder Verkopen. De gereserveerde stuks worden afgeboekt zonder het vrije aantal nog eens te verlagen.
+3. Kies Bestelling annuleren en Annulering bevestigen om eerder gereserveerde stuks weer beschikbaar te maken.
 
 ## Kassabon · Papier van 58 mm <!-- pos-receipt -->
 1. Kies na Verkoop opslaan voor Kassabon. Je kunt ook een eerdere verkoop openen via Verkopen en daar Kassabon kiezen.

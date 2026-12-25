@@ -3,10 +3,11 @@ import { PosReceipt } from './PosReceipt';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, endpoint, errorText, post, preparePhoto } from './client';
 import { currencies, formatMoney, type Currency } from './currency';
-import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment, type PosSale, type PosCatalogListing, type PosKind } from './pos';
+import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment, type PosSale, type PosCatalogListing, type PosKind, type PosPublishItem } from './pos';
+import { announceStockChange, PickupOrders, StockToday } from './SharedStock';
 import './seller-pos.css';
 
-const tabs = ['Kassa', 'Voorraad', 'Verkopen'] as const;
+const tabs = ['Kassa', 'Voorraad', 'Vandaag', 'Bestellingen', 'Verkopen'] as const;
 type PosTab = typeof tabs[number];
 type SearchRow = PosItem | PosCatalogListing;
 type ItemsPage = { items: SearchRow[]; more: boolean };
@@ -36,7 +37,7 @@ function blankItem(listing?: PosCatalogListing): ItemEditor {
   return {
     id: crypto.randomUUID(), revision: null, active: true, currency: listing?.currency ?? 'SRD', stock: 0,
     name: listing?.name.slice(0, 100) ?? '', price: listing?.price_cents == null ? '' : editablePrice(listing.price_cents),
-    kind: listing?.kind ?? 'product', source_listing_id: listing?.id ?? null, has_photo: false, has_source_photo: listing?.has_photo ?? false,
+    kind: listing?.kind ?? 'product', shared: !!listing, source_listing_id: listing?.id ?? null, has_photo: false, has_source_photo: listing?.has_photo ?? false,
   };
 }
 
@@ -55,17 +56,20 @@ function PosPhoto({ src }: { src: string }) {
     : <img className="pos-photo" src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
 
+function availableStock(item: PosItem) { return item.stock - (item.reserved ?? 0); }
+
 function available(item: PosItem) {
-  return item.active && (item.kind === 'service' || item.stock > 0);
+  return item.active && (item.kind === 'service' || availableStock(item) > 0);
 }
 
 function itemStatus(item: PosItem) {
   if (!item.active) return 'Uitgeschakeld';
   if (item.kind === 'service') return 'Dienst';
-  return item.stock ? 'Voorraad ' + item.stock : 'Uitverkocht';
+  const stock = availableStock(item);
+  return (stock ? 'Voorraad ' + stock : 'Uitverkocht') + (item.reserved ? ' · ' + item.reserved + ' gereserveerd' : '');
 }
 
-export function SellerPos({ ownerId, businessName }: { ownerId: string; businessName: string }) {
+export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: string; businessName: string; publishItem?: (item: PosPublishItem) => void }) {
   const [tab, setTab] = useState<PosTab>('Kassa');
   const storageKey = 'sukufeni:pos-draft:' + ownerId;
   const [draft, setDraft] = useState(() => readDraft(storageKey));
@@ -83,6 +87,7 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
   const [page, setPage] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [editor, setEditor] = useState<ItemEditor>();
+  const [linkListing, setLinkListing] = useState<PosCatalogListing>();
   const [confirmVoid, setConfirmVoid] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -105,6 +110,7 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
   }, [photo]);
 
   useEffect(() => {
+    if (tab === 'Vandaag' || tab === 'Bestellingen') return;
     const controller = new AbortController();
     setLoadError('');
     const options = { signal: controller.signal };
@@ -127,6 +133,8 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
 
   function showTab(next: PosTab) {
     setTab(next);
+    setLinkListing(undefined);
+    setLoadError('');
     setPage(0);
     setQuery('');
     editItem();
@@ -182,7 +190,7 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
     }
     const cart = draft ?? { id: crypto.randomUUID(), currency: item.currency, payment: 'cash', lines: [], submitted: false };
     const existing = cart.lines.find(line => line.id === item.id);
-    if (existing && (existing.price_cents !== item.price_cents || existing.quantity >= (item.kind === 'service' ? 10000 : Math.min(item.stock, 10000)))) {
+    if (existing && (existing.price_cents !== item.price_cents || existing.quantity >= (item.kind === 'service' ? 10000 : Math.min(availableStock(item), 10000)))) {
       setActionError(existing.price_cents !== item.price_cents
         ? 'De prijs is gewijzigd. Verwijder het artikel en voeg het opnieuw toe.'
         : 'Je hebt het beschikbare aantal al toegevoegd.');
@@ -224,6 +232,7 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
       saveDraft();
       setLastSale(result.sale);
       setStatus('Verkoop opgeslagen. De voorraad is bijgewerkt.');
+      announceStockChange();
       reload();
     } catch (error) {
       setActionError(errorText(error));
@@ -243,7 +252,7 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
     setBusy(true);
     setActionError('');
     try {
-      const item = { action: 'save-item', ...editor, remove_photo: removePhoto,
+      const item = { action: 'save-item', ...editor, shared: !!editor.source_listing_id, remove_photo: removePhoto,
         price_cents: Number(units) * 100 + Number(decimal.padEnd(2, '0')) };
       if (photo) {
         const data = new FormData();
@@ -252,7 +261,8 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
         await call('seller-pos', { method: 'POST', body: data });
       } else await call('seller-pos', post(item));
       editItem();
-      if (tab === 'Kassa' && (editor.kind === 'service' || editor.stock > 0) && editor.active) {
+      announceStockChange();
+      if (tab === 'Kassa' && editor.revision === null && (editor.kind === 'service' || editor.stock > 0) && editor.active) {
         add({ ...editor, revision: 0, price_cents: item.price_cents });
       }
       setStatus(editor.kind === 'service' ? 'Dienst opgeslagen.' : 'Artikel opgeslagen.');
@@ -273,6 +283,7 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
       setConfirmVoid(undefined);
       setLastSale(current => current?.id === id ? undefined : current);
       setStatus('Verkoop geannuleerd. De voorraad is teruggezet.');
+      announceStockChange();
       reload();
     } catch (error) {
       setActionError(errorText(error));
@@ -296,8 +307,16 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
     {actionError && <p ref={feedback} className="error" role="alert">{actionError}</p>}
     {loadError && <p role="alert">{loadError} <button type="button" className="text-button" onClick={reload}>Probeer opnieuw</button></p>}
 
+    {tab === 'Vandaag' && <StockToday />}
+    {tab === 'Bestellingen' && <PickupOrders seller />}
+    {linkListing && <ListingLinkPicker listing={linkListing} close={() => setLinkListing(undefined)} create={() => { editItem(blankItem(linkListing)); setLinkListing(undefined); }} select={item => {
+      editItem({ ...item, source_listing_id: linkListing.id, shared: true, has_source_photo: linkListing.has_photo, price:editablePrice(item.price_cents) });
+      setLinkListing(undefined);
+    }} />}
     {editor && <form className="pos-edit" onSubmit={saveItem}>
       <h3>{editor.revision === null ? 'Artikel toevoegen' : 'Artikel bewerken'}</h3>
+      {editor.source_listing_id && <p className="field-hint">Na opslaan gebruiken de advertentie en de kassa dezelfde naam, prijs en valuta. Controleer het werkelijke aantal vóór je opslaat.</p>}
+      {!editor.source_listing_id && <p className="field-hint">Koppel een bestaande advertentie via Mijn SukuFeni-aanbod om dit artikel online aan te bieden.</p>}
       <label>Artikelnaam<input required maxLength={100} value={editor.name} onChange={event => setEditor({ ...editor, name: event.target.value })} /></label>
       {editor.revision === null && !editor.source_listing_id && <label>Soort<select value={editor.kind}
         onChange={event => setEditor({ ...editor, stock: event.target.value === 'service' ? 0 : editor.stock, kind: event.target.value as PosKind })}>
@@ -315,15 +334,19 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
           {currencies.map(currency => <option key={currency}>{currency}</option>)}
         </select></label>
       </div>
-      {editor.kind === 'product' && <label>Aantal op voorraad<input name="stock" required type="number" min={0} max={99999999} step={1} defaultValue={editor.stock}
+      {editor.kind === 'product' && <label>Aantal op voorraad (inclusief gereserveerd)<input name="stock" required type="number" min={editor.reserved ?? 0} max={99999999} step={1} defaultValue={editor.stock}
         onChange={event => setEditor({ ...editor, stock: event.target.valueAsNumber })} /></label>}
+      {editor.kind === 'product' && <label>Stuks per bereiding (optioneel)<input type="number" min={1} max={10000} value={editor.batch_size ?? ''}
+        onChange={event => setEditor({ ...editor, batch_size: event.target.value === '' ? null : event.target.valueAsNumber })} /></label>}
+      {editor.kind === 'product' && editor.source_listing_id && <label className="checkbox"><input type="checkbox" checked={!!editor.online_ordering}
+        onChange={event => setEditor({ ...editor, online_ordering: event.target.checked })} />Online bestellen voor afhalen</label>}
       <label className="checkbox"><input type="checkbox" checked={editor.active}
-        onChange={event => setEditor({ ...editor, active: event.target.checked })} />Beschikbaar in de kassa</label>
+        onChange={event => setEditor({ ...editor, active: event.target.checked })} />Actief in kassa en webshop</label>
       <button className="primary" disabled={busy || preparingPhoto}>{preparingPhoto ? 'Foto voorbereiden…' : 'Artikel opslaan'}</button>
       <button type="button" className="text-button" disabled={busy} onClick={() => editItem()}>Terug naar het overzicht</button>
     </form>}
 
-    {tab !== 'Verkopen' && !editor && <div className={tab === 'Kassa' ? 'pos-workspace is-checkout' : 'pos-workspace'}>
+    {(tab === 'Voorraad' || tab === 'Kassa') && !editor && !linkListing && <div className={tab === 'Kassa' ? 'pos-workspace is-checkout' : 'pos-workspace'}>
       <section className="pos-catalog" aria-label={tab === 'Kassa' ? 'Artikelen in de kassa' : 'Voorraadartikelen'}>
       {tab === 'Voorraad' && <button className="primary pos-new-item" type="button"
         onClick={() => { setStatus(''); setActionError(''); editItem(blankItem()); }}>Artikel toevoegen</button>}
@@ -352,7 +375,7 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
           function select() {
             if (item && tab === 'Kassa') add(item);
             else if (item) editItem({ ...item, price: editablePrice(item.price_cents) });
-            else if (listing) editItem(blankItem(listing));
+            else if (listing) setLinkListing(listing);
           }
           return <li key={row.id} className={tab === 'Kassa' ? undefined : 'pos-item'}>
             {tab === 'Kassa' ? <button type="button" className="pos-tile" disabled={!canAdd || busy || draft?.submitted}
@@ -366,8 +389,14 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
               <div className="pos-stock-entry">{photoView}
                 <div><strong>{name}</strong><small>{price === null ? 'Prijs instellen' : money(price, currency)} · {detail}</small></div>
               </div>
-              <button className="secondary" type="button" aria-label={(item ? 'Bewerk ' : 'Voeg toe aan kassa: ') + name}
-                onClick={select}>{item ? 'Bewerk' : 'Naar kassa'}</button>
+              <div className="shared-stock-actions">
+                <button className="secondary" type="button" aria-label={(item ? 'Bewerk ' : 'Nieuw gekoppeld artikel: ') + name}
+                  onClick={select}>{item ? item.source_listing_id && !item.shared ? 'Samenvoegen' : 'Bewerk' : 'Nieuw artikel'}</button>
+                {publishItem && item?.kind==='product' && !item.source_listing_id && <button className="secondary pos-publish-item" type="button"
+                  onClick={() => publishItem(item)}>Plaats in webshop</button>}
+                {!item && listing && <button className="secondary pos-link-item" type="button"
+                  onClick={() => setLinkListing(listing)}>Koppel bestaand artikel</button>}
+              </div>
             </>}
           </li>;
         })}
@@ -452,4 +481,36 @@ export function SellerPos({ ownerId, businessName }: { ownerId: string; business
 
     {receipt && <PosReceipt key={receipt.id} sale={receipt} businessName={businessName} close={() => setReceipt(undefined)} />}
   </div>;
+}
+
+function ListingLinkPicker({ listing, close, create, select }: { listing:PosCatalogListing; close:()=>void; create:()=>void; select:(item:PosItem)=>void }) {
+  const [query,setQuery]=useState('');
+  const [page,setPage]=useState(0);
+  const [result,setResult]=useState<{items:PosItem[];more:boolean}>();
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    const controller=new AbortController();
+    call<{items:PosItem[];more:boolean}>('seller-pos',{signal:controller.signal},{
+      section:'items',inventory:'1',linkable:'1',kind:listing.kind,q:query,page:String(page),
+    }).then(data=>{if(!controller.signal.aborted)setResult(data);})
+      .catch(reason=>{if(!controller.signal.aborted)setError(errorText(reason));});
+    return ()=>controller.abort();
+  },[listing.kind,query,page]);
+  return <section className="shared-stock" data-guide="stock-link">
+    <h3>Koppel {listing.name}</h3>
+    <p>Kies een bestaand kassa-artikel om dezelfde voorraad te gebruiken.</p>
+    <label>Zoek in je kassalijst<input type="search" maxLength={100} value={query}
+      onChange={event=>{setQuery(event.target.value);setPage(0);setResult(undefined);setError('');}} /></label>
+    {error&&<p role="alert">{error}</p>}
+    {result?.items.length === 0 && <p>Geen ongekoppelde artikelen gevonden.</p>}
+    <ul className="pos-rows">{result?.items.map(item=><li className="pos-item" key={item.id}>
+      <span>{item.name} · {money(item.price_cents,item.currency)} · {itemStatus(item)}</span>
+      <button type="button" className="secondary" onClick={()=>select(item)}>Kies {item.name}</button>
+    </li>)}</ul>
+    {result&&pageButtons(page,result.more,setPage)}
+    <div className="shared-stock-actions">
+      <button type="button" className="primary" onClick={create}>Nieuw artikel</button>
+      <button type="button" className="text-button" onClick={close}>Terug naar het overzicht</button>
+    </div>
+  </section>;
 }

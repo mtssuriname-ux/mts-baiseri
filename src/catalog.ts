@@ -76,6 +76,7 @@ export type Listing = {
   payment: string;
   description: string;
   seller_note?: string;
+  pickup_available?: number | null;
   storefront_category_id?: string | null;
 };
 

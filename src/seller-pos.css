@@ -2,7 +2,8 @@
 .seller-pos { display: grid; gap: 14px; }
 .seller-pos h3, .seller-pos p { margin: 0; }
 .pos-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; border-bottom: 1px solid #ccd9ce; }
-.pos-tabs button { background: transparent; color: var(--green); font-weight: 700; padding: 4px; border: 0; border-bottom: 3px solid transparent; }
+@media (min-width: 560px) { .pos-tabs { grid-template-columns: repeat(5, minmax(0,1fr)); } }
+.pos-tabs button { min-height: 44px; overflow-wrap: anywhere; background: transparent; color: var(--green); font-weight: 700; padding: 4px; border: 0; border-bottom: 3px solid transparent; }
 .pos-tabs button[aria-pressed="true"] { border-bottom-color: var(--green); }
 .pos-rows, .pos-sale-lines { list-style: none; margin: 0; padding: 0; }
 .pos-rows > li { padding-block: 10px; border-bottom: 1px solid #dce5da; }

@@ -45,11 +45,12 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     const kind = filter === 'product' || filter === 'service' ? filter : null;
     if (section === 'items') {
       const includeInactive = url.searchParams.get('inventory') === '1';
-      const rows = await sql`SELECT i.id,i.name,i.price_cents,i.currency,i.stock,i.active,i.revision,i.kind,i.source_listing_id,
+      const rows = await sql`SELECT i.id,i.name,i.price_cents,i.currency,i.stock,i.active,i.revision,i.kind,i.source_listing_id,i.shared,i.online_ordering,i.reserved,i.batch_size,
           i.photo_path IS NOT NULL AS has_photo, coalesce(l.photo_path LIKE 'listings/%',false) AS has_source_photo
         FROM public.market_pos_items i LEFT JOIN public.listings l
           ON l.id=i.source_listing_id AND l.owner_id=i.owner_id::text AND l.status<>'removed'
         WHERE i.owner_id=${seller}::uuid AND (${includeInactive} OR i.active)
+          AND (NOT ${url.searchParams.get('linkable') === '1'} OR i.source_listing_id IS NULL)
           AND (${kind}::text IS NULL OR i.kind=${kind})
           AND (strpos(lower(i.name),lower(${query}))>0 OR strpos(lower(l.title),lower(${query}))>0)
         ORDER BY i.active DESC,lower(i.name),i.id LIMIT ${limit} OFFSET ${offset}`;
@@ -63,6 +64,7 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
           l.photo_path LIKE 'listings/%' AS has_photo,
           CASE WHEN i.id IS NOT NULL THEN jsonb_build_object('id',i.id,'name',i.name,'kind',i.kind,'currency',i.currency,
             'price_cents',i.price_cents,'stock',i.stock,'active',i.active,'revision',i.revision,
+            'shared',i.shared,'online_ordering',i.online_ordering,'reserved',i.reserved,'batch_size',i.batch_size,
             'source_listing_id',i.source_listing_id,'has_photo',i.photo_path IS NOT NULL,'has_source_photo',l.photo_path LIKE 'listings/%') END AS item
         FROM public.listings l LEFT JOIN public.market_pos_items i ON i.owner_id=${seller}::uuid AND i.source_listing_id=l.id
         WHERE l.owner_id=${seller} AND l.status IN ('active','paused') AND NOT l.is_example
@@ -70,6 +72,17 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
           AND (strpos(lower(l.title),lower(${query}))>0 OR strpos(lower(i.name),lower(${query}))>0)
         ORDER BY lower(l.title),l.id LIMIT ${limit} OFFSET ${offset}`;
       return reply({ items: rows.slice(0, posPageSize), more: rows.length > posPageSize });
+    }
+    if (section === 'today') {
+      const [items, movements] = await sql.transaction([
+        sql`SELECT id,name,stock,reserved,batch_size,revision FROM public.market_pos_items
+          WHERE owner_id=${seller}::uuid AND kind='product' AND active ORDER BY lower(name),id LIMIT ${limit} OFFSET ${offset}`,
+        sql`SELECT m.id,i.name,m.kind,m.quantity FROM public.market_stock_movements m
+          JOIN public.market_pos_items i ON i.id=m.item_id
+          WHERE m.seller=${seller}::uuid AND m.created_at >= date_trunc('day',now() AT TIME ZONE 'America/Paramaribo') AT TIME ZONE 'America/Paramaribo'
+          ORDER BY m.created_at DESC,m.id LIMIT 12`,
+      ]);
+      return reply({ items: items.slice(0, posPageSize), more: items.length > posPageSize, movements });
     }
     if (section === 'sales') {
       const day = url.searchParams.get('day') ?? surinameDay();
@@ -97,6 +110,14 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     ? await new Response(String(form.get('item') ?? '')).json().catch(() => null)
     : await request.json().catch(() => null);
   if (!isId(input?.id)) return fail('Ongeldige aanvraag.', 400);
+  if (input.action === 'movement') {
+    if (!isId(input.itemId) || !['prepare','carry','write-off'].includes(input.kind) ||
+        (input.kind === 'prepare' ? !integer(input.quantity,1,10000) : !integer(input.revision,0,2147483646)))
+      return fail('Controleer het artikel en de voorraadhandeling.', 400);
+    const [result] = await sql`SELECT public.market_apply_stock_movement(${seller}::uuid,${input.id}::uuid,${input.itemId}::uuid,
+      ${input.kind},${input.quantity ?? null}::integer,${input.revision ?? null}::integer) AS status`;
+    return result.status === 'ok' ? reply({ ok: true }) : fail('De voorraad is gewijzigd. Vernieuw het overzicht en probeer opnieuw.',409);
+  }
   if (input.action === 'save-item') {
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     const photo = form?.get('photo') ?? null;
@@ -108,14 +129,29 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
       || (source !== null && !isId(source))) return fail('Controleer de naam, prijs en voorraad.', 400);
     if (photo !== null && !isMarketPhoto(photo)) return fail('Kies een JPG-, PNG- of WebP-foto van maximaal 2,5 MB.', 400);
 
-    const [existing] = input.revision === null ? [] : await sql`SELECT kind FROM public.market_pos_items
-      WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision}`;
+    const [existing] = input.revision === null ? [] : await sql`SELECT kind,source_listing_id,shared,online_ordering,batch_size,reserved
+      FROM public.market_pos_items WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision}`;
     if (input.revision !== null && !existing) return fail('Dit artikel is intussen gewijzigd. Open het opnieuw.', 409);
-    const [listing] = source && !existing ? await sql`SELECT category FROM public.listings
-      WHERE id=${source}::uuid AND owner_id=${seller} AND status IN ('active','paused') AND NOT is_example` : [];
-    if (source && !existing && !listing) return fail('Deze advertentie staat niet meer in je aanbod.', 404);
+    if (existing?.source_listing_id && source && source !== existing.source_listing_id)
+      return fail('Dit artikel is al gekoppeld aan een andere advertentie.', 409);
+    const link = existing?.source_listing_id ?? source;
+    const shared = !!link && (existing?.shared === true || input.shared === true);
+    const online = input.online_ordering ?? existing?.online_ordering ?? false;
+    const batch = input.batch_size === undefined ? existing?.batch_size ?? null : input.batch_size;
+    if (typeof online !== 'boolean' || (batch !== null && !integer(batch,1,10000)))
+      return fail('Controleer de besteloptie en het aantal per bereiding.',400);
+    const [listing] = link ? await sql`SELECT category,status,price_mode FROM public.listings
+      WHERE id=${link}::uuid AND owner_id=${seller} AND NOT is_example` : [];
+    if (link && !existing?.source_listing_id && (!listing || !['active','paused'].includes(listing.status)))
+      return fail('Deze advertentie staat niet meer in je aanbod.', 404);
     const itemKind = existing?.kind ?? (listing ? listing.category === 'Diensten' ? 'service' : 'product' : input.kind ?? 'product');
+    if (shared && (name.length<2 || input.price_cents<1 || (listing && listing.status!=='removed' &&
+      (listing.price_mode!=='fixed' || (listing.category==='Diensten')!==(itemKind==='service')))))
+      return fail('Kies een vaste prijs boven nul en een advertentie van hetzelfde soort.',400);
+    if (online && (!shared || itemKind!=='product' || !listing || listing.status==='removed'))
+      return fail('Koppel een productadvertentie om online afhalen aan te zetten.',400);
     const stock = itemKind === 'service' ? 0 : input.stock;
+    if (stock < (existing?.reserved ?? 0)) return fail('De voorraad kan niet lager zijn dan het gereserveerde aantal.',409);
 
     let path: string | null = null;
     if (isMarketPhoto(photo)) {
@@ -126,13 +162,14 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     const remove = input.remove_photo === true;
     try {
       const [saved] = input.revision === null
-        ? await sql`INSERT INTO public.market_pos_items (id,owner_id,name,price_cents,currency,stock,active,kind,source_listing_id,photo_path)
+        ? await sql`INSERT INTO public.market_pos_items (id,owner_id,name,price_cents,currency,stock,active,kind,source_listing_id,photo_path,shared,online_ordering,batch_size)
             VALUES (${input.id}::uuid,${seller}::uuid,${name},${input.price_cents},${input.currency},${stock},${input.active},
-              ${itemKind},${source}::uuid,${path}) ON CONFLICT DO NOTHING RETURNING id`
+              ${itemKind},${link}::uuid,${path},${shared},${online},${itemKind === 'product' ? batch : null}) ON CONFLICT DO NOTHING RETURNING id`
         : await sql`UPDATE public.market_pos_items SET name=${name},price_cents=${input.price_cents},currency=${input.currency},
-            stock=${stock},active=${input.active},revision=revision+1,
+            stock=${stock},active=${input.active},revision=revision+1,source_listing_id=${link}::uuid,
+            shared=${shared},online_ordering=${online},batch_size=${itemKind === 'product' ? batch : null},
             photo_path=CASE WHEN ${path}::text IS NOT NULL OR ${remove} THEN ${path} ELSE photo_path END
-            WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision} RETURNING id`;
+            WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid AND revision=${input.revision} AND reserved<=${stock} RETURNING id`;
       if (!saved) {
         if (path) await del(path).catch(() => console.error('Unused POS photo cleanup failed'));
         return fail('Dit artikel is intussen gewijzigd of staat al in je kassalijst. Open het opnieuw.', 409);
