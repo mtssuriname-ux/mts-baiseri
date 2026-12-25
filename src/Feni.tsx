@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { call } from './client';
 import { android } from './PhoneAlerts';
+import { playSuccessSound, type SuccessCue } from './successSound';
 import './seri.css';
 
 type Inbox = 'chats' | 'matches' | 'opportunities' | 'module-notices';
@@ -30,7 +31,8 @@ function notificationDialog() {
   return [...document.querySelectorAll<HTMLDialogElement>('dialog[open]:not(.seri-guide)')].at(-1) ?? null;
 }
 const events = new EventTarget();
-export function say(text: string, mood: FeniMood = 'happy', tab?: AlertDestination) {
+export function say(text: string, mood: FeniMood = 'happy', tab?: AlertDestination, cue?: SuccessCue) {
+  if (mood === 'win' && !tab) playSuccessSound(cue);
   events.dispatchEvent(new CustomEvent<Note>('say', { detail: { text, mood, tab } }));
 }
 

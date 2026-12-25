@@ -192,6 +192,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 5. Kies de betaalwijze en tik op Verkoop opslaan. De voorraad gaat direct omlaag. Tik daarna op Kassabon voor de bon. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking.
 6. Open Verkopen en kies een datum. Onder Dagtotaal staan de bedragen per valuta en betaalwijze. Open een verkoop om de artikelen te zien of kies Kassabon om de bon opnieuw te openen.
 7. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
+8. Herken Kassa, Voorraad, Vandaag, Bestellingen en Verkopen aan hun eigen kleur en icoon. Feni viert geslaagde acties met confetti als je apparaat beweging toestaat. Tik op Geluid uit om een kort succesgeluid aan te zetten. Tik op Geluid aan om het weer uit te zetten. Deze keuze geldt op dit apparaat ook voor succesmeldingen van Feni elders in SukuFeni.
 
 ## Advertentie koppelen aan voorraad <!-- stock-link -->
 1. Open Voorraad → Mijn SukuFeni-aanbod. Kies Koppel bestaand artikel voor iets dat al in je kassa staat of Nieuw artikel om het aan te maken. Kies Samenvoegen als een oudere koppeling nog aparte prijzen heeft.

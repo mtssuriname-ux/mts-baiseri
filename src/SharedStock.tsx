@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, errorText, post } from './client';
 import { formatMoney, type Currency } from './currency';
 import { isPosPayment, posPayments, type PosPayment } from './pos';
+import { say } from './Feni';
 import './shared-stock.css';
 
 const dateTime = new Intl.DateTimeFormat('nl-SR', { timeZone: 'America/Paramaribo', dateStyle: 'short', timeStyle: 'short' });
@@ -45,6 +46,7 @@ export function StockToday() {
       setPending(undefined); setConfirm(undefined);
       if (operation.kind === 'prepare') setAmounts(previous => ({ ...previous, [operation.itemId]: Number.NaN }));
       setMessage('Voorraad bijgewerkt.'); setVersion(v => v+1); announceStockChange();
+      if (operation.kind === 'prepare') say('Bereiding toegevoegd!', 'win');
     } catch (reason) { setError(errorText(reason)); }
     finally { setBusy(false); }
   }
@@ -148,6 +150,7 @@ export function ListingPickup({ listingId, userId, signIn }: { listingId:string;
       const result=await response.json();
       if (!response.ok || result.ok !== true) throw new Error(result.message ?? 'Bevestiging ontbreekt. Probeer dezelfde bestelling opnieuw.');
       setPending(undefined); setMessage('Gereserveerd. Bekijk je bestelling via Profiel → Meer → Mijn bestellingen.'); announceStockChange();
+      say('Je bestelling is gereserveerd!', 'win');
     } catch (reason) { setError(errorText(reason)); }
     finally { busyRef.current=false; setBusy(false); }
   }
@@ -196,7 +199,9 @@ export function PickupOrders({ seller = false }: { seller?: boolean }) {
     if (!selected || busy) return;
     setBusy(true);setError('');setMessage('');
     try {
-      await call('pickup-orders',post({ ...selected,payment }));
+      const result = await call<{ ok: boolean }>('pickup-orders',post({ ...selected,payment }));
+      if (result.ok !== true) throw new Error('Bevestiging ontbreekt. Probeer opnieuw.');
+      if (selected.action === 'collected') say('Afhaalverkoop afgerond!', 'win', undefined, 'sale');
       setMessage(selected.action==='collected'?'Afgehaald en geboekt bij Verkopen.':'Bestelling geannuleerd. De stuks zijn weer beschikbaar.');
       setSelected(undefined);setVersion(v=>v+1);announceStockChange();
     } catch(reason) {setError(errorText(reason));}
