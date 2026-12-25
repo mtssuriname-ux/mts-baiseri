@@ -49,7 +49,7 @@ const targets: Record<string, string[]> = {
   'seller-upgrade': ['.slot-panel progress', '.slot-request', '.seller-profile-sheet .secondary:not(.storefront-category-close)'],
   'module-notices': ['', '.module-notices-read', '.module-notices-admin'],
   'pos-receipt': ['', '.pos-print'],
-  'seller-pos': ['.pos-tabs button:nth-child(2)', '.pos-new-item', '.pos-filters select:first-of-type', '.pos-quantity .pos-remove-line', '.pos-checkout', '.pos-tabs button:last-child', '.pos-void', '.pos-sound'],
+  'seller-pos': ['.pos-tabs button:nth-child(2)', '.pos-new-item', '.pos-filters select:first-of-type', '.pos-quantity .pos-remove-line', '.pos-cart select', '.pos-tabs button:last-child', '.pos-void', '.pos-sound'],
   'stock-link': ['.pos-link-item', '.shared-stock input[type=search]', '.pos-publish-item', '.pos-edit .checkbox'],
   'stock-today': ['[data-guide="stock-today"] input', '[data-guide="stock-today"] .text-button', '.shared-stock-log'],
   'pickup-order': ['.pickup-offer h2', '.owner-menu-group summary'],

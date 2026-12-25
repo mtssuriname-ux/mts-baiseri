@@ -49,12 +49,16 @@ function receiptDocument(sale: PosSale, businessName: string, heightMm?: number)
     <div class="items">${lines}</div>
     <div class="totals">
       <div class="row total"><span>Totaal</span><span>${sale.currency} ${amount(sale.total_cents)}</span></div>
-      <div class="row"><span>Betaalwijze</span><span>${posPayments[sale.payment]}</span></div>
+      ${sale.payments?.length
+        ? sale.payments.map(part => `<div class="row"><span>${posPayments[part.payment]}</span><span>${amount(part.amount_cents)}</span></div>`).join('')
+        : `<div class="row"><span>Betaalwijze</span><span>${posPayments[sale.payment]}</span></div>`}
     </div>
   </main></body></html>`;
 }
 
-export function PosReceipt({ sale, businessName, close }: { sale: PosSale; businessName: string; close: () => void }) {
+export function PosReceipt({ sale, businessName, fresh, close }: {
+  sale: PosSale; businessName: string; fresh?: boolean; close: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLIFrameElement>(null);
   const heading = useId();
@@ -76,13 +80,23 @@ export function PosReceipt({ sale, businessName, close }: { sale: PosSale; busin
     setHeightMm(height);
   }
 
+  function finish() { dialog.current?.close(); }
+
   async function print() {
     if (!heightMm) return;
     setError('');
     setBusy(true);
     try {
-      if (Capacitor.getPlatform() === 'android') await printer.print({ html: receiptDocument(sale, businessName, heightMm), heightMm });
-      else preview.current?.contentWindow?.print();
+      if (Capacitor.getPlatform() === 'android') {
+        await printer.print({ html: receiptDocument(sale, businessName, heightMm), heightMm });
+        if (fresh) dialog.current?.close();
+      } else {
+        const frame = preview.current?.contentWindow;
+        if (!frame) throw new Error('Het bonvoorbeeld is nog niet geladen.');
+        if (fresh) frame.addEventListener('afterprint', finish, { once: true });
+        try { frame.print(); }
+        catch (error) { frame.removeEventListener('afterprint', finish); throw error; }
+      }
     } catch (error) {
       setError(errorText(error));
     } finally {
@@ -106,5 +120,8 @@ export function PosReceipt({ sale, businessName, close }: { sale: PosSale; busin
     <button className="primary pos-print" type="button" onClick={() => void print()} disabled={!heightMm || busy}>
       <Printer size={20} aria-hidden /> Kassabon afdrukken
     </button>
+    {fresh && <button className="secondary pos-next-sale" type="button" onClick={() => dialog.current?.close()}>
+      Nieuwe verkoop
+    </button>}
   </dialog>;
 }

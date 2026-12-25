@@ -4,7 +4,7 @@ import { cleanPhotos } from './accounts.js';
 import { isMarketPhoto, marketPhotoImage } from './market-image.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isCurrency } from '../src/currency.js';
-import { isPosPayment, posMaxLines, posPageSize, surinameDay } from '../src/pos.js';
+import { isPosPayment, posMaxLines, posPageSize, surinameDay, type PosPaymentPart } from '../src/pos.js';
 import { currentUser } from './auth.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -93,10 +93,14 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
         AND created_at >= ${day}::date::timestamp AT TIME ZONE 'America/Paramaribo'
         AND created_at < (${day}::date + 1)::timestamp AT TIME ZONE 'America/Paramaribo'`;
       const [sales, totals] = await sql.transaction([
-        sql`SELECT id,created_at,voided_at,payment,currency,total_cents,lines
+        sql`SELECT id,created_at,voided_at,payment,currency,total_cents,lines,payments
           FROM public.market_pos_sales WHERE ${window} ORDER BY created_at DESC,id DESC LIMIT ${limit} OFFSET ${offset}`,
-        sql`SELECT currency,payment,sum(total_cents)::text AS total_cents,count(*)::int AS count
-          FROM public.market_pos_sales WHERE ${window} AND voided_at IS NULL GROUP BY currency,payment ORDER BY currency,payment`,
+        sql`SELECT currency,part.payment,sum(part.amount_cents)::text AS total_cents,count(*)::int AS count
+          FROM public.market_pos_sales sale
+          CROSS JOIN LATERAL jsonb_to_recordset(coalesce(sale.payments,
+            jsonb_build_array(jsonb_build_object('payment',sale.payment,'amount_cents',sale.total_cents))))
+            AS part(payment text, amount_cents bigint)
+          WHERE ${window} AND voided_at IS NULL GROUP BY currency,part.payment ORDER BY currency,part.payment`,
       ], { isolationLevel: 'RepeatableRead', readOnly: true });
       return reply({ sales: sales.slice(0, posPageSize), more: sales.length > posPageSize, totals });
     }
@@ -187,7 +191,8 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     }
   }
   if (input.action === 'checkout') {
-    if (!isPosPayment(input.payment) || !isCurrency(input.currency) || !Array.isArray(input.lines)
+    const split = input.payment === 'split';
+    if ((!split && !isPosPayment(input.payment)) || !isCurrency(input.currency) || !Array.isArray(input.lines)
       || !input.lines.length || input.lines.length > posMaxLines) return fail('Controleer de artikelen en betaalwijze.', 400);
     const lines: { id: string; quantity: number; price_cents: number }[] = [];
     for (const line of input.lines) {
@@ -197,14 +202,32 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     }
     lines.sort((a, b) => a.id.localeCompare(b.id));
     if (new Set(lines.map(line => line.id)).size !== lines.length) return fail('Elk artikel mag één keer voorkomen.', 400);
+    let payments: PosPaymentPart[] | null = null;
+    if (split) {
+      const expected = lines.reduce((sum, line) => sum + line.price_cents * line.quantity, 0);
+      if (!Array.isArray(input.payments) || input.payments.length < 2 || input.payments.length > 4)
+        return fail('Vul bedragen in voor minstens twee betaalwijzen.', 400);
+      const parts: PosPaymentPart[] = [];
+      for (const part of input.payments) {
+        if (!isPosPayment(part?.payment) || !integer(part.amount_cents, 1, expected))
+          return fail('Controleer de bedragen per betaalwijze.', 400);
+        parts.push({ payment: part.payment, amount_cents: part.amount_cents });
+      }
+      if (new Set(parts.map(part => part.payment)).size !== parts.length
+        || parts.reduce((sum, part) => sum + part.amount_cents, 0) !== expected)
+        return fail('De deelbetalingen moeten samen gelijk zijn aan het totaal.', 400);
+      payments = parts;
+    }
     const [result] = await sql`SELECT public.market_pos_checkout(${seller}::uuid,${input.id}::uuid,
-      ${input.payment},${input.currency},${JSON.stringify(lines)}::jsonb) AS status`;
+      ${payments?.[0].payment ?? input.payment},${input.currency},${JSON.stringify(lines)}::jsonb,
+      ${payments ? JSON.stringify(payments) : null}::jsonb) AS status`;
     if (result.status === 'ok') {
-      const [sale] = await sql`SELECT id,created_at,voided_at,payment,currency,total_cents,lines
+      const [sale] = await sql`SELECT id,created_at,voided_at,payment,currency,total_cents,lines,payments
         FROM public.market_pos_sales WHERE owner_id=${seller}::uuid AND id=${input.id}::uuid`;
       return reply({ ok: true, sale });
     }
     const messages: Record<string, string> = {
+      payment: 'De deelbetalingen moeten samen gelijk zijn aan het totaal.',
       stock: 'Onvoldoende voorraad. Controleer het aantal in de verkoop.',
       unavailable: 'Een artikel is niet meer beschikbaar. Verwijder het uit de verkoop.',
       price: 'Een prijs of valuta is gewijzigd. Verwijder het artikel en voeg het opnieuw toe.',
