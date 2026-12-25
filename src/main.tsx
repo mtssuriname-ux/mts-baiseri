@@ -1,3 +1,5 @@
+import type { PosPublishItem } from './pos';
+import { ListingPickup, PickupOrders } from './SharedStock';
 import { RaffleAdmin, RaffleAdminLink, RaffleBanner, RaffleFilm, RaffleLive, RaffleProfileTickets, useRaffleSummary } from './Kerstloting';
 import { rafflePath } from './raffle';
 import { RaffleWelcome, shouldOfferRafflePoster } from './RaffleWelcome';
@@ -821,6 +823,8 @@ function Listings({ mine = false, userId, onSignIn, savedSelection, openRequests
         }}><Icon aria-hidden /> <EditableCopy id={copyId} insideAction /></CopyAction>;
       })}
     </div>}
+    {!mine && !open.demo && open.category !== 'Diensten' && <ListingPickup key={open.id+(userId ?? '')}
+      listingId={open.id} userId={userId} signIn={onSignIn} />}
     {canContact && chatListing?.id === open.id && userId &&
       <Chat key={open.id + userId} listingId={open.id} startOffer={chatListing.startOffer}
         sellerName={open.seller_name ?? undefined} onClose={() => setChatListing(undefined)} />}
@@ -1023,6 +1027,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
   },[]);
   const [matchListing, setMatchListing] = useState<{ id: string; kind: 'listing' }>();
   const [profileCatalogKind, setProfileCatalogKind] = useState<CatalogKind>();
+  const [posPublishItem, setPosPublishItem] = useState<PosPublishItem>();
   const [profileSellKind, setProfileSellKind] = useState<CatalogKind>();
   const [selectedOpportunity, setSelectedOpportunity] = useState<Opportunity>();
   const [photoOffer,setPhotoOffer] = useState<PhotoOffer>();
@@ -1084,6 +1089,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     setProfileRegister(false);
     if (next === 'profile' && page !== 'profile') setProfileCatalogKind(undefined);
     setProfileSellKind(undefined);
+    setPosPublishItem(undefined);
     if (publicUsername) {
       history.replaceState(null, '', next==='kerstloting'?rafflePath:'/');
       setPublicUsername(undefined); setProfileListing(undefined); setProfileSignIn(false);
@@ -1215,6 +1221,9 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
     {!preview && <ReferralPanel key={'referral:'+user.id} username={profile?.username} email={user.email} emailVerified={user.emailVerified===true} />}
     {!['draft','scheduled'].includes(raffleStatus) &&
       <RaffleProfileTickets key={user.id} owner={user.id} holder={user.name || profile?.username || 'jou'} open={()=>go('kerstloting')} />}
+    <details className="owner-menu-group"><summary>Mijn bestellingen</summary>
+      <PickupOrders />
+    </details>
     <ProfileManagement id={user.id} email={user.email} navigate={go} counts={counts}
       openAlerts={openAlerts} openItem={openOwnListing} onLogout={logout} accountEntry={pushView === 'account'} />
   </>;
@@ -1344,7 +1353,7 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
           <Breadcrumb trail={[homeCrumb,{label:'Zoeken',onClick:() => { go('search'); setSearchFilters(searchFilters); }},{label:'Foto scannen'}]} />
           <PhotoScan initial={photoOffer} offer={details => { go('sell'); setPhotoOffer(details); }} />
         </>}
-        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
+        {page === 'sell' && <><div hidden={authDialog}><Breadcrumb trail={sellTrail} /><Seller userId={user?.id} initialKind={profileSellKind} posItem={posPublishItem} photoOffer={photoOffer} prefill={selectedOpportunity && { title: selectedOpportunity.query, category: selectedOpportunity.category, district: selectedOpportunity.district }} signIn={() => { setAuthDialog(true); window.scrollTo(0, 0); requestAnimationFrame(() => main.current?.focus()); }} onBack={() => raffleReturn.current === 'sell' ? go('kerstloting') : profileSellKind ? go('profile') : photoOffer ? go('photo-scan') : selectedOpportunity ? openAlerts('opportunities') : go('home')} onPublished={() => { go(profileSellKind ? 'profile' : 'mine'); say('Je advertentie staat online! Goed bezig, hou je berichten in de gaten.', 'win'); }} /></div>
           {authDialog && <><Breadcrumb trail={authTrail(sellTrail)} /><Account rafflePromo={showRafflePromo} onUser={next => { setUser(next); setAuthDialog(false); }} /></>}</>}
         {page === 'notifications' && matchListing && <Listings userId={user?.id} onSignIn={() => go('profile')} savedSelection={matchListing} trail={[
           homeCrumb,
@@ -1418,7 +1427,8 @@ function App({ preview = false, exampleProfile = false }: { preview?: boolean; e
               ? <PublicMarketplaceProfile key={profile.username} username={profile.username} ownUsername={profile.username}
                 userId={user.id} accountEmail={user.email} emailVerified={user.emailVerified} ownerActions={profileManagement} ownerToolsInitiallyOpen={pushView === 'account'}
                 ownerCatalog={{ kind: profileCatalogKind, select: setProfileCatalogKind,
-                  add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); } }}
+                  add: kind => { go('sell'); setProfileSellKind(kind); setProfileCatalogKind(kind); },
+                  publishItem: item => { go('sell'); setProfileSellKind('products'); setPosPublishItem(item); } }}
                 editProfile={() => go('profile-edit')} openAdmin={canManage ? () => go('admin-users') : undefined} openListing={item => openOwnListing(item.id)} />
               : <><h1>{t("Profiel")}</h1>{profileError ? <p className="error" role="alert">{profileError}</p> :
                   <p role="status">Openbaar profiel laden…</p>}

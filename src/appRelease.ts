@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Open beschikbare modules direct bovenaan je eigen profiel. Meer staat achteraan en bevat het volledige moduleoverzicht.',
+    'Voorraad & kassa deelt prijs en voorraad met je webshop. Voeg bereidingen toe, sluit de dag af en beheer afhaalbestellingen.',
   ],
 };
 

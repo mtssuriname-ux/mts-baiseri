@@ -6,7 +6,9 @@ export type PosKind = 'product' | 'service';
 export type PosItem = {
   id: string; name: string; price_cents: number; currency: Currency; stock: number; active: boolean; revision: number;
   kind: PosKind; source_listing_id: string | null; has_photo: boolean; has_source_photo: boolean;
+  shared?: boolean; online_ordering?: boolean; reserved?: number; batch_size?: number | null;
 };
+export type PosPublishItem = Pick<PosItem, 'id' | 'name' | 'price_cents' | 'currency' | 'revision'>;
 export type PosCatalogListing = {
   id: string; name: string; kind: PosKind; price_cents: number | null; currency: Currency; has_photo: boolean;
   item: PosItem | null;

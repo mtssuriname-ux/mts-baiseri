@@ -1,0 +1,12 @@
+.shared-stock { display: grid; gap: 10px; min-width: 0; }
+.shared-stock ul { margin: 0; }
+.shared-stock-row, .shared-stock-log { display: grid; gap: 5px; padding: 10px 12px; border: 1px solid #cddfd2; border-radius: 10px; background: #f5faf6; overflow-wrap: anywhere; }
+.shared-stock-log { grid-template-columns: 1fr auto; }
+.shared-stock-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 3px; }
+.shared-stock-actions label { flex: 0 1 150px; }
+.shared-stock-actions input, .shared-stock-actions select { min-width: 80px; }
+.shared-stock-actions button { min-height: 44px; }
+.pickup-offer { padding: 12px; margin: 12px 0; background: #eaf5eb; border: 1px solid #d0e1d1; border-radius: 12px; }
+.pickup-offer h2, .pickup-offer p { margin: 0; }
+.pickup-offer h2 { font-size: 1.15rem; }
+.pos-link-item { min-height: 44px; }

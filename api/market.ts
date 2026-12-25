@@ -1,4 +1,5 @@
 import { sellerPos } from '../server/pos.js';
+import { pickupOrders } from '../server/pickup.js';
 import { raffleMedia } from '../src/raffle-media.js';
 import { siteCopyRequest } from '../server/site-copy.js';
 import { moduleNotifications, sellerModuleRequests } from '../server/seller-modules.js';
@@ -79,6 +80,11 @@ async function saveListing(request: Request, editing: boolean) {
     return fail('Kies een geldige categorie op je profiel.', 400);
   }
   const ownerId = user.id;
+  const posItem = editing ? '' : value('pos_item');
+  const posRevision = value('pos_revision');
+  if (posItem && (!uuid.test(posItem) || service || priceMode !== 'fixed' || Number(price) > 999999.99 ||
+    !/^\d{1,10}$/.test(posRevision) || Number(posRevision) > 2147483646))
+    return fail('Controleer het gekoppelde kassa-artikel en de vaste prijs.',400);
   const targetRequest = editing ? '' : value('targetRequest');
   if (targetRequest && !uuid.test(targetRequest)) return fail('Zoekvraag niet gevonden.', 400);
   const description = form.has('description') ? value('description').replace(/\r\n?/g, '\n') : null;
@@ -146,6 +152,17 @@ async function saveListing(request: Request, editing: boolean) {
     `;
   }
 
+  async function publishListing(photoPath: string) {
+    if (!posItem) return insertListing(photoPath);
+    const [, inserted] = await sql.transaction([
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${ownerId}::text,4510))`,
+      insertListing(photoPath),
+      sql`SELECT public.market_publish_stock_link(${ownerId}::uuid,${posItem}::uuid,${id}::uuid,${posRevision}::integer)
+        WHERE NOT EXISTS (SELECT FROM public.market_pos_items WHERE id=${posItem}::uuid AND owner_id=${ownerId}::uuid AND source_listing_id=${id}::uuid)`,
+    ]);
+    return inserted;
+  }
+
   const photo = form.get('photo');
   if (editing && photo === null) {
     const updated = await updateListing(null);
@@ -189,7 +206,7 @@ async function saveListing(request: Request, editing: boolean) {
     return json(updated);
   }
   try {
-    const inserted = await insertListing(blob.pathname);
+    const inserted = await publishListing(blob.pathname);
     if (inserted.length) return json({ id }, 201);
     await del(blob.pathname).catch(() => console.error('Duplicate photo cleanup failed'));
     const [winner] = await sql`SELECT owner_id FROM public.listings WHERE id = ${id}`;
@@ -305,6 +322,7 @@ export default {
       }
       if (action === 'profile') return await profile(request, database());
       if (action === 'module-notices') return await moduleNotifications(request, database());
+      if (action === 'pickup-orders') return await pickupOrders(request, url, database());
       if (action === 'seller-pos') return await sellerPos(request, url, database());
       if (action === 'seller-modules') return await sellerModuleRequests(request, database());
       if (action === 'storefront-categories') return await storefrontCategories(request, database());
@@ -428,6 +446,7 @@ export default {
       if (error instanceof Error && 'code' in error) {
         if (error.code === '23503' && 'constraint' in error && error.constraint === 'listing_storefront_category_owner')
           return fail('Deze dienstcategorie is niet meer beschikbaar. Kies een andere categorie.', 409);
+        if (error.code==='PBA06') return fail('De koppeling is gewijzigd of het artikel heeft geen geldige vaste prijs. Open het artikel opnieuw.',409);
         if (error.code==='PBA03') return fail('Deze verkoop staat vast. Bekijk het gesprek bij Meldingen.',409);
         if (error.code==='PBA04') return fail('Maximaal 10 advertenties per 10 minuten. Probeer straks opnieuw.',429);
         if (error.code==='PBA05') return fail('Te veel berichten in één minuut. Wacht even en probeer opnieuw.',429);

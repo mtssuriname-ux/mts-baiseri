@@ -143,7 +143,7 @@ export async function publicProfile(request: Request, url: URL, sql: Sql) {
       ELSE concat_ws(' ', l.title, l.category, l.subcategory, l.description) END, ${q}, true))`;
   const [rows, [count], serviceCategories, shopTraffic] = await Promise.all([
     sql`
-      ${listingWithSeller(sql, services)}
+      ${listingWithSeller(sql, services, !services)}
       WHERE ${filters} AND (${after}::uuid IS NULL OR l.id < ${after}::uuid)
       ORDER BY l.id DESC LIMIT ${limit + 1}
     `,

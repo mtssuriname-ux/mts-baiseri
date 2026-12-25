@@ -1,3 +1,4 @@
+import type { PosPublishItem } from './pos';
 import { CopyAction, EditableCopy, LayoutHandle } from './SiteCopyEditor';
 import { useT } from './Locale';
 import { CurrencyChoices } from './Pricing';
@@ -21,8 +22,8 @@ export function Options({ choices, empty }: { choices: readonly string[]; empty:
 
 const newServiceFields = { category: 'Diensten', price_mode: 'quote' };
 
-export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer, initialKind }: {
-  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind;
+export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, photoOffer, initialKind, posItem }: {
+  userId: string | undefined; signIn: () => void; onBack: () => void; onPublished: () => void; listing?: Listing; prefill?: { title: string; category: string; district: string }; photoOffer?: PhotoOffer; initialKind?: CatalogKind; posItem?: PosPublishItem;
 }) {
   const t = useT();
   const [draft, setDraft] = useState<Draft>((): Draft => listing ? { id: listing.id, step: 3, fields: {
@@ -35,7 +36,8 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     fields: photoOffer ? {
       title:photoOffer.title,category:photoOffer.category,subcategory:photoOffer.subcategory,
       district:photoOffer.district,price:photoOffer.price,targetRequest:photoOffer.targetRequest ?? '',
-    } : prefill ?? (initialKind === 'services' ? newServiceFields : {}),
+    } : posItem ? { title: posItem.name, price: (posItem.price_cents/100).toFixed(2), currency: posItem.currency,
+      pos_item: posItem.id, pos_revision: String(posItem.revision) } : prefill ?? (initialKind === 'services' ? newServiceFields : {}),
   });
   const [chooseType, setChooseType] = useState(!listing && !photoOffer && !prefill && !initialKind);
   const [servicePreview, setServicePreview] = useState(false);
@@ -52,7 +54,7 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
   const currencyField = <label><EditableCopy id="field-currency" inLabel /><select className="listing-currency" value={currency} onChange={event => update('currency', event.target.value)}><CurrencyChoices /></select></label>;
   const service = fields.category === 'Diensten';
   const subs = categories[fields.category] ?? [];
-  const owner = userId ?? 'guest';
+  const owner = (userId ?? 'guest') + (posItem ? ':pos-publish:' + posItem.id : '');
   const [storefrontCategories, setStorefrontCategories] = useState<StorefrontCategory[]>([]);
   const [storefrontError, setStorefrontError] = useState('');
   const [storefrontRetry, setStorefrontRetry] = useState(0);
@@ -71,14 +73,15 @@ export function Seller({ userId, signIn, onBack, onPublished, listing, prefill, 
     let active = true;
     setSaved(undefined);
     setDeviceDraft(undefined);
-    Promise.all([localDraft(owner), userId ? localDraft('guest') : undefined])
+    Promise.all([localDraft(owner), userId && !posItem ? localDraft('guest') : undefined])
       .then(([account, device]) => {
-        const matches = (draft?: Draft) => !initialKind || (draft?.fields.category === 'Diensten') === (initialKind === 'services');
+        const matches = (stored?: Draft) => !!stored && (stored.fields.pos_item ?? '') === (posItem?.id ?? '')
+          && (!initialKind || (stored.fields.category === 'Diensten') === (initialKind === 'services'));
         if (active) { setSaved(matches(account) ? account : undefined); setDeviceDraft(matches(device) ? device : undefined); }
       })
       .catch(() => {});
     return () => { active = false; };
-  }, [owner, listing, userId, initialKind]);
+  }, [owner, listing, userId, initialKind, posItem?.id]);
 
   useEffect(() => {
     if (!photo) return;
