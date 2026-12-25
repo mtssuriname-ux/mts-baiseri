@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'De kassa toont hoeveel wisselgeld je teruggeeft bij contante betalingen en deelbetalingen.',
+    'Bekijk dagtotalen, betaalwijzen en transacties in afzonderlijke kaarten onder Verkopen.',
   ],
 };
 
