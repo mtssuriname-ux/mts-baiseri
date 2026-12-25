@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Werk schermvullend op tablet en desktop, combineer betaalwijzen en druk na het opslaan meteen een 58mm-kassabon af.',
+    'De kassa toont hoeveel wisselgeld je teruggeeft bij contante betalingen en deelbetalingen.',
   ],
 };
 
