@@ -23,6 +23,7 @@ type Source = 'items' | 'catalog';
 type Draft = {
   id: string; currency: Currency; payment: PosPayment | 'split'; lines: PosLine[]; submitted: boolean;
   split?: Partial<Record<PosPayment, string>>;
+  cashReceived?: string;
 };
 type ItemEditor = Omit<PosItem, 'revision' | 'price_cents'> & { revision: number | null; price: string };
 const paymentOptions = Object.keys(posPayments) as PosPayment[];
@@ -114,15 +115,25 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
   const [actionError, setActionError] = useState('');
   const [status, setStatus] = useState('');
   const [lastSale, setLastSale] = useState<PosSale>();
-  const [receipt, setReceipt] = useState<{ sale: PosSale; fresh?: boolean }>();
+  const [receipt, setReceipt] = useState<{ sale: PosSale; fresh?: boolean; cashChange?: string }>();
   const total = draft?.lines.reduce((sum, line) => sum + line.price_cents * line.quantity, 0) ?? 0;
   const parts: PosPaymentPart[] = draft?.payment === 'split'
     ? paymentOptions.map(payment => ({ payment, amount_cents: amountCents(draft.split?.[payment] ?? '') }))
     : [];
   const validAmounts = parts.every(part => Number.isSafeInteger(part.amount_cents));
-  const payments = parts.filter(part => part.amount_cents > 0);
-  const remaining = total - payments.reduce((sum, part) => sum + part.amount_cents, 0);
-  const validSplit = validAmounts && payments.length >= 2 && remaining === 0;
+  const cashPart = parts.find(part => part.payment === 'cash')?.amount_cents ?? 0;
+  const remaining = total - parts.reduce((sum, part) => sum + part.amount_cents, 0);
+  const splitChange = validAmounts ? Math.min(cashPart, Math.max(0, -remaining)) : 0;
+  const nonCashExcess = Math.max(0, -remaining - splitChange);
+  const payments = parts.map(part => part.payment === 'cash'
+    ? { ...part, amount_cents: part.amount_cents - splitChange } : part).filter(part => part.amount_cents > 0);
+  const cashEntered = draft?.cashReceived?.trim();
+  const cashReceived = cashEntered ? amountCents(cashEntered) : total;
+  const validCashAmount = Number.isSafeInteger(cashReceived);
+  const canCheckout = draft?.payment === 'split'
+    ? validAmounts && payments.length >= 2 && remaining + splitChange === 0
+    : draft?.payment !== 'cash' || (validCashAmount && cashReceived >= total);
+  const change = draft?.payment === 'split' ? splitChange : draft?.payment === 'cash' ? cashReceived - total : 0;
   const checkoutForm = useRef<HTMLFormElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
 
@@ -243,7 +254,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
 
   async function checkout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft || busy || (draft.payment === 'split' && !validSplit)) return;
+    if (!draft || busy || !canCheckout) return;
     setBusy(true);
     setActionError('');
     const pending = { ...draft, submitted: true };
@@ -266,7 +277,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
       say('Verkoop afgerond!', 'win', undefined, 'sale');
       announceStockChange();
       reload();
-      setReceipt({ sale: result.sale, fresh: true });
+      setReceipt({ sale: result.sale, fresh: true, cashChange: change > 0 ? money(change, draft.currency) : undefined });
     } catch (error) {
       setActionError(errorText(error));
     } finally {
@@ -483,6 +494,14 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
         {paymentOptions.map(key => <option key={key} value={key}>{posPayments[key]}</option>)}
         <option value="split" disabled={total === 0 && draft.payment !== 'split'}>Meerdere betaalwijzen</option>
       </select></label>
+      {draft.payment === 'cash' && <label>Contant ontvangen (optioneel)
+        <input className="pos-cash-received" inputMode="decimal" type="text" maxLength={15}
+          placeholder="Bij leeg veld: gepast betaald" value={draft.cashReceived ?? ''} disabled={busy || draft.submitted}
+          onChange={event => saveDraft({ ...draft, cashReceived: event.target.value })} />
+      </label>}
+      {draft.payment === 'cash' && (!validCashAmount || cashReceived < total) &&
+        <p role="status" className="error">{!validCashAmount ? 'Vul een bedrag in met maximaal twee decimalen.'
+          : 'Nog te ontvangen: ' + money(total - cashReceived, draft.currency)}</p>}
       {draft.payment === 'split' && <fieldset className="pos-split" disabled={busy || draft.submitted}>
         <legend>Bedrag per betaalwijze ({draft.currency})</legend>
         <div className="pos-fields">
@@ -491,15 +510,19 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
               onChange={event => saveDraft({ ...draft, split: { ...draft.split, [payment]: event.target.value } })} />
           </label>)}
         </div>
-        <p role="status" className={!validAmounts || remaining < 0 ? 'error' : undefined}>
+        {(!canCheckout || change === 0) && <p role="status" className={!validAmounts || nonCashExcess > 0 ? 'error' : undefined}>
           {!validAmounts ? 'Vul bedragen in met maximaal twee decimalen.'
             : remaining > 0 ? 'Nog te verdelen: ' + money(remaining, draft.currency)
-            : remaining < 0 ? 'Te veel ingevuld: ' + money(-remaining, draft.currency)
-            : payments.length < 2 ? 'Vul bedragen in voor minstens twee betaalwijzen.' : 'Het totale bedrag is verdeeld.'}
-        </p>
+            : nonCashExcess > 0 ? 'Verlaag de niet-contante bedragen met ' + money(nonCashExcess, draft.currency) + '.'
+            : payments.length < 2 ? 'Verdeel het totaal over minstens twee betaalwijzen, of kies één betaalwijze.'
+            : 'Het totale bedrag is verdeeld.'}
+        </p>}
       </fieldset>}
       <div className="pos-total"><strong>Totaal</strong><strong>{money(total, draft.currency)}</strong></div>
-      <button className="primary pos-checkout" disabled={busy || (draft.payment === 'split' && !validSplit)}>
+      {canCheckout && change > 0 && <p className="pos-change" role="status">
+        <strong>Wisselgeld terug</strong><strong>{money(change, draft.currency)}</strong>
+      </p>}
+      <button className="primary pos-checkout" disabled={busy || !canCheckout}>
         {busy ? 'Opslaan…' : draft.submitted ? 'Opnieuw proberen' : 'Verkoop opslaan'}
       </button>
     </form>}
@@ -550,7 +573,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
       </>}
     </>}
 
-    {receipt && <PosReceipt key={receipt.sale.id} sale={receipt.sale} fresh={receipt.fresh}
+    {receipt && <PosReceipt key={receipt.sale.id} sale={receipt.sale} fresh={receipt.fresh} cashChange={receipt.cashChange}
       businessName={businessName} close={() => setReceipt(undefined)} />}
   </div>;
 }

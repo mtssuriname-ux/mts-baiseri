@@ -56,8 +56,8 @@ function receiptDocument(sale: PosSale, businessName: string, heightMm?: number)
   </main></body></html>`;
 }
 
-export function PosReceipt({ sale, businessName, fresh, close }: {
-  sale: PosSale; businessName: string; fresh?: boolean; close: () => void;
+export function PosReceipt({ sale, businessName, fresh, cashChange, close }: {
+  sale: PosSale; businessName: string; fresh?: boolean; cashChange?: string; close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLIFrameElement>(null);
@@ -113,6 +113,7 @@ export function PosReceipt({ sale, businessName, fresh, close }: {
         <X aria-hidden />
       </button>
     </div>
+    {cashChange && <p className="pos-change" role="status"><strong>Wisselgeld terug</strong><strong>{cashChange}</strong></p>}
     <iframe ref={preview} title="Voorbeeld kassabon" srcDoc={html} sandbox="allow-same-origin allow-modals" onLoad={measure}
       style={{ height: heightMm ? `min(${heightMm}mm, 51dvh)` : undefined }} />
     <p className="pos-print-hint">Kies in het afdrukvenster papier van 58 mm. Gebruik 100% schaal en zet kop- en voetteksten uit als die opties beschikbaar zijn.</p>
