@@ -472,6 +472,19 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
     }}>Bekijk verkoop · {draft.lines.reduce((count, line) => count + line.quantity, 0)} stuks</button>}
     {tab === 'Kassa' && draft && <form ref={checkoutForm} tabIndex={-1} aria-label="Huidige verkoop" className="pos-cart" onSubmit={checkout}>
       <h3>Huidige verkoop</h3>
+      <fieldset className="pos-payment-picker" disabled={busy || draft.submitted}>
+        <legend>Betaalwijze</legend>
+        <div className="pos-payment-options">
+          {paymentOptions.map(payment => <button className="secondary" type="button" key={payment}
+            aria-pressed={draft.payment === payment} onClick={() => saveDraft({ ...draft, payment })}>
+            {posPayments[payment]}
+          </button>)}
+          <button className="secondary" type="button" aria-pressed={draft.payment === 'split'}
+            disabled={total === 0 && draft.payment !== 'split'} onClick={() => saveDraft({ ...draft, payment: 'split' })}>
+            Meerdere betaalwijzen
+          </button>
+        </div>
+      </fieldset>
       {draft.submitted && <p role="status">De verkoop is nog niet bevestigd. Probeer dezelfde verkoop opnieuw om dubbel boeken te voorkomen.</p>}
       <ul className="pos-rows">
         {draft.lines.map(line => <li key={line.id} className="pos-item pos-cart-item">
@@ -487,14 +500,6 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
           </div>
         </li>)}
       </ul>
-      <label>Betaalwijze<select value={draft.payment} disabled={busy || draft.submitted}
-        onChange={event => {
-          const payment = event.target.value;
-          if (isPosPayment(payment) || payment === 'split') saveDraft({ ...draft, payment });
-        }}>
-        {paymentOptions.map(key => <option key={key} value={key}>{posPayments[key]}</option>)}
-        <option value="split" disabled={total === 0 && draft.payment !== 'split'}>Meerdere betaalwijzen</option>
-      </select></label>
       {draft.payment === 'cash' && <label>Contant ontvangen (optioneel)
         <input className="pos-cash-received" inputMode="decimal" type="text" maxLength={15}
           placeholder="Bij leeg veld: gepast betaald" value={draft.cashReceived ?? ''} disabled={busy || draft.submitted}
