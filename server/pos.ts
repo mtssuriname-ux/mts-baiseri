@@ -5,6 +5,7 @@ import { isMarketPhoto, marketPhotoImage } from './market-image.js';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import { isCurrency } from '../src/currency.js';
 import { isPosPayment, posMaxLines, posPageSize, surinameDay, type PosPaymentPart } from '../src/pos.js';
+import { isPosPeriod, posSalesWindow } from '../src/posPeriods.js';
 import { currentUser } from './auth.js';
 
 type Sql = NeonQueryFunction<false, false>;
@@ -46,7 +47,7 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
     if (section === 'items') {
       const includeInactive = url.searchParams.get('inventory') === '1';
       const rows = await sql`SELECT i.id,i.name,i.price_cents,i.currency,i.stock,i.active,i.revision,i.kind,i.source_listing_id,i.shared,i.online_ordering,i.reserved,i.batch_size,
-          i.photo_path IS NOT NULL AS has_photo, coalesce(l.photo_path LIKE 'listings/%',false) AS has_source_photo
+          i.photo_path IS NOT NULL AS has_photo, l.status AS listing_status, coalesce(l.photo_path LIKE 'listings/%',false) AS has_source_photo
         FROM public.market_pos_items i LEFT JOIN public.listings l
           ON l.id=i.source_listing_id AND l.owner_id=i.owner_id::text AND l.status<>'removed'
         WHERE i.owner_id=${seller}::uuid AND (${includeInactive} OR i.active)
@@ -61,11 +62,11 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
         SELECT l.id,l.title AS name,l.currency,
           CASE WHEN l.category='Diensten' THEN 'service' ELSE 'product' END AS kind,
           CASE WHEN l.price_mode='fixed' AND l.price BETWEEN 0 AND 999999.99 THEN (l.price * 100)::int END AS price_cents,
-          l.photo_path LIKE 'listings/%' AS has_photo,
+          l.photo_path LIKE 'listings/%' AS has_photo, l.status AS listing_status,
           CASE WHEN i.id IS NOT NULL THEN jsonb_build_object('id',i.id,'name',i.name,'kind',i.kind,'currency',i.currency,
             'price_cents',i.price_cents,'stock',i.stock,'active',i.active,'revision',i.revision,
             'shared',i.shared,'online_ordering',i.online_ordering,'reserved',i.reserved,'batch_size',i.batch_size,
-            'source_listing_id',i.source_listing_id,'has_photo',i.photo_path IS NOT NULL,'has_source_photo',l.photo_path LIKE 'listings/%') END AS item
+            'source_listing_id',i.source_listing_id,'listing_status',l.status,'has_photo',i.photo_path IS NOT NULL,'has_source_photo',l.photo_path LIKE 'listings/%') END AS item
         FROM public.listings l LEFT JOIN public.market_pos_items i ON i.owner_id=${seller}::uuid AND i.source_listing_id=l.id
         WHERE l.owner_id=${seller} AND l.status IN ('active','paused') AND NOT l.is_example
           AND (${kind}::text IS NULL OR (l.category='Diensten')=(${kind}='service'))
@@ -85,13 +86,15 @@ export async function sellerPos(request: Request, url: URL, sql: Sql) {
       return reply({ items: items.slice(0, posPageSize), more: items.length > posPageSize, movements });
     }
     if (section === 'sales') {
+      const period = url.searchParams.get('period') ?? 'day';
+      if (!isPosPeriod(period)) return fail('Kies een geldige periode.', 400);
       const day = url.searchParams.get('day') ?? surinameDay();
-      const parsed = new Date(day + 'T00:00:00Z');
-      if (!/^\d{4}-\d\d-\d\d$/.test(day) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day || day < '2000-01-01')
-        return fail('Kies een geldige datum.', 400);
-      const window = sql`owner_id=${seller}::uuid
-        AND created_at >= ${day}::date::timestamp AT TIME ZONE 'America/Paramaribo'
-        AND created_at < (${day}::date + 1)::timestamp AT TIME ZONE 'America/Paramaribo'`;
+      const dates = period === 'all' ? null : posSalesWindow(day, period);
+      if (period !== 'all' && !dates) return fail('Kies een geldige datum.', 400);
+      const owner = sql`owner_id=${seller}::uuid`;
+      const window = dates ? sql`${owner}
+        AND created_at >= ${dates.start.toISOString().split('T')[0]}::date::timestamp AT TIME ZONE 'America/Paramaribo'
+        AND created_at < ${dates.end.toISOString().split('T')[0].replace(/^\+0*/, '')}::date::timestamp AT TIME ZONE 'America/Paramaribo'` : owner;
       const [sales, totals] = await sql.transaction([
         sql`SELECT id,created_at,voided_at,payment,currency,total_cents,lines,payments
           FROM public.market_pos_sales WHERE ${window} ORDER BY created_at DESC,id DESC LIMIT ${limit} OFFSET ${offset}`,

@@ -7,7 +7,8 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Kies de betaalwijze direct met knoppen bovenaan bij Huidige verkoop.',
+    'Bekijk voorraad op locatie en webshopaanbod in aparte overzichten. Filter verkopen van dag tot alle tijd.',
+    'Kies je betaalwijze bovenaan bij Huidige verkoop. De knoppen bij het bonvoorbeeld staan ruimer uit elkaar.',
   ],
 };
 

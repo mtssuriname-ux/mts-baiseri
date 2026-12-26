@@ -186,22 +186,22 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 
 ## Voorraad & kassa <!-- seller-pos -->
 1. Tik op Voorraad & kassa boven het aanbod op je eigen bedrijfsprofiel. Je kunt de module ook openen via Meer → Modules → Voorraad & kassa → Open Voorraad & kassa. Kies Voorraad om je artikelen te beheren. Op tablet en desktop vult de werkruimte het venster. De tabbladen en Sluiten blijven bovenaan beschikbaar.
-2. Kies Artikel toevoegen om een product of dienst met een prijs en eventueel een foto op te slaan. Vul voor een product het aantal op voorraad in. Kies Bewerk om de foto of andere gegevens later aan te passen.
-3. Kies bij Zoeken in voor Mijn SukuFeni-aanbod om een advertentie aan je kassa te koppelen. Bewerk een gekoppeld artikel om dezelfde prijs in je kassa en webshop te wijzigen. Voor diensten wordt geen voorraad afgeboekt.
+2. Kies Artikel toevoegen om een product of dienst met een prijs en eventueel een foto op te slaan. Vul voor een product het aantal op voorraad in. Kies Bewerk prijs en voorraad voor een product of Bewerk dienst voor een dienst. Je kunt daar ook de naam en foto aanpassen. Met Actief in kassa bepaal je of het artikel in de kassa kan worden verkocht.
+3. Tik op Voorraad op locatie voor je kassavoorraad. Op elke productkaart zie je Op locatie, Gereserveerd en Vrij beschikbaar. Tik op Mijn webshopaanbod om online en gepauzeerde advertenties te bekijken. Gekoppelde producten delen hun prijs en voorraad met de webshop. Voor diensten worden geen stuks afgeboekt.
 4. Tik in Kassa op een tegel. Op mobiel open je de verkoop via Bekijk verkoop. Pas het aantal met plus of min aan en gebruik de prullenbak om de hele regel te verwijderen. Een verkoop gebruikt één valuta.
 5. Tik bovenaan bij Huidige verkoop op Contant, Kaart, Overboeking, Anders of Meerdere betaalwijzen. De actieve knop is groen. Vul per gebruikte betaalwijze het ontvangen bedrag in. Bij Contant alleen vul je zo nodig Contant ontvangen (optioneel) in. Geeft de klant meer contant dan nodig, dan zie je bij Wisselgeld terug hoeveel je teruggeeft. De kassa boekt het contante bedrag na aftrek van het wisselgeld. Verminder een te hoog bedrag via Kaart, Overboeking of Anders voordat je Verkoop opslaan kiest. Bij een onderbroken verbinding kun je dezelfde verkoop opnieuw proberen zonder een dubbele boeking. Na bevestiging wordt de voorraad bijgewerkt en opent het bonvoorbeeld automatisch.
-6. Open Verkopen en kies een datum. Onder Dagtotaal zie je per valuta een kaart met het totaal en een kaart per gebruikte betaalwijze. Open onder Transacties een verkoopkaart om de artikelen en bedragen te bekijken. Kies Kassabon om een bon opnieuw te openen.
+6. Open Verkopen en kies Dag, Week, Maand, Kwartaal, Jaar of Alles. Kies bij een afgebakende periode desgewenst een datum om eerdere verkopen te bekijken. Een week loopt van maandag tot en met zondag. Je ziet per valuta het periodetotaal en de bedragen per gebruikte betaalwijze. Open onder Transacties een verkoopkaart om de artikelen en bedragen te bekijken. Kies Kassabon om een bon opnieuw te openen.
 7. Open de verkeerde verkoop en kies Verkoop annuleren. Kies Bevestig annulering om de artikelen terug op voorraad te zetten. De verkoop blijft zichtbaar als Geannuleerd en telt niet meer mee in het dagtotaal.
 8. Herken Kassa, Voorraad, Vandaag, Bestellingen en Verkopen aan hun eigen kleur en icoon. Feni viert geslaagde acties met confetti als je apparaat beweging toestaat. Tik op Geluid uit om een kort succesgeluid aan te zetten. Tik op Geluid aan om het weer uit te zetten. Deze keuze geldt op dit apparaat ook voor succesmeldingen van Feni elders in SukuFeni.
 
 ## Advertentie koppelen aan voorraad <!-- stock-link -->
-1. Open Voorraad → Mijn SukuFeni-aanbod. Kies Koppel bestaand artikel voor iets dat al in je kassa staat of Nieuw artikel om het aan te maken. Kies Samenvoegen als een oudere koppeling nog aparte prijzen heeft.
+1. Open Voorraad → Mijn webshopaanbod en kies Instellen voor kassa. Kies een bestaand artikel als je het al in de kassa hebt, of kies Nieuw artikel om het aan te maken. Kies Voorraad samenvoegen als een oudere koppeling nog aparte prijzen heeft.
 2. Kies het bestaande artikel bij Zoek in je kassalijst. Controleer de prijs en het werkelijke aantal op voorraad. Tik op Artikel opslaan. De aantallen worden niet opgeteld.
 3. Heb je alleen een kassa-artikel? Kies Plaats in webshop om de advertentie vanuit dat artikel te maken. Vul de advertentiegegevens aan. De voorraad blijft bij hetzelfde artikel.
 4. Vink bij het gekoppelde product Online bestellen voor afhalen aan om afhaalbestellingen mogelijk te maken. Zodra het vrije aantal nul is, staat er Uitverkocht.
 
 ## Dagvoorraad en bereidingen <!-- stock-today -->
-1. Ga naar Voorraad → Bewerk en vul Stuks per bereiding in. Open Vandaag. Pas het aantal voor deze bereiding aan als het afwijkt en kies Bereiding toevoegen.
+1. Ga naar Voorraad → Bewerk prijs en voorraad en vul Stuks per bereiding in. Open Vandaag. Pas het aantal voor deze bereiding aan als het afwijkt en kies Bereiding toevoegen.
 2. Kies Meenemen naar morgen om de vrije voorraad te behouden. Kies Afboeken en Bevestig afboeking om de vrije stuks af te schrijven. Gereserveerde aantallen blijven voor de klant staan.
 3. Controleer het Voorraadlog van vandaag. Als aantallen ondertussen zijn gewijzigd, vernieuw dan het overzicht voordat je opnieuw afboekt.
 
