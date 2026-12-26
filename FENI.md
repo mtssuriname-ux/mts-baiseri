@@ -155,7 +155,7 @@ Tik rechtsonder op Feni in de navigatiebalk voor uitleg bij je huidige scherm. V
 1. Vul je officiële naam en e-mailadres in. Kies een openbare gebruikersnaam en een wachtwoord van minstens acht tekens.
 2. Kies Particulier of Ondernemer / professional en tik op Verder.
 3. Vul als ondernemer je bedrijfsnaam in. Voeg eventueel een zakelijk contactnummer, Facebookpagina of website toe. Vink aan dat SukuFeni deze bedrijfsgegevens openbaar mag tonen.
-4. Lees de privacyinformatie en voorwaarden onderaan, bevestig je akkoord en kies Account aanmaken.
+4. Open Privacy bij SukuFeni en Gebruiksvoorwaarden onderaan. Beide teksten staan onder de naam SukuFeni. Bevestig je akkoord en kies Account aanmaken.
 5. Staat er dat je e-mailadres al in gebruik is? Kies Ik heb al een account of gebruik Wachtwoord vergeten.
 
 ## Profiel · Mijn overzicht <!-- profile -->

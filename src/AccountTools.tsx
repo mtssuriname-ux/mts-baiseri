@@ -81,7 +81,7 @@ export function Policies() {
   return <div className="account-info">
     <details data-policy="privacy">
       <summary>Privacy bij SukuFeni</summary>
-      <small>Millennial Tech Solutions · 13 december 2026</small>
+      <small>SukuFeni · 13 december 2026</small>
       <p>We bewaren je officiële naam en e-mailadres voor je account. Jij en bevoegde beheerders hebben daar toegang toe. Andere gebruikers zien je gebruikersnaam bij advertenties en gesprekken. Je advertentiefoto, prijs, district, verkoopgegevens en beoordelingen kunnen openbaar zijn.</p>
       <p>Een bewaarde zoekvraag kan met categorie en district onder Verkoopkansen verschijnen, standaard zonder naam. Per zoekvraag kies je of ingelogde gebruikers je gebruikersnaam zien. Zet geen contactgegevens in je zoektekst of foto's.</p>
       <p>We bewaren favorieten, biedingen, berichten en meldingen voor de werking van de marktplaats. Gesprekken zijn zichtbaar voor de deelnemers. Beheerders kunnen gemelde advertenties en meldingen beoordelen. Om dubbele bezoeken aan advertenties te herkennen gebruiken we per advertentie een afgeschermde code voor je account of browser.</p>

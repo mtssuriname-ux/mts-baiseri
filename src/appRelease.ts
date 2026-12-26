@@ -7,8 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Bekijk voorraad op locatie en webshopaanbod in aparte overzichten. Filter verkopen van dag tot alle tijd.',
-    'Kies je betaalwijze bovenaan bij Huidige verkoop. De knoppen bij het bonvoorbeeld staan ruimer uit elkaar.',
+    'De privacyinformatie staat onder de naam SukuFeni.',
   ],
 };
 
