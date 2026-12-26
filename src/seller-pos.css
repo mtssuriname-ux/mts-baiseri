@@ -70,6 +70,13 @@
   padding: 10px 12px; border: 1px solid #a8c8b6; border-radius: 8px;
   background: #e6f4ec; color: #18543e; font-variant-numeric: tabular-nums;
 }
+.pos-payment-picker { min-width: 0; padding: 0; border: 0; margin: 0; }
+.pos-payment-picker legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.pos-payment-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.pos-payment-options button { flex: 1 0 auto; min-height: 44px; max-width: 100%; padding-inline: 10px; }
+.pos-payment-options button[aria-pressed="true"] {
+  color: #fff; background: #19473c; border-color: #19473c; --control-edge: #10382e;
+}
 .pos-split {
   display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px;
   border: 1px solid #cfdbd0; border-radius: 10px;

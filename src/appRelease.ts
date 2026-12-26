@@ -7,7 +7,7 @@ const version = packageInfo.version.split('-')[0];
 export const appRelease: AppRelease = {
   version,
   changes: [
-    'Bekijk dagtotalen, betaalwijzen en transacties in afzonderlijke kaarten onder Verkopen.',
+    'Kies de betaalwijze direct met knoppen bovenaan bij Huidige verkoop.',
   ],
 };
 
