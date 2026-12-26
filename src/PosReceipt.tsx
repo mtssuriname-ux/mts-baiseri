@@ -116,13 +116,15 @@ export function PosReceipt({ sale, businessName, fresh, cashChange, close }: {
     {cashChange && <p className="pos-change" role="status"><strong>Wisselgeld terug</strong><strong>{cashChange}</strong></p>}
     <iframe ref={preview} title="Voorbeeld kassabon" srcDoc={html} sandbox="allow-same-origin allow-modals" onLoad={measure}
       style={{ height: heightMm ? `min(${heightMm}mm, 51dvh)` : undefined }} />
-    <p className="pos-print-hint">Kies in het afdrukvenster papier van 58 mm. Gebruik 100% schaal en zet kop- en voetteksten uit als die opties beschikbaar zijn.</p>
-    {error && <p className="error" role="alert">{error}</p>}
-    <button className="primary pos-print" type="button" onClick={() => void print()} disabled={!heightMm || busy}>
-      <Printer size={20} aria-hidden /> Kassabon afdrukken
-    </button>
-    {fresh && <button className="secondary pos-next-sale" type="button" onClick={() => dialog.current?.close()}>
-      Nieuwe verkoop
-    </button>}
+    <div className="pos-receipt-actions">
+      <p className="pos-print-hint">Kies in het afdrukvenster papier van 58 mm. Gebruik 100% schaal en zet kop- en voetteksten uit als die opties beschikbaar zijn.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="primary pos-print" type="button" onClick={() => void print()} disabled={!heightMm || busy}>
+        <Printer size={20} aria-hidden /> Kassabon afdrukken
+      </button>
+      {fresh && <button className="secondary pos-next-sale" type="button" onClick={() => dialog.current?.close()}>
+        Nieuwe verkoop
+      </button>}
+    </div>
   </dialog>;
 }

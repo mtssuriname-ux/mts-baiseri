@@ -62,6 +62,8 @@
 .pos-feedback .pos-success { flex: 1 1 260px; }
 .pos-receipt-sheet { width: min(100%, 465px); }
 .pos-receipt-sheet iframe { display: block; width: 58mm; max-width: 100%; margin: 8px auto; border: 0; background: #fff; box-shadow: 0 0 0 1px #d7e0d6; }
+.pos-receipt-actions { display: grid; gap: 12px; margin-top: 10px; }
+.pos-receipt-actions > p { margin: 0; }
 .pos-print-hint { color: #3c5346; font-size: .86rem; }
 .pos-receipt-sheet .pos-print { min-height: 48px; gap: 8px; }
 
@@ -83,7 +85,7 @@
 }
 .pos-split legend { padding-inline: 4px; font-size: .9rem; font-weight: 700; }
 .pos-split input { min-width: 0; width: 100%; }
-.pos-next-sale { min-height: 44px; }
+.pos-next-sale { min-height: 44px; justify-self: start; }
 
 @media (min-width: 640px) {
   body:has(.pos-sheet[open]) { overflow: hidden; }
@@ -192,3 +194,41 @@
 @media (hover: hover) and (pointer: fine) {
   .pos-sale summary:hover { background: #eef6f3; }
 }
+
+.pos-filter-buttons { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; min-width: 0; }
+.pos-filter-buttons button { min-height: 44px; padding: 7px 12px; }
+.pos-filter-buttons button[aria-pressed="true"] { color: #fff; background: #19473c; border-color: #19473c; }
+.pos-sales-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.pos-sales-heading p, .pos-stock-hint { color: #3c5346; font-size: .92rem; }
+.pos-sales-periods, .pos-stock-views { flex: 1 1 auto; }
+
+.pos-stock-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.pos-stock-header .pos-new-item { min-height: 44px; }
+.pos-stock-header button { display: inline-flex; align-items: center; gap: 6px; }
+.pos-stock-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 345px), 1fr));
+  align-items: start; gap: 12px; list-style: none; margin: 0; padding: 0;
+}
+.pos-stock-card {
+  display: grid; min-width: 0; gap: 12px; align-content: start;
+  padding: 14px; border: 1px solid #d3ded2; border-radius: 13px; background: #fff;
+}
+.pos-stock-card .pos-stock-entry .pos-photo, .pos-stock-placeholder {
+  flex: none; width: 62px; height: 62px; border-radius: 9px;
+}
+.pos-stock-placeholder { display: grid; place-items: center; color: #234f83; background: #e9f1fc; }
+.pos-stock-title { display: grid; gap: 1px; overflow-wrap: anywhere; }
+.pos-stock-title h4 { margin: 0; }
+.pos-stock-kind { color: #3c5346; font-size: .84rem; }
+.pos-stock-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.pos-stock-badge {
+  padding: 3px 8px; border-radius: 8px; background: #ecf1ed; color: #354b40;
+  font-weight: 700; font-size: .78rem;
+}
+.pos-stock-badge[data-online="true"] { background: #e6f4ec; color: #18543e; }
+.pos-stock-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.pos-stock-counts > div { padding: 7px; border-radius: 8px; background: #f0f5f9; color: #23466e; }
+.pos-stock-counts dt { font-size: .78rem; overflow-wrap: anywhere; }
+.pos-stock-counts dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pos-stock-card .shared-stock-actions { margin: 0; }
+.pos-stock-card .shared-stock-actions button { min-height: 44px; }

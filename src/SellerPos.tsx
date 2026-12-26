@@ -1,9 +1,10 @@
 import { ArrowLeftRight, Banknote, CalendarDays, ChevronDown, CreditCard, Image as ImageIcon, Package, Plus, Printer, ReceiptText, ScanLine, ShoppingBag, Trash2, Volume2, VolumeOff, Wallet } from 'lucide-react';
+import { posPeriods, posSalesWindow, type PosPeriod } from './posPeriods';
 import { PosReceipt } from './PosReceipt';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { call, endpoint, errorText, post, preparePhoto } from './client';
 import { currencies, formatMoney, type Currency } from './currency';
-import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosDay, type PosItem, type PosLine, type PosPayment, type PosPaymentPart, type PosSale, type PosCatalogListing, type PosKind, type PosPublishItem } from './pos';
+import { isPosPayment, posMaxLines, posPayments, surinameDay, type PosSales, type PosItem, type PosLine, type PosPayment, type PosPaymentPart, type PosSale, type PosCatalogListing, type PosKind, type PosPublishItem } from './pos';
 import { announceStockChange, PickupOrders, StockToday } from './SharedStock';
 import { say } from './Feni';
 import { setSuccessSound, successSoundEnabled } from './successSound';
@@ -26,9 +27,23 @@ type Draft = {
   cashReceived?: string;
 };
 type ItemEditor = Omit<PosItem, 'revision' | 'price_cents'> & { revision: number | null; price: string };
+const stockSources = [
+  { value: 'items', label: 'Voorraad op locatie', Icon: Package },
+  { value: 'catalog', label: 'Mijn webshopaanbod', Icon: ShoppingBag },
+] as const;
+const stockKinds = [
+  { value: '', label: 'Alles' },
+  { value: 'product', label: 'Producten' },
+  { value: 'service', label: 'Diensten' },
+] as const;
+const salesPeriods = Object.keys(posPeriods) as PosPeriod[];
 const paymentOptions = Object.keys(posPayments) as PosPayment[];
 const paymentIcons = { cash: Banknote, card: CreditCard, transfer: ArrowLeftRight, other: Wallet };
 const salesTime = new Intl.DateTimeFormat('nl-SR', { timeZone: 'America/Paramaribo', hour: '2-digit', minute: '2-digit' });
+const salesDateTime = new Intl.DateTimeFormat('nl-SR', {
+  timeZone: 'America/Paramaribo', dateStyle: 'medium', timeStyle: 'short',
+});
+const periodDates = new Intl.DateTimeFormat('nl-SR', { timeZone: 'UTC', dateStyle: 'medium' });
 const money = (cents: number | string, currency: Currency) => formatMoney(Number(cents) / 100, currency);
 
 function readDraft(key: string): Draft | undefined {
@@ -96,8 +111,12 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
   const storageKey = 'sukufeni:pos-draft:' + ownerId;
   const [draft, setDraft] = useState(() => readDraft(storageKey));
   const [items, setItems] = useState<ItemsPage>();
-  const [sales, setSales] = useState<PosDay>();
+  const [sales, setSales] = useState<PosSales>();
   const [day, setDay] = useState(surinameDay);
+  const [period, setPeriod] = useState<PosPeriod>('day');
+  const salesTitle = posPeriods[period].title;
+  const range = period === 'all' ? null : posSalesWindow(day, period);
+  const rangeLabel = range && periodDates.formatRange(range.start, new Date(range.end.getTime() - 86_400_000));
   const [query, setQuery] = useState('');
   const [source, setSource] = useState<Source>('items');
   const [kind, setKind] = useState<PosKind | ''>('');
@@ -155,13 +174,13 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
     setLoadError('');
     const options = { signal: controller.signal };
     const load = tab === 'Verkopen'
-      ? call<PosDay>('seller-pos', options, { section: 'sales', day, page: String(page) })
+      ? call<PosSales>('seller-pos', options, { section: 'sales', day, period, page: String(page) })
         .then(data => { if (!controller.signal.aborted) setSales(data); })
       : call<ItemsPage>('seller-pos', options, { section: source, kind, inventory: tab === 'Voorraad' ? '1' : '0', q: query, page: String(page) })
         .then(data => { if (!controller.signal.aborted) setItems(data); });
     void load.catch(error => { if (!controller.signal.aborted) setLoadError(errorText(error)); });
     return () => controller.abort();
-  }, [tab, page, query, day, refresh, source, kind]);
+  }, [tab, page, query, day, period, refresh, source, kind]);
 
   function saveDraft(next?: Draft) {
     setDraft(next);
@@ -184,6 +203,26 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
     setActionError('');
     setStatus('');
     reload();
+  }
+
+  function resetSalesPage() {
+    setPage(0);
+    setSales(undefined);
+    setConfirmVoid(undefined);
+  }
+
+  function changeSource(next: Source) {
+    if (next === source) return;
+    setSource(next);
+    setItems(undefined);
+    setPage(0);
+  }
+
+  function changeKind(next: PosKind | '') {
+    if (next === kind) return;
+    setKind(next);
+    setItems(undefined);
+    setPage(0);
   }
 
   function reload() {
@@ -377,7 +416,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
     {editor && <form className="pos-edit" onSubmit={saveItem}>
       <h3>{editor.revision === null ? 'Artikel toevoegen' : 'Artikel bewerken'}</h3>
       {editor.source_listing_id && <p className="field-hint">Na opslaan gebruiken de advertentie en de kassa dezelfde naam, prijs en valuta. Controleer het werkelijke aantal vóór je opslaat.</p>}
-      {!editor.source_listing_id && <p className="field-hint">Koppel een bestaande advertentie via Mijn SukuFeni-aanbod om dit artikel online aan te bieden.</p>}
+      {!editor.source_listing_id && <p className="field-hint">Hier wijzig je de naam, prijs en foto voor de kassa. Via Mijn webshopaanbod kun je dit artikel aan een advertentie koppelen.</p>}
       <label>Artikelnaam<input required maxLength={100} value={editor.name} onChange={event => setEditor({ ...editor, name: event.target.value })} /></label>
       {editor.revision === null && !editor.source_listing_id && <label>Soort<select value={editor.kind}
         onChange={event => setEditor({ ...editor, stock: event.target.value === 'service' ? 0 : editor.stock, kind: event.target.value as PosKind })}>
@@ -402,27 +441,45 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
       {editor.kind === 'product' && editor.source_listing_id && <label className="checkbox"><input type="checkbox" checked={!!editor.online_ordering}
         onChange={event => setEditor({ ...editor, online_ordering: event.target.checked })} />Online bestellen voor afhalen</label>}
       <label className="checkbox"><input type="checkbox" checked={editor.active}
-        onChange={event => setEditor({ ...editor, active: event.target.checked })} />Actief in kassa en webshop</label>
+        onChange={event => setEditor({ ...editor, active: event.target.checked })} />Actief in kassa</label>
       <button className="primary" disabled={busy || preparingPhoto}>{preparingPhoto ? 'Foto voorbereiden…' : 'Artikel opslaan'}</button>
       <button type="button" className="text-button" disabled={busy} onClick={() => editItem()}>Terug naar het overzicht</button>
     </form>}
 
     {(tab === 'Voorraad' || tab === 'Kassa') && !editor && !linkListing && <div className={tab === 'Kassa' ? 'pos-workspace is-checkout' : 'pos-workspace'}>
       <section className="pos-catalog" aria-label={tab === 'Kassa' ? 'Artikelen in de kassa' : 'Voorraadartikelen'}>
-      {tab === 'Voorraad' && <button className="primary pos-new-item" type="button"
-        onClick={() => { setStatus(''); setActionError(''); editItem(blankItem()); }}>Artikel toevoegen</button>}
-      <div className="pos-filters">
-        <label>Zoeken in<select value={source} onChange={event => {
-          setSource(event.target.value as Source); setItems(undefined); setPage(0);
-        }}><option value="items">Kassalijst</option><option value="catalog">Mijn SukuFeni-aanbod</option></select></label>
-        <label>Soort<select value={kind} onChange={event => {
-          setKind(event.target.value as PosKind | ''); setItems(undefined); setPage(0);
-        }}><option value="">Alles</option><option value="product">Producten</option><option value="service">Diensten</option></select></label>
-      </div>
+      {tab === 'Voorraad' ? <>
+        <div className="pos-stock-header">
+          <div className="pos-stock-views pos-filter-buttons" role="group" aria-label="Voorraadoverzicht">
+            {stockSources.map(({ value, label, Icon }) => <button type="button" className="secondary"
+              key={value} aria-pressed={source === value} onClick={() => changeSource(value)}>
+              <Icon size={18} aria-hidden /> {label}
+            </button>)}
+          </div>
+          {source === 'items' && <button className="primary pos-new-item" type="button"
+            onClick={() => { setStatus(''); setActionError(''); editItem(blankItem()); }}>
+            <Plus size={18} aria-hidden /> Artikel toevoegen
+          </button>}
+        </div>
+        <p className="pos-stock-hint">{source === 'items'
+          ? 'Hier beheer je de fysieke voorraad voor je kassa. Een gekoppelde advertentie gebruikt dezelfde voorraad.'
+          : 'Hier zie je welke advertenties online staan of gepauzeerd zijn. Koppel een advertentie om dezelfde voorraad in de kassa en webshop te gebruiken.'}</p>
+        <div className="pos-stock-kinds pos-filter-buttons" role="group" aria-label="Soort">
+          {stockKinds.map(({ value, label }) => <button type="button" className="secondary" key={value}
+            aria-pressed={kind === value} onClick={() => changeKind(value)}>{label}</button>)}
+        </div>
+      </> : <div className="pos-filters">
+        <label>Zoeken in<select value={source} onChange={event => changeSource(event.target.value as Source)}>
+          <option value="items">Kassalijst</option><option value="catalog">Mijn SukuFeni-aanbod</option>
+        </select></label>
+        <label>Soort<select value={kind} onChange={event => changeKind(event.target.value as PosKind | '')}>
+          {stockKinds.map(({ value, label }) => <option value={value} key={value}>{label}</option>)}
+        </select></label>
+      </div>}
       <label className="pos-search">Zoek een artikel of dienst<input type="search" value={query} maxLength={100}
         onChange={event => { setQuery(event.target.value); setItems(undefined); setPage(0); }} /></label>
       {!items && !loadError && <p role="status">Artikelen laden…</p>}
-      {items && (items.items.length ? <ul className={tab === 'Kassa' ? 'pos-product-grid' : 'pos-rows'}>
+      {items && (items.items.length ? <ul className={tab === 'Kassa' ? 'pos-product-grid' : 'pos-stock-grid'}>
         {items.items.map(row => {
           const listing = 'item' in row ? row : undefined;
           const item = 'item' in row ? row.item : row;
@@ -438,7 +495,13 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
             else if (item) editItem({ ...item, price: editablePrice(item.price_cents) });
             else if (listing) setLinkListing(listing);
           }
-          return <li key={row.id} className={tab === 'Kassa' ? undefined : 'pos-item'}>
+          const listingStatus = listing?.listing_status ?? item?.listing_status;
+          const onlineStatus = listingStatus === 'active' ? 'Online in webshop'
+            : listingStatus === 'paused' ? 'Webshop gepauzeerd'
+            : item?.source_listing_id ? 'Webshop niet online' : 'Alleen kassa';
+          const editLabel = item?.source_listing_id && !item.shared ? 'Voorraad samenvoegen'
+            : item?.kind === 'service' ? 'Bewerk dienst' : 'Bewerk prijs en voorraad';
+          return <li key={row.id} className={tab === 'Kassa' ? undefined : 'pos-stock-card'}>
             {tab === 'Kassa' ? <button type="button" className="pos-tile" disabled={!canAdd || busy || draft?.submitted}
               aria-label={(canAdd ? 'Voeg ' + name + ' toe' : name + ' · ' + detail)} onClick={select}>
               {photoView}
@@ -447,22 +510,38 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
               <small>{detail}</small>
               {canAdd && <Plus size={17} aria-hidden />}
             </button> : <>
-              <div className="pos-stock-entry">{photoView}
-                <div><strong>{name}</strong><small>{price === null ? 'Prijs instellen' : money(price, currency)} · {detail}</small></div>
+              <div className="pos-stock-entry">
+                {photoView ?? <span className="pos-stock-placeholder" aria-hidden="true"><Package size={23} /></span>}
+                <div className="pos-stock-title">
+                  <span className="pos-stock-kind">{row.kind === 'service' ? 'Dienst' : 'Product'}</span>
+                  <h4>{name}</h4>
+                  <strong>{price === null ? 'Prijs instellen' : money(price, currency)}</strong>
+                </div>
               </div>
+              <div className="pos-stock-badges">
+                <span className="pos-stock-badge" data-online={listingStatus === 'active'}>{onlineStatus}</span>
+                {item?.source_listing_id && <span className="pos-stock-badge">{item.shared
+                  ? item.kind === 'product' ? 'Gedeelde voorraad' : 'Gekoppeld aan kassa' : 'Oudere koppeling'}</span>}
+                {listing && !item && <span className="pos-stock-badge">Nog niet in kassa</span>}
+                {item && !item.active && <span className="pos-stock-badge">Uitgeschakeld in kassa</span>}
+              </div>
+              {item?.kind === 'product' && <dl className="pos-stock-counts">
+                <div><dt>Op locatie</dt><dd>{item.stock}</dd></div>
+                <div><dt>Gereserveerd</dt><dd>{item.reserved ?? 0}</dd></div>
+                <div><dt>Vrij beschikbaar</dt><dd>{availableStock(item)}</dd></div>
+              </dl>}
               <div className="shared-stock-actions">
-                <button className="secondary" type="button" aria-label={(item ? 'Bewerk ' : 'Nieuw gekoppeld artikel: ') + name}
-                  onClick={select}>{item ? item.source_listing_id && !item.shared ? 'Samenvoegen' : 'Bewerk' : 'Nieuw artikel'}</button>
-                {publishItem && item?.kind==='product' && !item.source_listing_id && <button className="secondary pos-publish-item" type="button"
-                  onClick={() => publishItem(item)}>Plaats in webshop</button>}
-                {!item && listing && <button className="secondary pos-link-item" type="button"
-                  onClick={() => setLinkListing(listing)}>Koppel bestaand artikel</button>}
+                {item ? <>
+                  <button className="secondary" type="button" aria-label={editLabel + ': ' + name} onClick={select}>{editLabel}</button>
+                  {publishItem && item.kind === 'product' && !item.source_listing_id &&
+                    <button className="secondary pos-publish-item" type="button" onClick={() => publishItem(item)}>Plaats in webshop</button>}
+                </> : <button className="secondary pos-link-item" type="button" onClick={select}>Instellen voor kassa</button>}
               </div>
             </>}
           </li>;
         })}
       </ul> : <p>{query ? 'Geen resultaten gevonden.' : source === 'catalog' ? 'Geen aanbod voor deze selectie.' :
-        tab === 'Kassa' ? 'Voeg artikelen toe via Mijn SukuFeni-aanbod of Voorraad.' : 'Je kassalijst is leeg.'}</p>)}
+        tab === 'Kassa' ? 'Voeg artikelen toe via Mijn SukuFeni-aanbod of Voorraad.' : 'Je hebt nog geen artikelen of diensten in je voorraad.'}</p>)}
       {items && pageButtons(page, items.more, next => { setItems(undefined); setPage(next); })}
       </section>
 
@@ -540,20 +619,31 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
 
     {tab === 'Verkopen' && <section className="pos-sales">
       <div className="pos-sales-header">
-        <h3>Dagtotaal</h3>
-        <label className="pos-sales-date">Verkoopdatum<input type="date" value={day} max={surinameDay()} min="2000-01-01"
-          onChange={event => { if (event.target.value) { setDay(event.target.value); setPage(0); setSales(undefined); setConfirmVoid(undefined); } }} /></label>
+        <div className="pos-sales-periods pos-filter-buttons" role="group" aria-label="Periode">
+          {salesPeriods.map(value => <button className="secondary" type="button" key={value}
+            aria-pressed={period === value} onClick={() => {
+              if (value !== period) { setPeriod(value); resetSalesPage(); }
+            }}>{posPeriods[value].label}</button>)}
+        </div>
+        {period !== 'all' && <label className="pos-sales-date">{period === 'day' ? 'Verkoopdatum' : 'Datum in periode'}
+          <input type="date" value={day} max={surinameDay()} min="2000-01-01"
+            onChange={event => {
+              const next = event.target.value;
+              if (next !== day && posSalesWindow(next, 'day')) { setDay(next); resetSalesPage(); }
+            }} />
+        </label>}
       </div>
+      <div className="pos-sales-heading"><h3>{salesTitle}</h3>{rangeLabel && <p>{rangeLabel}</p>}</div>
       {!sales && !loadError && <p role="status">Verkopen laden…</p>}
       {sales && <>
         {sales.totals.length ? currencies.map(currency => {
           const payments = sales.totals.filter(row => row.currency === currency);
           if (!payments.length) return null;
-          const dayTotal = payments.reduce((sum, row) => sum + Number(row.total_cents), 0);
-          return <dl className="pos-sales-totals" aria-label={'Dagtotaal in ' + currency} key={currency}>
+          const periodTotal = payments.reduce((sum, row) => sum + Number(row.total_cents), 0);
+          return <dl className="pos-sales-totals" aria-label={salesTitle + ' in ' + currency} key={currency}>
             <div className="pos-sales-total-card is-total">
               <dt><ReceiptText size={19} aria-hidden /> Totaal</dt>
-              <dd>{money(dayTotal, currency)}</dd>
+              <dd>{money(periodTotal, currency)}</dd>
             </div>
             {paymentOptions.map(payment => {
               const row = payments.find(entry => entry.payment === payment);
@@ -565,7 +655,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
               </div>;
             })}
           </dl>;
-        }) : <p className="pos-sales-empty">Geen geboekte omzet op deze datum.</p>}
+        }) : <p className="pos-sales-empty">Geen geboekte omzet in deze periode.</p>}
 
         <h3>Transacties</h3>
         {sales.sales.length ? <ul className="pos-sales-list">
@@ -576,7 +666,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
                 <span className="pos-sale-heading">
                   <strong>{money(sale.total_cents, sale.currency)}</strong>
                   <span className="pos-sale-meta">
-                    <time dateTime={sale.created_at}>{salesTime.format(new Date(sale.created_at))}</time>
+                    <time dateTime={sale.created_at}>{(period === 'day' ? salesTime : salesDateTime).format(new Date(sale.created_at))}</time>
                     <span>{sale.payments?.length ? 'Meerdere betaalwijzen' : posPayments[sale.payment]}</span>
                   </span>
                   {sale.voided_at && <span className="pos-sale-voided">Geannuleerd</span>}
@@ -613,7 +703,7 @@ export function SellerPos({ ownerId, businessName, publishItem }: { ownerId: str
               </div>
             </details>
           </li>)}
-        </ul> : <p className="pos-sales-empty">Geen verkopen op deze datum.</p>}
+        </ul> : <p className="pos-sales-empty">{period === 'day' ? 'Geen verkopen op deze datum.' : 'Geen verkopen in deze periode.'}</p>}
         {pageButtons(page, sales.more, next => { setSales(undefined); setPage(next); })}
       </>}
     </section>}
